@@ -33,14 +33,18 @@ let trail = [], recording = false, collect = null;
 let pend = null, poll = null;
 
 // ---------- 音（Suno の曲・効果音、声、電子音） ----------
-let ac = null, out = null, bgmNow = null, bgmSrc = null; // out=すべての音の出口
+let ac = null, out = null, bgmNow = null, bgmSrc = null, dim = false; // out=すべての音の出口 dim=画面が隠れて全体をしぼった
 const FADE = 0.5; // 音の出入りは半秒かけて なめらかに
 const BGM_VOL = 0.12; // 曲は 効果音(0.5)・声(1.7) より ひかえめ。聞こえる大きさで およそ10dB下
 function fade(gn, v) { const n = ac.currentTime; gn.gain.cancelScheduledValues(n); gn.gain.setValueAtTime(gn.gain.value, n); gn.gain.linearRampToValueAtTime(v, n + FADE); }
 const buf = {}, req = {}; // buf: 名前 → 読みこんだ音。null は「ファイルなし」。req: 読みこみの約束（読みこみ中に また頼まれても、終わるまで待たせる）
+const grab = name => fetch(`audio/${name}.mp3`).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+// 曲と効果音は、扉を開いた時点でファイルだけ取りよせておく（ボタンを押してから取りにいくと、鳴るまで待たされる）
+const PRE = ['bgm_title_loop', 'bgm_scroll_loop', 'jingle_clear', 'se_drum', 'se_chest', 'se_monster'], raw = {};
+PRE.forEach(n => { raw[n] = grab(n); });
 const load = name => req[name] || (req[name] = (async () => {
   buf[name] = null;
-  try { const r = await fetch(`audio/${name}.mp3`); if (r.ok) buf[name] = await ac.decodeAudioData(await r.arrayBuffer()); } catch {}
+  try { const b = await (raw[name] || grab(name)); if (b) buf[name] = await ac.decodeAudioData(b); } catch {}
   return buf[name];
 })());
 function play(name, vol = 0.5, loop = false) { // ファイルが無ければ null を返す（呼んだ側が電子音で代わりをする）
@@ -56,21 +60,23 @@ function bgm(name) {
   if (bgmSrc) { fade(bgmSrc.gn, 0); bgmSrc.stop(ac.currentTime + FADE); bgmSrc = null; }
   if (name && ac) load(name).then(() => { if (bgmNow === name && !bgmSrc && (bgmSrc = play(name, 0, true))) fade(bgmSrc.gn, BGM_VOL); });
 }
-// ページを開いた時点で音の準備と読みこみをすませ、最初のタッチで すぐ曲が鳴るようにする（さわる前に音を出すことはブラウザが禁じている）
-const AC = window.AudioContext || window.webkitAudioContext;
-if (AC) {
-  ac = new AC();
-  out = ac.createGain(); out.connect(ac.destination);
-  if (navigator.audioSession) navigator.audioSession.type = 'playback'; // iPhoneの消音スイッチでも鳴らす
-  ['bgm_title_loop', 'bgm_scroll_loop', 'jingle_clear', 'se_drum', 'se_chest', 'se_monster'].forEach(load);
+// 音の装置は、扉のボタンを押した時（make=true）に作る。スマホは「押した時」にしか音を始めさせてくれず、
+// 押す前に作っておく方式は実機で音が消えた。そのあとのタッチでは、止められた音を起こすだけ
+function audio(make) {
+  if (!ac && make === true) {
+    const A = window.AudioContext || window.webkitAudioContext;
+    if (!A) return;
+    ac = new A();
+    out = ac.createGain(); out.connect(ac.destination);
+    if (navigator.audioSession) navigator.audioSession.type = 'playback'; // iPhoneの消音スイッチでも鳴らす
+    PRE.forEach(load);
+    const w = bgmNow; bgmNow = null; bgm(w);
+  }
+  if (!ac) return;
+  if (ac.state !== 'running') ac.resume();
+  if (dim && !document.hidden) { dim = false; fade(out, 1); } // 全体の音量がしぼられたままにならない保険（さわるたびに確かめる）
 }
-let warm = false;
-function audio(e) {
-  if (ac && ac.state !== 'running') ac.resume();
-  // iPhoneは最初の操作で読み上げを起こしておく。指の pointerdown は「操作」と認められないので、はなした時にやる
-  if (!warm && e.type !== 'pointerdown' && window.speechSynthesis) { warm = true; speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); }
-}
-for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(e, audio, true);
+for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, () => audio(), true);
 function beep(f, d = 0.08, at = 0, type = 'square', v = 0.07) {
   if (!ac) return;
   const o = ac.createOscillator(), gn = ac.createGain(), s = ac.currentTime + at;
@@ -91,6 +97,8 @@ const sfx = {
   chime: () => { tune([1047, 1319, 1568, 2093], 0.15); navigator.vibrate && navigator.vibrate(400); },
 };
 // 声。key のファイル（audio/v/key.mp3）があればそれを、無ければスマホの読み上げ機能で読む。読みおわると解決する
+// shortcut: iPhoneの読み上げは事前の準備をしていないので、最初の一声が出ないことがある（準備の処理は実機で曲と効果音を止めた疑いがあり外した）。
+// 声のファイルを欠かす運用にするなら、扉のボタンで起こす処理を足し、実機で音が止まらないか確かめること
 function tts(s) {
   return new Promise(res => {
     const sy = window.speechSynthesis;
@@ -182,6 +190,17 @@ function drawCompass() {
 function fog() { for (let i = 0; i < 6; i++) { const y = 26 + i * 38, x = ((t * (8 + i * 3) + i * 70) % (W + 120)) - 120; px(x, y, 120, 5, '#283038'); px(x + 20, y + 5, 80, 3, '#1c2228'); } }
 const compassView = () => drawCompass();
 function titleView() { fog(); disc(CX, 84, 46, PAL.w); disc(CX, 84, 40, '#06141c'); drawNeedle(CX, 84, 34, Math.sin(t) * 70 + t * 12); px(0, 210, W, 50, '#0c3010'); spr(HERO, 95, 152, 5); }
+let doorHd = null; // 扉の針：本物の向き。まだ読めない間は null で、自動でゆれる
+function doorView() {
+  fog();
+  g.font = 'bold 27px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; // 題字だけは大きな字で（上から拡大されて ドット絵の見た目になる）
+  for (const [dx, dy, c] of [[2, 2, PAL.n], [0, 0, PAL.y]]) { g.fillStyle = c; g.fillText('コンパスクエスト', CX + dx, 30 + dy); }
+  const cy = 154, r = 78;
+  disc(CX, cy, r, PAL.w); disc(CX, cy, r - 24, '#06141c');
+  for (let a = 0; a < 360; a += 10) line(...pol(a, r - 1, CX, cy), ...pol(a, r - (a % 30 ? 4 : 7), CX, cy), PAL.k);
+  ['N', 'E', 'S', 'W'].forEach((d, i) => text(d, ...pol(i * 90, r - 15, CX, cy), i ? PAL.k : PAL.r, 2));
+  drawNeedle(CX, cy, 46, doorHd == null ? Math.sin(t) * 70 + t * 12 : doorHd);
+}
 function walkView() { px(0, 170, W, 90, '#0c3010'); fog(); const f = Math.floor(t * 4) % 2; spr(f ? HERO2 : HERO, 90, 98 - f * 2, 6); }
 function digView() { px(0, 170, W, 90, '#0c3010'); spr(HERO, 90, 98 + (Math.floor(t * 8) % 2) * 3, 6); for (let i = 0; i < 6; i++) px(70 + (i * 37 + Math.floor(t * 8) * 13) % 100, 174 + (i * 11) % 24, 3, 3, PAL.n); }
 function chestView() { spr(CHEST, 70, 90, 10); for (let i = 0; i < 5; i++) if ((Math.floor(t * 6) + i) % 3 === 0) px(50 + i * 34, 60 + (i * 23) % 30, 4, 4, PAL.y); }
@@ -216,8 +235,9 @@ function scrollView() {
   text('N', 216, 16, PAL.r); line(216, 40, 216, 22, PAL.r); // 上が磁北
   px(18, 242, 10 * k, 2, PAL.k); text(10, 18 + 5 * k, 236, PAL.k); // 10mの目もり
 }
-// 場面を切りかえる。曲はタイトルと巻物だけ。コンパス操作中と歩行中は無音（集中と歩数のじゃまをしない）
-function setView(v) { view = v; bar = 0; $('bz').hidden = v !== compassView; bgm(v === titleView ? 'bgm_title_loop' : v === scrollView ? 'bgm_scroll_loop' : null); }
+// 場面を切りかえる。曲はタイトル・準備の場面（prep）・巻物。扉とクエスト本番は無音（声の出題と歩数のじゃまをしない）
+let prep = false;
+function setView(v) { view = v; bar = 0; $('bz').hidden = v !== compassView; bgm(v === scrollView ? 'bgm_scroll_loop' : v === titleView || prep ? 'bgm_title_loop' : null); }
 
 // ---------- 文字の窓とボタン ----------
 let typer = null;
@@ -285,6 +305,12 @@ cv.onpointermove = e => {
 cv.onpointerup = cv.onpointercancel = () => { drag = null; };
 
 // ---------- センサー ----------
+const ORI = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
+// 扉の針。傾けて持っていても動かす（見せるだけなので、正確さより動きを優先）
+function onDoor(e) {
+  const h = e.webkitCompassHeading != null ? e.webkitCompassHeading : e.absolute && e.alpha != null ? 360 - e.alpha : null;
+  if (h != null) doorHd = doorHd == null ? norm(h) : norm(doorHd + diff(h, doorHd) * 0.25);
+}
 function onOri(e) {
   if (S.sim) return;
   let h;
@@ -306,9 +332,9 @@ let wl = null;
 async function wake() { try { wl = await navigator.wakeLock.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { // 画面が隠れたら音を止める。戻って画面にさわると再開
-    if (ac) { fade(out, 0); setTimeout(() => document.hidden && ac.suspend(), FADE * 1000); }
+    if (ac) { dim = true; fade(out, 0); setTimeout(() => document.hidden && ac.suspend(), FADE * 1000); }
     if (window.speechSynthesis) speechSynthesis.cancel();
-  } else { if (ac) fade(out, 1); if (S.on) wake(); }
+  } else { audio(); if (S.on) wake(); }
 });
 // iPhoneの許可は「ボタンを押した瞬間」にしか出せないので、必ずボタンの処理から直接呼ぶ
 function startSensors() {
@@ -319,7 +345,7 @@ function startSensors() {
     S.on = true;
     (D.requestPermission ? D.requestPermission() : Promise.resolve('granted')).then(r => {
       if (r !== 'granted') throw 0;
-      addEventListener('ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation', onOri);
+      addEventListener(ORI, onOri);
     }).catch(() => { S.on = false; S.err = 'ほういセンサーが きょかされなかった。\nページを ひらきなおし、「許可」を おすこと。'; });
   }
   if (S.watch == null) S.watch = navigator.geolocation.watchPosition(onPos, e => {
@@ -786,14 +812,34 @@ async function questMenu() {
   }
 }
 
+// 扉。ここのボタンが「最初のタッチ」になり、音の装置を作る
+async function door() {
+  hudQ(''); setView(doorView);
+  const D = window.DeviceOrientationEvent, ask = D && D.requestPermission, go = () => audio(true);
+  if (ask) cv.onclick = () => D.requestPermission().then(r => { if (r === 'granted') addEventListener(ORI, onDoor); }).catch(() => {}); // iPhoneは さわった時にしか 許可を求められない
+  else if (D) addEventListener(ORI, onDoor);
+  for (;;) {
+    const rec = save.xp || save.pace || Object.keys(save.done).length || Object.keys(save.zukan).length;
+    const r = await ui(`まよいの霧が 村を つつんだ。\n道を しめせるのは、\nはりを 読める 勇者だけ。${rec ? `\n${rank()}の 勇者 Lv${heroLv()}` : ''}${ask ? '\n（コンパスに さわると めざめる）' : ''}`,
+      rec ? [['▶ つづきから', go], ['はじめから（きろくを けす）', go]] : [['▶ はじめる', go]]);
+    if (!rec || r === 0) break;
+    if (await ui('これまでの きろくを すべて けして、はじめから やりなおす。\n（けいけんち・レベル・図鑑・歩はば。もとには もどせない）', ['やめておく', 'けして はじめる']) === 1) {
+      Object.assign(save, { pace: 0, zukan: {}, xp: 0, done: {}, lv: {}, streak: {}, tries: {} }); store(); // 声のあり・なしは残す
+      break;
+    }
+  }
+  cv.onclick = null; removeEventListener(ORI, onDoor);
+}
 async function main() {
+  await door();
   for (;;) {
     try {
       hudQ(''); setView(titleView);
       const r = await ui(`コンパスクエスト\n〜まよいの霧と しらべる勇者〜\n${status()}`, [['そとで ぼうけん（センサーを つかう）', startSensors], ['れんしゅうモード（つくえの 上）', startSim], 'しくじり図鑑']);
       if (r === 2) { await zukan(); continue; }
       if (r === 0 && S.err) { await say(S.err); continue; }
-      await setup();
+      prep = true;
+      try { await setup(); } finally { prep = false; }
       await questMenu();
     } catch (e) {
       if (e === QUIT) continue;
