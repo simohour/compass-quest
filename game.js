@@ -9,19 +9,21 @@ const PAL = { k: '#000', w: '#fcfcfc', r: '#e4382c', b: '#3c78f0', g: '#38b048',
 const SIZES = [{ L: 25, R: 40 }, { L: 40, R: 65 }, { L: 60, R: 100 }]; // L=1区間の長さ R=本陣からの範囲（m）
 const DIR8 = ['北', '北東', '東', '南東', '南', '南西', '西', '北西'];
 const DIR16 = ['北', '北北東', '北東', '東北東', '東', '東南東', '南東', '南南東', '南', '南南西', '南西', '西南西', '西', '西北西', '北西', '北北西'];
-const LVNAME = ['', '見習い', '一人前', '達人'];
+const LVNAME = ['', '初級', '中級', '上級'];
 const O = { x: 0, y: 0 }; // 本陣
 const QUIT = Symbol('quit');
 const r10 = a => norm(Math.round(a / 10) * 10);
 
 // ---------- 記録（スマホの中に保存） ----------
-const save = { pace: 0, zukan: {}, xp: 0, done: {}, lv: {}, streak: {}, tries: {}, voice: true };
+const save = { pace: 0, zukan: {}, xp: 0, done: {}, tries: {}, voice: true }; // done=ステージごとの、クリアした一番上の級（バッジの数でもある）
 try { Object.assign(save, JSON.parse(localStorage.getItem('cq') || '{}')); } catch {}
 for (const id in save.clear || {}) save.done[id] = save.done[id] || 1; // 第1弾の記録を引きつぐ
-delete save.clear; delete save.best;
+delete save.clear; delete save.best; delete save.lv; delete save.streak; // 次の級は「1回クリア」で開くので、done だけで足りる
 const store = () => { try { localStorage.setItem('cq', JSON.stringify(save)); } catch {} };
 const heroLv = () => 1 + Math.floor(Math.sqrt(save.xp / 20));
-const rank = () => ['かけだし', '見習い', '一人前', '達人'][Math.min(...QUESTS.map(q => save.done[q.id] || 0))]; // 全クエストで合格したレベルの名前
+if (!save.hl) save.hl = heroLv(); // hl=知らせずみのレベル。ステージをクリアした時にだけ上がる（前の版の記録は、今の経験値から決める）
+const allDone = () => Math.min(...QUESTS.map(q => save.done[q.id] || 0)); // 全ステージでクリアずみの級（0〜3）
+const badges = () => QUESTS.reduce((n, q) => n + (save.done[q.id] || 0), 0);
 
 // ---------- 状態 ----------
 const S = { sim: true, on: false, live: false, watch: null, heading: null, acc: null, tilt: false, raw: null, origin: null, pos: { x: 0, y: 0 }, err: '' };
@@ -40,7 +42,7 @@ function fade(gn, v) { const n = ac.currentTime; gn.gain.cancelScheduledValues(n
 const buf = {}, req = {}; // buf: 名前 → 読みこんだ音。null は「ファイルなし」。req: 読みこみの約束（読みこみ中に また頼まれても、終わるまで待たせる）
 const grab = name => fetch(`audio/${name}.mp3`).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
 // 曲と効果音は、扉を開いた時点でファイルだけ取りよせておく（ボタンを押してから取りにいくと、鳴るまで待たされる）
-const PRE = ['bgm_title_loop', 'bgm_scroll_loop', 'jingle_clear', 'se_drum', 'se_chest', 'se_monster'], raw = {};
+const PRE = ['bgm_title_loop', 'bgm_scroll_loop', 'jingle_clear', 'se_drum', 'se_chest', 'se_monster', 'se_levelup'], raw = {};
 PRE.forEach(n => { raw[n] = grab(n); });
 const load = name => req[name] || (req[name] = (async () => {
   buf[name] = null;
@@ -88,7 +90,9 @@ const sfx = {
   blip: () => beep(880, 0.02, 0, 'square', 0.03),
   click: () => beep(1500, 0.04),
   ok: () => tune([523, 659, 784]),
-  fan: () => play('jingle_clear') || tune([523, 523, 523, 659, 784, 1047], 0.13),
+  fan: () => play('jingle_clear', 0.13) || // 合格の音は曲と同じくらいの大きさに（依頼者の指示）
+     tune([523, 523, 523, 659, 784, 1047], 0.13),
+  lvup: () => play('se_levelup') || tune([523, 659, 784, 1047, 1319, 1568], 0.09), // ファイルが届くまでは電子音
   chest: () => play('se_chest') || tune([523, 659, 784, 1047], 0.1),
   bad: () => tune([220, 165], 0.2),
   mon: () => play('se_monster') || tune([196, 185, 175, 165, 156], 0.09),
@@ -145,6 +149,7 @@ function text(str, cx, cy, c, k = 1) { // k=文字の倍率
 
 const HERO = ['..hhhhhh..', '.hhhhhhhh.', 'hhhhhhhhhh', '..ffffff..', '..fkffkf..', '..ffffff..', '..rrrrrr..', '.uuurruuu.', '.uuuuuuuu.', '.uuuuuuuu.', '..ll..ll..', '..ll..ll..'];
 const HERO2 = [...HERO.slice(0, 10), '.ll....ll.', '.ll....ll.'];
+const GOD = ['...yyyy...', '..y....y..', '..wwwwww..', '.wwffffww.', '.wfkffkfw.', '.wwffffww.', '.wwwwwwww.', '..wwwwww..', '.ppwwwwpp.', 'pppwwwwppp', 'ppppwwpppp', 'pppppppppp', '.pppppppp.', '.pp....pp.']; // コンパスの神さま
 const CHEST = ['.nnnnnnnn.', 'nnyyyyyynn', 'nyyyyyyyyn', 'nnnnkknnnn', 'nyyykkyyyn', 'nyyyyyyyyn', 'nyyyyyyyyn', 'nnnnnnnnnn'];
 const LAND = {
   tower: ['..rrr..', '.rrrrr.', '..sss..', '..sks..', '..sss..', '..sks..', '.sssss.'],
@@ -200,6 +205,22 @@ function doorView() {
   ['N', 'E', 'S', 'W'].forEach((d, i) => text(d, ...pol(i * 90, r - 15, CX, cy), i ? PAL.k : PAL.r, 2));
   drawNeedle(CX, cy, 46, S.live ? S.heading : Math.sin(t) * 70 + t * 12); // 本物の向きが読めるまでは自動でゆれる。傾けて持っていても動かす
 }
+function godView() { fog(); disc(CX, 122, 72 + Math.round(Math.sin(t * 2) * 3), '#182838'); spr(GOD, 70, 52 + Math.round(Math.sin(t * 1.5) * 3), 10); }
+const BADGE = ['#c87838', '#d0d8e0', PAL.y]; // 初級＝銅 中級＝銀 上級＝金
+function badge(cx, cy, r, lv, n, on = true) { // lv=級（1〜3） n=ステージ番号 on=false は まだ持っていない
+  const k = r / 10;
+  px(cx - 6 * k, cy - 19 * k, 5 * k, 12 * k, on ? PAL.r : PAL.d); px(cx + k, cy - 19 * k, 5 * k, 12 * k, on ? PAL.b : PAL.d); // リボン
+  disc(cx, cy, r, on ? PAL.w : PAL.d); disc(cx, cy, Math.round(r * 0.8), on ? BADGE[lv - 1] : '#283038');
+  text(n, cx, cy, on ? PAL.k : PAL.d, Math.max(1, Math.round(k * 0.8)));
+}
+let got = null; // いま手に入れたバッジ { lv, n }
+function badgeView() { fog(); if (got) badge(CX, 140, 50, got.lv, got.n); for (let i = 0; i < 5; i++) if ((Math.floor(t * 6) + i) % 3 === 0) px(40 + i * 38, 50 + (i * 23) % 30, 4, 4, PAL.y); }
+function bookView() { QUESTS.forEach((q, i) => { for (let lv = 1; lv <= 3; lv++) badge(28 + lv * 46, 38 + i * 40, 13, lv, i + 1, (save.done[q.id] || 0) >= lv); }); }
+function songView() {
+  fog(); px(0, 200, W, 60, '#0c3010'); spr(GOD, 24, 100, 7); spr(Math.floor(t * 2) % 2 ? HERO2 : HERO, 152, 128, 6);
+  for (let i = 0; i < 6; i++) { const x = 112 + Math.sin(t + i * 2) * 26, y = 170 - ((t * 22 + i * 31) % 150); px(x, y, 4, 3, PAL.y); px(x + 3, y - 7, 1, 8, PAL.y); } // のぼっていく音符
+}
+function endView() { walkView(); QUESTS.forEach((q, i) => { for (let lv = 1; lv <= 3; lv++) { const j = i * 3 + lv - 1; badge(24 + j % 9 * 24, 32 + Math.floor(j / 9) * 34, 9, lv, i + 1, (save.done[q.id] || 0) >= lv); } }); }
 function walkView() { px(0, 170, W, 90, '#0c3010'); fog(); const f = Math.floor(t * 4) % 2; spr(f ? HERO2 : HERO, 90, 98 - f * 2, 6); }
 function digView() { px(0, 170, W, 90, '#0c3010'); spr(HERO, 90, 98 + (Math.floor(t * 8) % 2) * 3, 6); for (let i = 0; i < 6; i++) px(70 + (i * 37 + Math.floor(t * 8) * 13) % 100, 174 + (i * 11) % 24, 3, 3, PAL.n); }
 function chestView() { spr(CHEST, 70, 90, 10); for (let i = 0; i < 5; i++) if ((Math.floor(t * 6) + i) % 3 === 0) px(50 + i * 34, 60 + (i * 23) % 30, 4, 4, PAL.y); }
@@ -234,9 +255,10 @@ function scrollView() {
   text('N', 216, 16, PAL.r); line(216, 40, 216, 22, PAL.r); // 上が磁北
   px(18, 242, 10 * k, 2, PAL.k); text(10, 18 + 5 * k, 236, PAL.k); // 10mの目もり
 }
-// 場面を切りかえる。曲はタイトル・準備の場面（prep）・巻物。扉とクエスト本番は無音（声の出題と歩数のじゃまをしない）
+// 場面を切りかえる。曲はタイトル・準備の場面（prep）・巻物。扉とクエスト本番は無音（声の出題と歩数のじゃまをしない）。
+// 神さまとバッジの場面は、その前の曲のまま（お祝いの間に曲が出たり消えたりしないように）
 let prep = false;
-function setView(v) { view = v; bar = 0; $('bz').hidden = v !== compassView; bgm(v === scrollView ? 'bgm_scroll_loop' : v === titleView || prep ? 'bgm_title_loop' : null); }
+function setView(v) { view = v; bar = 0; $('bz').hidden = v !== compassView; if (v !== godView && v !== badgeView) bgm(v === scrollView ? 'bgm_scroll_loop' : v === titleView || prep ? 'bgm_title_loop' : null); }
 
 // ---------- 文字の窓とボタン ----------
 let typer = null;
@@ -409,34 +431,104 @@ async function monster(id) {
   setView(pv);
 }
 // クエストの終わり。経験値、やり直しの回数と声かけ、レベルの解放をまとめて行う
+let cleared = false; // 直前の挑戦でクリアしたか（クリア後の行き先えらび用）
+// 神さまの言葉。声のファイル（audio/v/g_○○.mp3）が届くまでは文字だけ（読み上げ機能の声は神さまに合わないので使わない）
+async function god(key) {
+  const pv = view; setView(godView);
+  if (save.voice && ac && await load('v/' + key)) await vsay(key); else await say(VOICE[key]);
+  setView(pv);
+}
+// 長い曲を1回流す。聞きおわるか「とじる」で もどる。メモリを食うので、終わったら手放す
+const SONGS = ['song_miku_20', 'song_miku_72', 'song_miku'], SONG_TITLE = '♪ 連盟歌（うた：初音ミク）';
+async function withSong(name, body) {
+  $('btns').replaceChildren(); showText('歌の 用意を している…');
+  const b = ac && await load(name), src = b && play(name, 0.5), st = { end: !src, len: b ? b.duration : 1, t0: ac ? ac.currentTime : 0 };
+  if (src) src.onended = () => { st.end = true; };
+  try { await body(st); } finally { // 「やめる」で抜けても曲は止める
+    if (src) { fade(src.gn, 0); src.stop(ac.currentTime + FADE); }
+    delete buf[name]; delete req[name];
+  }
+}
+async function song(name) {
+  const pv = view; setView(songView);
+  try {
+    await withSong(name, st => (st.end ? say('歌の 用意が できなかった。\nまた 今度 聞かせよう。') : ui(SONG_TITLE, ['とじる'], () => { bar = (ac.currentTime - st.t0) / st.len; return st.end && 'end'; })));
+  } finally { setView(pv); }
+}
+const ROLL = () => [
+  'コンパスクエスト',
+  `勇者の 記録\nレベル ${save.hl}　経験値 ${save.xp}\nバッジ ${badges()}こ　しくじり図鑑 ${Object.keys(save.zukan).length}/${Object.keys(MON).length}`,
+  '歌\n連盟歌（うた：初音ミク）\n連盟歌 ロックバージョン',
+  '曲と 効果音：Suno\n声：Fish Audio',
+  'ゲーム開発：Claude',
+  '作者\n東京連盟西東京2団ボーイ隊副長\nシモガワマコト',
+  '制作年：2026　栄火',
+  'ここまで 遊んでくれて、ありがとう。',
+];
+// エンドロール。ロック版を流しながら、文を1枚ずつ送る（7秒たつか、おすと次へ）
+async function endroll() {
+  const pv = view; setView(endView);
+  try {
+    await withSong('song_rock', async st => {
+      for (const page of ROLL()) { const t0 = performance.now(); await ui(page, ['▼ 次へ'], () => performance.now() - t0 > 7000 && 'auto'); } // 曲に合わせるので、本当の時間で数える
+      await god('g_end');
+      if (!st.end) await ui('おわり', ['とじる'], () => st.end && 'end');
+    });
+  } finally { setView(pv); }
+}
 async function finish(id, pass, msg) {
-  const k = id + LV, top = save.lv[id] || 1, first = pass && !save.done[id];
-  const xp = 10 + (pass ? 20 * LV : 0); save.xp += xp;
+  const k = id + LV, had = save.done[id] || 0, all0 = allDone(), nb0 = badges(), lv0 = save.hl, pv = view;
+  const xp = 10 + (pass ? 20 * LV : 0); save.xp += xp; cleared = pass;
   if (!pass) {
     const n = save.tries[k] = (save.tries[k] || 0) + 1;
-    if (LV === top) save.streak[id] = 0;
     store(); sfx.bad();
     await say(`${msg}\n経験値 +${xp}（${n}回目）`);
+    if (n === 3) await god('g_help'); // 3回つづけて しくじったら、神さまが出てきて はげます
     await vsay(n === 1 ? 'enc' + (seed & 1) : `f_${id}_${n === 2 ? 0 : 1}`); // 1回目＝はげまし 2回目＝コツ 3回目〜＝いっしょに確かめる
     return;
   }
-  save.tries[k] = 0; save.done[id] = Math.max(save.done[id] || 0, LV);
-  const up = LV === top && LV < 3 && (save.streak[id] = (save.streak[id] || 0) + 1) >= 2;
-  if (up) { save.lv[id] = LV + 1; save.streak[id] = 0; }
+  save.tries[k] = 0; save.done[id] = Math.max(had, LV);
+  save.hl = heroLv(); // レベルは、クリアした時に、たまった経験値（しくじりの分もふくむ）で上がる
   store(); sfx.fan();
   await say(`${msg}\n経験値 +${xp}`);
   await vsay('pass');
-  if (up) await vsay('up', `レベル${LV + 1}「${LVNAME[LV + 1]}」が 開いた！`);
-  else if (LV === top && LV < 3) await say(`もう1回 続けて 合格すると、レベル${LV + 1}「${LVNAME[LV + 1]}」が 開く。`);
-  if (first) await say(NAZO[id]);
+  const qi = QUESTS.findIndex(q => q.id === id), skill = SKILL[id][LV - 1];
+  if (LV > had) { // この級を はじめてクリア：バッジと、できるようになったこと
+    got = { lv: LV, n: qi + 1 }; setView(badgeView); sfx.chest();
+    await say(`「${QUESTS[qi].name} ${LVNAME[LV]}」の バッジを 手に入れた！`, `できるように なった こと：\n${skill}`, LV < 3 && `このステージの ${LVNAME[LV + 1]}が 開いた！`);
+    setView(pv);
+  }
+  if (!had) await say(NAZO[id]);
+  if (!nb0) await god('g_hello'); // 最初の1つをクリアした時に、神さまが はじめて出てくる
+  if (save.hl > lv0) { // レベルアップ：音と、神さまの ほめ言葉
+    setView(godView); sfx.lvup();
+    await say(`レベル${save.hl}に 上がった！${LV > had ? '' : '\n' + skill}`);
+    await god('g_up' + (save.hl - 2) % 4);
+  }
+  if (!nb0) await god('g_hint'); // ごほうびのことを さりげなく
+  const all = allDone();
+  if (all > all0) { // 全ステージで この級をクリア：ごほうびの歌。上級なら、そのあと だまってエンドロールへ
+    await god('g_song' + all);
+    await song(SONGS[all - 1]);
+    if (all < 3) await god('g_more' + all); else await endroll();
+  }
+  setView(pv);
 }
+const SKILL = { // バッジといっしょに知らせる「できるようになったこと」。初級・中級・上級の順
+  happo: ['8つの 方位へ、体ごと 向けるように なった。', '16の 方位と 度数を、10秒で 向ける。', '声を 聞いて 5秒で、どの 方位にも 向ける。'],
+  mura: ['地図を 整置して、地図の とおりに 物を 見つけられる。', '目印の 方位を、コンパスで はかれるように なった。', '体を 回すたびに、自分で 整置し直せる。'],
+  hohaba: ['自分の 歩はばを 知った。歩数で きょりが 分かる。', '歩数だけで、決まった きょりを 歩ける。', '行きも 帰りも、歩数だけで 同じ きょりを 歩ける。'],
+  shira: ['お告げの 方位と 歩数で、目的地へ 行ける。', '2つの 区間を つないで、目的地へ 行ける。', '覚えた お告げだけで、3つの 区間を 歩き通せる。'],
+  kaeri: ['逆方位を 使って、来た 道を 帰れる。', '曲がった 道も、ぎゃくに たどって 帰れる。', '図から 近道の 方位と きょりを 見積もって 帰れる。'],
+  sankaku: ['方位と 歩数で、三角形を 歩いて 元の 場所へ もどれる。', '最初の 方位から、残りの 方位を 計算できる。', '四角や 五角の 形も、自分で 方位を 決めて 歩ける。'],
+};
 const NAZO = { // はじめて合格したときに1つだけ出す問い。答えは書かない
   happo: 'なぞの巻物：ま反対を 向くと、はりと 盤の 矢印は どう 見える？\n「不思議の実験」が 開いた。',
   mura: 'なぞの巻物：地図の 北と、はりの 指す 北は、実は 少し ずれている。\nなぜだろう？',
   hohaba: 'なぞの巻物：坂を 登るとき、歩数は ふえる？ へる？\n今度 坂で 数えてみよ。',
   shira: 'なぞの巻物：5度 ずれて 100歩 歩くと、どれだけ 外れる？\n「不思議の実験」に 新しい 実験が 開いた。',
-  kaeri: 'なぞの巻物：2回 曲がって 歩いた 道を、一直線で 帰るには？\nレベル3で 待っている。',
-  sankaku: 'なぞの巻物：なぜ 120度ずつで 三角に なる？ 四角なら 何度ずつ？\nレベル3で たしかめよ。',
+  kaeri: 'なぞの巻物：2回 曲がって 歩いた 道を、一直線で 帰るには？\n上級で 待っている。',
+  sankaku: 'なぞの巻物：なぜ 120度ずつで 三角に なる？ 四角なら 何度ずつ？\n上級で たしかめよ。',
 };
 // 門番：前のクエストの問題を1問だけ。[問い, 正解, はずれ, はずれ]
 const GATE = {
@@ -576,7 +668,7 @@ async function qMura() {
     if (off() >= 165) await monster('sakasa'); else { sfx.bad(); await say('まだ ずれている。\n磁北線と はりを ぴったり 重ねよ。'); }
   }
   sfx.ok(); mapAuto = LV < 3;
-  await say('整置 できた。\n地図で 右に ある ものは、本当に 右に ある。', LV < 3 ? 'ここからは 地図が 北を 向いたまま ついてくる。\n体ごと 回り、声が 告げる ものを 黄色い 矢印の 先に とらえよ。' : '達人の 試練。地図は もう ついてこない。\n体を 回すたびに、指で 整置し直せ。');
+  await say('整置 できた。\n地図で 右に ある ものは、本当に 右に ある。', LV < 3 ? 'ここからは 地図が 北を 向いたまま ついてくる。\n体ごと 回り、声が 告げる ものを 黄色い 矢印の 先に とらえよ。' : '上級の 試練。地図は もう ついてこない。\n体を 回すたびに、指で 整置し直せ。');
   let ok = 0;
   for (const i of Core.shuffle([0, 1, 2], r)) {
     const l = land[i];
@@ -597,7 +689,7 @@ async function qMura() {
 async function qHohaba() {
   await gather(); setView(walkView);
   if (LV > 1) { // レベル2〜：音は鳴らない。自分の歩数だけで決まった距離を歩く
-    if (!save.pace) { await say('まず レベル1で 自分の 歩はばを はかれ。'); return; }
+    if (!save.pace) { await say('まず 初級で 自分の 歩はばを はかれ。'); return; }
     const D = [25, 35, 45][size] + (LV === 3 ? 3 : 0), n = LV === 3 ? 2 : 1;
     await say(`歩数だけを たよりに、決まった きょりを 歩く。\n音は 鳴らない。${LV === 3 ? '行きと 帰りの 2回。' : ''}`, LV === 2 ? `おまえの 複歩 1歩は ${save.pace.toFixed(2)}m。\n何歩 歩けば よいか、先に 計算せよ。` : '歩はばは 覚えているな？ 何歩 歩けば よいか、計算せよ。');
     let ok = 0;
@@ -703,7 +795,7 @@ async function qSankaku() {
   await say(...[
     ['三角の 結界を はる。\n3つの 方位へ 同じ 歩数ずつ 歩き、出発点に もどる。', `方位は ${bs.join('度 → ')}度。それぞれ 複歩 ${n}歩。\nぴたりと もどれば 結界は とじる。`],
     [`三角の 結界を はる。右回りの 正三角形、1辺は 複歩 ${n}歩。`, `最初の 方位は ${b0}度。\n後の 2つは 自分で 計算せよ。`],
-    [`達人の 試練。${shape}の 結界を はれ。1辺は 複歩 ${n}歩。`, '方位は 最初から 全部 自分で 決めよ。\n角ごとに 何度 回れば、元の 場所に もどれる？'],
+    [`上級の 試練。${shape}の 結界を はれ。1辺は 複歩 ${n}歩。`, '方位は 最初から 全部 自分で 決めよ。\n角ごとに 何度 回れば、元の 場所に もどれる？'],
   ][LV - 1]);
   const S0 = await here(), os = [], lines = []; trail = [];
   if (LV < 3) for (let k = 0, p = S0; k < 3; k++) { const nx = k < 2 ? add(p, vec(bs[k], d)) : S0; lines.push([p, nx]); p = nx; }
@@ -787,30 +879,41 @@ async function setup() {
   await say('じゅんびは 整った。\n霧の 向こうへ、いざ！');
 }
 
-const status = () => `${rank()}の 勇者 Lv${heroLv()}　経験値 ${save.xp}`;
+const status = () => `Lv${save.hl}　経験値 ${save.xp}`;
 async function questMenu() {
   for (;;) {
-    hudQ('クエスト', true); setView(titleView); recording = false; mapAuto = false; hl = '';
+    hudQ('ステージ', true); setView(titleView); recording = false; mapAuto = false; hl = '';
     const items = QUESTS.map(q => `${'★'.repeat(save.done[q.id] || 0)}${'☆'.repeat(3 - (save.done[q.id] || 0))} ${q.name}`);
     const labs = LABS.filter(l => save.done[l.need]);
-    const extra = [...(labs.length ? [`不思議の実験（${labs.length}）`] : []), '合言葉を 入れる（班で 同じ 課題）', 'しくじり図鑑', `声：${save.voice ? 'あり' : 'なし'}（おすと 切りかえ）`];
-    const r = await ui(`${status()}${save.pace ? `　1歩 ${save.pace.toFixed(2)}m` : ''}\nどの クエストに いどむ？${word ? `　合言葉 ${word}` : ''}`, [...items, ...extra]);
+    const all = allDone();
+    const extra = [`バッジ帳（${badges()}/18）`, ...(all ? ['ごほうびの 歌'] : []), ...(all === 3 ? ['エンドロール'] : []), ...(labs.length ? [`不思議の実験（${labs.length}）`] : []), '合言葉を 入れる（班で 同じ 課題）', 'しくじり図鑑', `声：${save.voice ? 'あり' : 'なし'}（おすと 切りかえ）`];
+    const r = await ui(`${status()}${save.pace ? `　1歩 ${save.pace.toFixed(2)}m` : ''}\nどの ステージに いどむ？${word ? `　合言葉 ${word}` : ''}`, [...items, ...extra]);
     const x = extra[r - QUESTS.length] || '';
     try {
       if (x.startsWith('不思議')) { hudQ('不思議の実験'); const k = await ui('どの 実験を する？', [...labs.map(l => l.name), 'もどる']); if (labs[k]) await labs[k].fn(); }
       else if (x.startsWith('合言葉')) word = await askNumber('合言葉の 数字を 入れよ（1〜9999）。\n0 で 消す。', 0, 9999);
       else if (x.startsWith('しくじり')) await zukan();
+      else if (x.startsWith('バッジ')) { hudQ('バッジ帳'); setView(bookView); await ui(`バッジ ${badges()}/18\n左から 初級・中級・上級。`, ['もどる']); }
+      else if (x.startsWith('ごほうび')) { hudQ('ごほうびの 歌'); await song(SONGS[all - 1]); }
+      else if (x.startsWith('エンド')) { hudQ('エンドロール'); await endroll(); }
       else if (x.startsWith('声')) { save.voice = !save.voice; store(); }
       else {
-        const q = QUESTS[r], top = save.lv[q.id] || 1;
-        LV = top > 1 ? 1 + await ui(`${q.name}\nどの レベルで いどむ？`, [1, 2, 3].slice(0, top).map(n => `レベル${n}　${LVNAME[n]}`)) : 1;
-        await gatekeeper(q.id);
-        for (let again = true; again;) { // 何回でもやり直せる
+        let q = QUESTS[r], gate = true;
+        const top = Math.min(3, (save.done[q.id] || 0) + 1); // 1回クリアすると、次の級が開く
+        LV = top > 1 ? 1 + await ui(`${q.name}\nどの 級に いどむ？`, LVNAME.slice(1, top + 1)) : 1;
+        for (;;) { // 何回でもやり直せる。クリアしたら、次の級か 次のステージへも進める
+          if (gate) await gatekeeper(q.id);
+          gate = cleared = false;
           seed = word || (Math.random() * 1e9 | 0);
-          hudQ(`${q.name} Lv${LV}`);
+          hudQ(`${q.name} ${LVNAME[LV]}`);
           await q.fn();
           setView(titleView);
-          again = await ui(`${status()}\nもう一度 いどむ？ やり直すほど 経験値が たまる。`, ['もう一度', 'クエストを 選ぶ']) === 0;
+          const nx = QUESTS[QUESTS.indexOf(q) + 1];
+          const opts = [...(cleared && LV < 3 ? [`同じ ステージの ${LVNAME[LV + 1]}へ`] : []), ...(cleared && nx ? ['次の ステージの 初級へ'] : []), 'もう一度（やり直すほど 経験値が たまる）', 'ステージを 選ぶ'];
+          const c = opts[await ui(`${status()}\n次は どうする？`, opts)];
+          if (c.startsWith('同じ')) LV++;
+          else if (c.startsWith('次の')) { q = nx; LV = 1; gate = true; }
+          else if (!c.startsWith('もう一度')) break;
         }
       }
     } catch (e) { if (e !== QUIT) throw e; }
@@ -831,7 +934,7 @@ async function main() {
   for (;;) {
     try {
       hudQ(''); setView(titleView);
-      const r = await ui(`Lv${heroLv()}　経験値 ${save.xp}`, [['外で ぼうけん（GPSで 歩く）', startSensors], ['練習モード（歩くのは ボタン）', startSim], 'しくじり図鑑'], null, 'plain');
+      const r = await ui(`Lv${save.hl}　経験値 ${save.xp}`, [['外で ぼうけん（GPSで 歩く）', startSensors], ['練習モード（歩くのは ボタン）', startSim], 'しくじり図鑑'], null, 'plain');
       if (r === 2) { await zukan(); continue; }
       if (r === 0 && S.err) { await say(S.err); continue; }
       prep = true;
@@ -845,7 +948,7 @@ async function main() {
   }
 }
 
-window.CQ = { S, save, get bez() { return bez; }, get mapRot() { return mapRot; }, get land() { return land; } }; // 動作確認でのぞくための窓
+window.CQ = { S, save, QUESTS, go: (id, pass) => finish(id, pass, 'ためし'), get bez() { return bez; }, get mapRot() { return mapRot; }, get land() { return land; } }; // 動作確認でのぞくための窓
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js'); // 電波なしでも動くよう保存
 requestAnimationFrame(frame);
 main();

@@ -5,3 +5,6 @@ other/
 # 曲の元ファイル（ゲームは短くした _loop 版を使う）
 audio/bgm_title.mp3
 audio/bgm_scroll.mp3
+# ごほうびの歌の元ファイル（ゲームはタグを消した song_ 版を使う）
+audio/bgm_renmeika_miku.mp3
+audio/bgm_renmeika_rock.mp3
