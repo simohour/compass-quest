@@ -18,6 +18,7 @@ html,body{margin:0;height:100%;background:#000;color:#fcfcfc;font-family:"Hiragi
 canvas{display:block;margin:0 auto;height:min(46dvh,calc((100vw - 16px)*260/240));aspect-ratio:240/260;image-rendering:pixelated;touch-action:none}
 #app.menu canvas{height:20dvh}
 .win{border:3px solid #fcfcfc;border-radius:8px;padding:8px 12px;font-size:18px;line-height:1.5;white-space:pre-line;min-height:4.6em;letter-spacing:.04em}
+.win.plain{border-color:transparent;min-height:0;padding:0 12px;font-size:14px;text-align:center;color:#9098a0}
 .row{display:flex;gap:6px}
 .row button{flex:1}
 #btns{display:flex;flex-direction:column;gap:6px;overflow-y:auto;flex:1;min-height:0}
@@ -33,13 +34,13 @@ button:focus-visible,input:focus-visible{outline:3px solid #f8c830}
 <body>
 <div id="app">
   <div id="hud"><span id="qn"></span><span id="st"></span><button id="quit" hidden>✕ やめる</button></div>
-  <canvas id="cv" width="240" height="260" aria-label="ゲームの がめん"></canvas>
-  <div id="bz" class="row" hidden><button id="bzl">◀ 盤を まわす</button><button id="bzr">盤を まわす ▶</button></div>
-  <div id="sim" class="row" hidden><button id="sl" aria-label="左を むく">↺ 左</button><button id="sw">あるく</button><button id="sr2" aria-label="右を むく">右 ↻</button></div>
+  <canvas id="cv" width="240" height="260" aria-label="ゲームの 画面"></canvas>
+  <div id="bz" class="row" hidden><button id="bzl">◀ 盤を 回す</button><button id="bzr">盤を 回す ▶</button></div>
+  <div id="sim" class="row" hidden><button id="sl" aria-label="左を 向く">↺ 左</button><button id="sw">歩く</button><button id="sr2" aria-label="右を 向く">右 ↻</button></div>
   <div id="msg" class="win"><span id="txt" aria-hidden="true"></span><span id="sr" class="sr" aria-live="polite"></span></div>
   <div id="btns"></div>
 </div>
-<div id="turn">スマホを たてに もってください</div>
+<div id="turn">スマホを たてに 持ってください</div>
 <script src="core.js"></script>
 <script src="voice.js"></script>
 <script src="game.js"></script>
