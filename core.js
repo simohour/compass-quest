@@ -37,16 +37,17 @@ const Core = (() => {
     return a;
   };
 
-  // 八方のほこらの出題8問。やさしい順にならべる：東西南北 → ななめ → 16方位の細かい名前 → 度数。
-  // i=16方位の番号（度数だけの問いには無い） deg=正解の向き。北を向いて始めるので、1問めは北にしない
+  // 八方のほこらの出題10問。i=16方位の番号（角度の問いには無い） deg=正解の向き。
+  // 初級＝方位だけ（東西南北 → ななめ → 細かい名前）／中級＝角度だけ（90・180・270 → 盤に数字のある30度きざみ → 10度きざみ）／上級＝方位と角度をまぜて順不同。
+  // 北を向いて始めるので、1問めは北にしない。前の問いと同じ向きも出さない
   const happoPlan = (lv, r) => {
-    const car = shuffle([0, 4, 8, 12], r), mid = shuffle([2, 6, 10, 14], r).slice(0, 2), any = () => Math.floor(r() * 36) * 10;
-    if (car[0] === 0) car.push(car.shift());
-    const qs = (lv === 1 ? [...car, ...mid] : [...car.slice(0, 2), ...mid, ...shuffle([1, 3, 5, 7, 9, 11, 13, 15], r).slice(0, 2)]).map(i => ({ i, deg: i * 22.5 }));
-    for (let d of [lv === 1 ? 90 + Math.floor(r() * 3) * 90 : any(), any()]) { // 初級の度数は、まず 90・180・270 から
-      if (d === qs[qs.length - 1].deg) d = (d + 10) % 360; // 前の問いと同じ向きにしない
-      qs.push({ deg: d });
-    }
+    const name = i => ({ i, deg: i * 22.5 }), ang = deg => ({ deg });
+    const car = shuffle([0, 4, 8, 12], r), fine = shuffle([1, 3, 5, 7, 9, 11, 13, 15], r);
+    const rest = shuffle([...Array(36).keys()].map(k => k * 10).filter(d => d % 30), r); // 30で割りきれない10度きざみ
+    if (lv === 1) { if (car[0] === 0) car.push(car.shift()); return [...car, ...shuffle([2, 6, 10, 14], r), ...fine.slice(0, 2)].map(name); }
+    if (lv === 2) return [...shuffle([90, 180, 270], r), ...shuffle([30, 60, 120, 150, 210, 240, 300, 330], r).slice(0, 3), ...rest.slice(0, 4)].map(ang);
+    const qs = shuffle([...shuffle([0, 2, 4, 6, 8, 10, 12, 14], r).slice(0, 3).map(name), ...fine.slice(0, 2).map(name), ...shuffle([30, 60, 120, 150, 210, 240, 300, 330], r).slice(0, 2).map(ang), ...rest.slice(0, 3).map(ang)], r);
+    if (qs[0].deg === 0) qs.push(qs.shift());
     return qs;
   };
 

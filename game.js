@@ -15,7 +15,7 @@ const QUIT = Symbol('quit');
 const r10 = a => norm(Math.round(a / 10) * 10);
 
 // ---------- 記録（スマホの中に保存） ----------
-const save = { pace: 0, zukan: {}, xp: 0, done: {}, tries: {}, voice: true }; // done=ステージごとの、クリアした一番上の級（バッジの数でもある）
+const save = { pace: 0, zukan: {}, xp: 0, done: {}, prac: {}, tries: {}, voice: true }; // done=ステージごとの、クリアした一番上の級（バッジの数でもある）
 try { Object.assign(save, JSON.parse(localStorage.getItem('cq') || '{}')); } catch {}
 for (const id in save.clear || {}) save.done[id] = save.done[id] || 1; // 第1弾の記録を引きつぐ
 delete save.clear; delete save.best; delete save.lv; delete save.streak; // 次の級は「1回クリア」で開くので、done だけで足りる
@@ -23,6 +23,8 @@ const store = () => { try { localStorage.setItem('cq', JSON.stringify(save)); } 
 const heroLv = () => 1 + Math.floor(Math.sqrt(save.xp / 20));
 if (!save.hl) save.hl = heroLv(); // hl=知らせずみのレベル。ステージをクリアした時にだけ上がる（前の版の記録は、今の経験値から決める）
 const allDone = () => Math.min(...QUESTS.map(q => save.done[q.id] || 0)); // 全ステージでクリアずみの級（0〜3）
+const TWICE = { happo: 1 }; // 同じ級を2回クリアで合格にするステージ（1回目＝練習、2回目＝本番）。prac=練習クリアの印
+const isReal = (id, lv) => !TWICE[id] || !!save.prac[id + lv] || (save.done[id] || 0) >= lv; // 今回の挑戦は本番か
 const badges = () => QUESTS.reduce((n, q) => n + (save.done[q.id] || 0), 0);
 
 // ---------- 状態 ----------
@@ -205,6 +207,7 @@ function doorView() {
   ['N', 'E', 'S', 'W'].forEach((d, i) => text(d, ...pol(i * 90, r - 15, CX, cy), i ? PAL.k : PAL.r, 2));
   drawNeedle(CX, cy, 46, S.live ? S.heading : Math.sin(t) * 70 + t * 12); // 本物の向きが読めるまでは自動でゆれる。傾けて持っていても動かす
 }
+function blindView() { fog(); px(0, 210, W, 50, '#0c3010'); spr(HERO, 95, 152, 5); } // ステージ1上級：コンパスを見せない
 function godView() { fog(); disc(CX, 122, 72 + Math.round(Math.sin(t * 2) * 3), '#182838'); spr(GOD, 70, 52 + Math.round(Math.sin(t * 1.5) * 3), 10); }
 const BADGE = ['#c87838', '#d0d8e0', PAL.y]; // 初級＝銅 中級＝銀 上級＝金
 function badge(cx, cy, r, lv, n, on = true) { // lv=級（1〜3） n=ステージ番号 on=false は まだ持っていない
@@ -287,6 +290,7 @@ function ui(s, buttons = ['▼ 次へ'], pollFn, type) {
     }));
   });
 }
+const note = (s, sec) => { const t0 = performance.now(); return ui(s, ['▼ 次へ'], () => performance.now() - t0 > sec * 1000 && 'auto'); }; // 少し見せて自動で進む。おせば すぐ進む
 async function say(...lines) { for (const s of lines) if (s) await ui(s, ['▼ 次へ'], null, true); }
 // 大事な一文：声で読み、読みおわるまで先へ送れない
 async function vsay(key, s = VOICE[key]) { $('btns').replaceChildren(); showText(s); await speak(s, key); await ui(s, ['▼ 次へ']); }
@@ -470,42 +474,41 @@ async function endroll() {
   const pv = view; setView(endView);
   try {
     await withSong('song_rock', async st => {
-      for (const page of ROLL()) { const t0 = performance.now(); await ui(page, ['▼ 次へ'], () => performance.now() - t0 > 7000 && 'auto'); } // 曲に合わせるので、本当の時間で数える
+      for (const page of ROLL()) await note(page, 7);
       await god('g_end');
       if (!st.end) await ui('おわり', ['とじる'], () => st.end && 'end');
     });
   } finally { setView(pv); }
 }
 async function finish(id, pass, msg) {
-  const k = id + LV, had = save.done[id] || 0, all0 = allDone(), nb0 = badges(), lv0 = save.hl, pv = view;
-  const xp = 10 + (pass ? 20 * LV : 0); save.xp += xp; cleared = pass;
+  const k = id + LV, had = save.done[id] || 0, all0 = allDone(), nb0 = badges(), lv0 = save.hl, pv = view, real = isReal(id, LV);
+  const xp = 10 + (pass ? 20 * LV : 0); save.xp += xp; cleared = pass && real;
   if (!pass) {
-    const n = save.tries[k] = (save.tries[k] || 0) + 1;
+    const n = save.tries[k] = (save.tries[k] || 0) + 1, key = n === 1 ? 'enc' + (seed & 1) : `f_${id}_${n === 2 ? 0 : 1}`; // 1回目＝はげまし 2回目＝コツ 3回目〜＝いっしょに確かめる
     store(); sfx.bad();
-    await say(`${msg}\n経験値 +${xp}（${n}回目）`);
-    if (n === 3) await god('g_help'); // 3回つづけて しくじったら、神さまが出てきて はげます
-    await vsay(n === 1 ? 'enc' + (seed & 1) : `f_${id}_${n === 2 ? 0 : 1}`); // 1回目＝はげまし 2回目＝コツ 3回目〜＝いっしょに確かめる
+    if (n === 3) { await say(`${msg}\n経験値 +${xp}（${n}回目）`); await god('g_help'); await vsay(key); } // 3回つづけて しくじったら、神さまが出てきて はげます
+    else await vsay(key, `${msg}　経験値 +${xp}（${n}回目）\n${VOICE[key]}`);
     return;
   }
-  save.tries[k] = 0; save.done[id] = Math.max(had, LV);
-  save.hl = heroLv(); // レベルは、クリアした時に、たまった経験値（しくじりの分もふくむ）で上がる
+  save.tries[k] = 0; save.hl = heroLv(); // レベルは、クリアした時に、たまった経験値（しくじりの分もふくむ）で上がる
+  if (real) save.done[id] = Math.max(had, LV); else save.prac[k] = 1;
   store(); sfx.fan();
-  await say(`${msg}\n経験値 +${xp}`);
-  await vsay('pass');
+  if (real) await vsay('pass', `${msg}　経験値 +${xp}\n${VOICE.pass}`);
+  else await say(`${msg}　経験値 +${xp}\n練習 クリア！ 次は 本番だ。もう一度 クリアすると 合格に なる。`);
   const qi = QUESTS.findIndex(q => q.id === id), skill = SKILL[id][LV - 1];
-  if (LV > had) { // この級を はじめてクリア：バッジと、できるようになったこと
+  if (LV > had && real) { // この級に はじめて合格：バッジと、できるようになったこと
     got = { lv: LV, n: qi + 1 }; setView(badgeView); sfx.chest();
-    await say(`「${QUESTS[qi].name} ${LVNAME[LV]}」の バッジを 手に入れた！`, `できるように なった こと：\n${skill}`, LV < 3 && `このステージの ${LVNAME[LV + 1]}が 開いた！`);
+    await say(`「${QUESTS[qi].name} ${LVNAME[LV]}」の バッジを 手に入れた！\nできるように なった こと：${skill}${LV < 3 ? `\n${LVNAME[LV + 1]}が 開いた！` : ''}`);
     setView(pv);
   }
-  if (!had) await say(NAZO[id]);
-  if (!nb0) await god('g_hello'); // 最初の1つをクリアした時に、神さまが はじめて出てくる
+  if (!had && real) await say(NAZO[id]);
+  if (!nb0 && real) await god('g_hello'); // 最初の1つに合格した時に、神さまが はじめて出てくる
   if (save.hl > lv0) { // レベルアップ：音と、神さまの ほめ言葉
     setView(godView); sfx.lvup();
-    await say(`レベル${save.hl}に 上がった！${LV > had ? '' : '\n' + skill}`);
+    await say(`レベル${save.hl}に 上がった！`);
     await god('g_up' + (save.hl - 2) % 4);
   }
-  if (!nb0) await god('g_hint'); // ごほうびのことを さりげなく
+  if (!nb0 && real) await god('g_hint'); // ごほうびのことを さりげなく
   const all = allDone();
   if (all > all0) { // 全ステージで この級をクリア：ごほうびの歌。上級なら、そのあと だまってエンドロールへ
     await god('g_song' + all);
@@ -515,7 +518,7 @@ async function finish(id, pass, msg) {
   setView(pv);
 }
 const SKILL = { // バッジといっしょに知らせる「できるようになったこと」。初級・中級・上級の順
-  happo: ['8つの 方位へ、体ごと 向けるように なった。', '16の 方位と 度数を、10秒で 向ける。', '声を 聞いて 5秒で、どの 方位にも 向ける。'],
+  happo: ['方位の 名前を 聞いて、体ごと その 方位を 向ける。', '角度を 聞いて、10秒で その 向きを 向ける。', 'コンパスを 見なくても、方位と 角度の 向きが 体で 分かる。'],
   mura: ['地図を 整置して、地図の とおりに 物を 見つけられる。', '目印の 方位を、コンパスで はかれるように なった。', '体を 回すたびに、自分で 整置し直せる。'],
   hohaba: ['自分の 歩はばを 知った。歩数で きょりが 分かる。', '歩数だけで、決まった きょりを 歩ける。', '行きも 帰りも、歩数だけで 同じ きょりを 歩ける。'],
   shira: ['お告げの 方位と 歩数で、目的地へ 行ける。', '2つの 区間を つないで、目的地へ 行ける。', '覚えた お告げだけで、3つの 区間を 歩き通せる。'],
@@ -603,7 +606,7 @@ async function faceQuest(s, sp, target, o) {
     const e = S.heading == null || S.tilt ? 999 : Math.abs(diff(S.heading, target));
     holdT = e <= o.tol && (!o.also || o.also()) ? holdT + dt : 0;
     opp = time > 2 && Math.abs(e - 180) <= 20 ? opp + dt : 0;
-    bar = holdT / o.hold;
+    bar = o.blind ? 0 : holdT / o.hold; // コンパスなしの時は、棒も出さない（当たりの向きが分かってしまう）
     return holdT >= o.hold ? 'ok' : opp >= 3 ? 'opp' : time > o.lim ? 'time' : null;
   }).finally(() => { bar = 0; });
 }
@@ -627,31 +630,39 @@ async function showScroll(data, ...lines) { scr = data; setView(scrollView); awa
 async function touchIntro() {
   const nearRed = () => { if (!tap) return false; const [x, y] = pol(-nd, 30); return Math.hypot(tap.x - x, tap.y - y) < 34; };
   let w = 0; tap = null; hl = 'needle';
-  await ui('これが プレートコンパス。\n赤い はりに 指で さわれ。', [], dt => (nearRed() || (w += dt) > 20) && 'ok'); // 20秒で先へ（さわれない人のため）
-  sfx.ok(); await say('そう。赤い はりは いつも 北を 指す。白い 方は 南だ。');
-  hl = 'bezel'; await ui('周りの 輪は 回転盤。指で 回して、\nE（90度）を 黄色い 矢印の 根元に 合わせよ。', [], holdFor(() => Math.abs(diff(bez, 90)) < 4, 0.6));
-  sfx.ok(); hl = 'shed'; await ui('今度は スマホごと 体を 回し、\n赤い はりを 盤の 矢印の わくに 入れよ。', [], holdFor(aligned, 1));
+  await ui('これが プレートコンパス。\nまず、赤い はりに 指で さわってみよう。', [], dt => (nearRed() || (w += dt) > 20) && 'ok'); // 20秒で先へ（さわれない人のため）
+  sfx.ok(); await note('そう。赤い はりは いつも 北を 指す。\n白い 方は 南だ。', 5);
+  hl = 'bezel'; await ui('周りの 輪は「回転盤」。指で 回せる。\nE（90度）を 黄色い 矢印の 根元に 合わせよう。', [], holdFor(() => Math.abs(diff(bez, 90)) < 4, 0.6));
+  sfx.ok(); hl = 'shed'; await ui('今度は スマホを 持ったまま 体ごと 回って、\n赤い はりを 盤の 矢印の わくに 入れよう。', [], holdFor(aligned, 1));
   sfx.ok(); hl = '';
-  await say('今 おまえは 90度、東を 向いている。\nN＝北 0度、E＝東 90度、S＝南 180度、W＝西 270度。', 'コツ。スマホは 水平に。鉄や じしゃくから はなす。はりが 止まるまで 待つ。');
+  await say('できた！ 今 きみは 東（90度）を 向いている。\n盤を 合わせ、体ごと 回って はりを わくに 入れる。これが 方位の 向き方だ。', '覚えよう。\nN＝北 0度、E＝東 90度、S＝南 180度、W＝西 270度。\nコツ：スマホは 水平に。はりが 止まるまで 待つ。');
 }
 
 async function qHappo() {
   setView(compassView);
-  if (!save.done.happo) await touchIntro();
-  const c = [{ lim: 30, tol: 20, hold: 3, need: 4 }, { lim: 10, tol: 15, hold: 2, need: 6 }, { lim: 5, tol: 15, hold: 1, need: 8 }][LV - 1];
-  await say(`八方の ほこらが 目覚める。\n声が 告げる 方位へ 体ごと 向き、${c.hold}秒 止まれ。`, `1問 ${c.lim}秒。8問中 ${c.need}問で 合格だ。`);
-  // 方位は北から数える。声で出題する前に、まず北を向いて立たせる（ここは時間を計らない）
-  while (await faceQuest('まず「北」を 向いて 立て。\n方位は いつも 北から 数える。', '北', 0, { ...c, lim: Infinity, key: 'h0' }) !== 'ok') await monster('shirobari');
-  sfx.ok(); await say('よし。ここが 出発の 向きだ。\nでは、始める。');
+  if (!save.done.happo && !save.prac.happo1) await touchIntro();
+  const c = [{ lim: 30, tol: 20, hold: 3, need: 6 }, { lim: 10, tol: 15, hold: 2, need: 7 }, { lim: 10, tol: 25, hold: 2, need: 7, blind: true }][LV - 1];
+  const turn = isReal('happo', LV) ? '今回は 本番。クリアすれば 合格だ。' : 'まずは 練習。クリアしたら、次が 本番だ。';
+  await say(...[
+    ['方位を 向く ステージだ。\n声が「東」のように 方位を 言う。きみは コンパスを 見ながら、体ごと その 方位を 向こう。', `向けたら、そのまま ${c.hold}秒 止まる。緑の 棒が いっぱいに なれば 正解だ。\n全部で 10問。${c.need}問 正解で クリア。\n${turn}`],
+    ['角度を 向く ステージだ。\n声が「90度」のように 角度を 言う。きみは 盤の 数字を 見ながら、体ごと その 角度を 向こう。', `向けたら ${c.hold}秒 止まる。1問 ${c.lim}秒まで。\n全部で 10問。${c.need}問 正解で クリア。\n${turn}`],
+    ['コンパスを 見ないで、体の 感覚だけで 向く ステージだ。\n最初の 北だけ コンパスで 合わせる。そのあと コンパスは 消える。', `声が 方位か 角度を 言う。体ごと 向いて ${c.hold}秒 止まろう。正解か まちがいかは 音で 知らせる。\n1問 ${c.lim}秒まで。全部で 10問。${c.need}問 正解で クリア。\n${turn}`],
+  ][LV - 1]);
+  // 方位は北から数える。出題の前に、まず北を向いて立たせる（問題には数えない。時間も計らない）
+  while (await faceQuest('まず、北を 向いて 立とう。\n盤の N を 黄色い 矢印に 合わせ、体ごと 回って 赤い はりを わくに 入れる。', '北', 0, { ...c, blind: false, lim: Infinity, key: 'h0' }) !== 'ok') await monster('shirobari');
+  sfx.ok();
+  if (c.blind) setView(blindView);
+  await note(c.blind ? 'よし、北だ。この 向きを 体で 覚えよう。\nここから コンパスは 見えない。' : 'よし、北だ。ここから 始めよう。', 3);
   const qs = Core.happoPlan(LV, Core.rng(seed + 1)).map(({ i, deg }) => (i != null ? { label: DIR16[i], deg, key: 'h' + i, ans: `${deg}度` } : { label: `${deg}度`, deg, key: 'd' + deg, ans: `${DIR8[Core.dir8(deg)]}の あたり` }));
   let ok = 0;
-  for (let i = 0; i < 8 && ok + 8 - i >= c.need; i++) { // もう合格にとどかなくなったら、そこで終わる
-    const q = qs[i], res = await faceQuest(`${i + 1}/8　「${q.label}」を 向け！`, q.label, q.deg, { ...c, key: q.key });
+  for (let i = 0; i < 10 && ok + 10 - i >= c.need; i++) { // もうクリアにとどかなくなったら、そこで終わる
+    const q = qs[i], res = await faceQuest(`${i + 1}/10　「${q.label}」を 向こう！`, q.label, q.deg, { ...c, key: q.key });
     if (res === 'ok') { ok++; sfx.ok(); await sleep(500); }
+    else if (c.blind) { sfx.bad(); await sleep(700); } // 上級は音だけで知らせ、すぐ次の問いへ
     else if (res === 'opp') await monster('shirobari');
-    else { sfx.bad(); await say(`時間切れ。「${q.label}」は ${q.ans}だ。`); }
+    else { sfx.bad(); await note(`時間切れ。「${q.label}」は ${q.ans}だ。`, 3); }
   }
-  await finish('happo', ok >= c.need, ok >= c.need ? `${ok}問 せいかい。ほこらの ふういんが とけた！` : `${ok}問 せいかい。${c.need}問で 合格だ。`);
+  await finish('happo', ok >= c.need, `${ok}問 正解。${ok >= c.need ? 'ほこらの ふういんが とけた！' : `${c.need}問で クリアだ。`}`);
 }
 
 async function qMura() {
@@ -692,7 +703,7 @@ async function qHohaba() {
   if (LV > 1) { // レベル2〜：音は鳴らない。自分の歩数だけで決まった距離を歩く
     if (!save.pace) { await say('まず 初級で 自分の 歩はばを はかれ。'); return; }
     const D = [25, 35, 45][size] + (LV === 3 ? 3 : 0), n = LV === 3 ? 2 : 1;
-    await say(`歩数だけを たよりに、決まった きょりを 歩く。\n音は 鳴らない。${LV === 3 ? '行きと 帰りの 2回。' : ''}`, LV === 2 ? `おまえの 複歩 1歩は ${save.pace.toFixed(2)}m。\n何歩 歩けば よいか、先に 計算せよ。` : '歩はばは 覚えているな？ 何歩 歩けば よいか、計算せよ。');
+    await say(`歩数だけを たよりに、決まった きょりを 歩く。\n音は 鳴らない。${LV === 3 ? '行きと 帰りの 2回。' : ''}`, LV === 2 ? `きみの 複歩 1歩は ${save.pace.toFixed(2)}m。\n何歩 歩けば よいか、先に 計算せよ。` : '歩はばは 覚えているな？ 何歩 歩けば よいか、計算せよ。');
     let ok = 0;
     for (let k = 0; k < n; k++) {
       await ui(`${k ? '今度は 出発点へ もどる。同じく ' : ''}${D}m 先で 止まれ。`, ['出発']);
@@ -719,7 +730,7 @@ async function qHohaba() {
   if (pace < 0.9) return finish('hohaba', false, `複歩 1歩が ${pace.toFixed(2)}m。短すぎる。\n両足を 数えなかったか？`);
   if (pace > 2.2) return finish('hohaba', false, `複歩 1歩が ${pace.toFixed(2)}m。長すぎる。\n数えわすれが ないか？`);
   save.pace = pace;
-  await finish('hohaba', true, `おまえの 複歩 1歩は ${pace.toFixed(2)}m。\n100m は ${Math.round(100 / pace)}歩だ。覚えておけ。`);
+  await finish('hohaba', true, `きみの 複歩 1歩は ${pace.toFixed(2)}m。\n100m は ${Math.round(100 / pace)}歩だ。覚えておけ。`);
 }
 
 async function qShira() {
@@ -831,7 +842,7 @@ async function labFive() {
   setView(compassView);
   await say('不思議の実験「5度の ずれ」', '60度へ 進む つもりが、盤が 65度に なっていた。\nたった 5度の ずれだ。');
   const a = await askNumber('複歩 100歩 進んだとき、\n正しい 場所から 何歩分 外れる？', 0, 100);
-  await say(`答えは およそ 9歩分。（おまえの 予想は ${a}歩）`, '20歩なら 2歩分で すむ。ずれは 歩くほど 広がる。\nだから とちゅうで 止まって、何度も はかり直すのだ。', '試してみよ。盤を 60に して 目印を 決め、次に 65に して もう一度。\n目印は どれだけ ずれた？');
+  await say(`答えは およそ 9歩分。（きみの 予想は ${a}歩）`, '20歩なら 2歩分で すむ。ずれは 歩くほど 広がる。\nだから とちゅうで 止まって、何度も はかり直すのだ。', '試してみよ。盤を 60に して 目印を 決め、次に 65に して もう一度。\n目印は どれだけ ずれた？');
 }
 const LABS = [{ name: 'はりを くるわせる もの', need: 'happo', fn: labNeedle }, { name: '5度の ずれ', need: 'shira', fn: labFive }];
 
@@ -855,20 +866,17 @@ async function setup() {
     return;
   }
   setView(fig8View);
-  await say('約束。\n止まって 見る。しまって 歩く。\n2人組で、1人は 周りを 見はる。', '目覚めの儀を 始める。\nスマホを 鉄や じしゃくから はなし、大きく 8の字に 3回 ふれ。はりが 北を 思い出す。');
   for (let k = 0; ; k++) {
-    await ui('8の字に ふったら おせ。', ['ふった！']);
+    await ui(k ? 'まだ はりが ふらついている。\nもう一度、大きく 8の字に 3回 ふろう。\nふったら 下の ボタンを おす。' : '目覚めの儀。\nスマホを 鉄や じしゃくから はなす。\n大きく 8の字に 3回 ふろう。\nふったら 下の ボタンを おす。', ['ふった！']);
     let w = 0;
     const r = await ui('はりの 声を 聞いている…', [], dt => (w += dt, S.err ? 'err' : S.heading != null ? 'ok' : w > 10 ? 'none' : null));
     if (r === 'err') { await say(S.err); throw QUIT; }
     if (r === 'none') { await say('方位センサーの 知らせが とどかない。\nこの スマホでは 練習モードで 遊ぼう。'); throw QUIT; }
     if (S.acc == null || S.acc <= 25 || k) break;
-    await say('まだ はりが ふらついている。\nもう一度 8の字に ふれ。');
   }
   setView(compassView);
-  await say('はりが 目覚めた。\n次は 本陣（ほんじん）を 決める。広場の 真ん中に 立て。');
   for (;;) {
-    await ui('広場の 真ん中に 着いたら おせ。\n（右上の GPSの ごさが 小さいほど よい）', ['ここを 本陣に する']);
+    await ui('はりが 目覚めた！\n次は 本陣（出発の 場所）を 決めよう。広場の 真ん中に 立って、下の ボタンを おす。\n（右上の GPSの ごさが 小さいほど よい）', ['ここを 本陣に する']);
     if (S.err) { await say(S.err); throw QUIT; }
     if (!S.raw) { await say('まだ 位置が つかめない。\n空の 開けた 場所で 少し 待て。'); continue; }
     if (S.raw.acc > 25 && await ui(`GPSの ごさが 大きい（±${Math.round(S.raw.acc)}m）。`, ['少し 待つ', 'このまま 進む']) === 0) continue;
@@ -877,7 +885,7 @@ async function setup() {
   sfx.drum(); $('btns').replaceChildren(); showText('本陣を しるしている…');
   S.origin = await sample(3000); S.pos = { x: 0, y: 0 };
   size = await ui('広場の 広さは？', ['小（本陣から 40m まで）', '中（本陣から 65m まで）', '大（本陣から 100m まで）']);
-  await say('じゅんびは 整った。\n霧の 向こうへ、いざ！');
+  await note('じゅんびは 整った。\n霧の 向こうへ、いざ！', 3);
 }
 
 const status = () => `Lv${save.hl}　経験値 ${save.xp}`;
@@ -906,15 +914,15 @@ async function questMenu() {
           if (gate) await gatekeeper(q.id);
           gate = cleared = false;
           seed = word || (Math.random() * 1e9 | 0);
-          hudQ(`${q.name} ${LVNAME[LV]}`);
+          hudQ(`${q.name} ${LVNAME[LV]}${TWICE[q.id] ? (isReal(q.id, LV) ? '・本番' : '・練習') : ''}`);
           await q.fn();
           setView(titleView);
           const nx = QUESTS[QUESTS.indexOf(q) + 1];
-          const opts = [...(cleared && LV < 3 ? [`同じ ステージの ${LVNAME[LV + 1]}へ`] : []), ...(cleared && nx ? ['次の ステージの 初級へ'] : []), 'もう一度（やり直すほど 経験値が たまる）', 'ステージを 選ぶ'];
+          const opts = [...(cleared && LV < 3 ? [`同じ ステージの ${LVNAME[LV + 1]}へ`] : []), ...(cleared && nx ? ['次の ステージの 初級へ'] : []), TWICE[q.id] && save.prac[q.id + LV] && (save.done[q.id] || 0) < LV ? '本番に いどむ' : 'もう一度（やり直すほど 経験値が たまる）', 'ステージを 選ぶ'];
           const c = opts[await ui(`${status()}\n次は どうする？`, opts)];
           if (c.startsWith('同じ')) LV++;
           else if (c.startsWith('次の')) { q = nx; LV = 1; gate = true; }
-          else if (!c.startsWith('もう一度')) break;
+          else if (c.startsWith('ステージを')) break;
         }
       }
     } catch (e) { if (e !== QUIT) throw e; }
