@@ -640,9 +640,10 @@ async function qHappo() {
   if (!save.done.happo) await touchIntro();
   const c = [{ lim: 30, tol: 20, hold: 3, need: 4 }, { lim: 10, tol: 15, hold: 2, need: 6 }, { lim: 5, tol: 15, hold: 1, need: 8 }][LV - 1];
   await say(`八方の ほこらが 目覚める。\n声が 告げる 方位へ 体ごと 向き、${c.hold}秒 止まれ。`, `1問 ${c.lim}秒。8問中 ${c.need}問で 合格だ。`);
-  const r = Core.rng(seed + 1), names = LV === 1 ? [0, 2, 4, 6, 8, 10, 12, 14] : [...DIR16.keys()];
-  const qs = Core.shuffle(names, r).slice(0, 4).map(i => ({ label: DIR16[i], deg: i * 22.5, key: 'h' + i, ans: `${i * 22.5}度` }));
-  for (let i = 0; i < 4; i++) { const d = Math.floor(r() * 36) * 10; qs.push({ label: `${d}度`, deg: d, key: 'd' + d, ans: `${DIR8[Core.dir8(d)]}の あたり` }); }
+  // 方位は北から数える。声で出題する前に、まず北を向いて立たせる（ここは時間を計らない）
+  while (await faceQuest('まず「北」を 向いて 立て。\n方位は いつも 北から 数える。', '北', 0, { ...c, lim: Infinity, key: 'h0' }) !== 'ok') await monster('shirobari');
+  sfx.ok(); await say('よし。ここが 出発の 向きだ。\nでは、始める。');
+  const qs = Core.happoPlan(LV, Core.rng(seed + 1)).map(({ i, deg }) => (i != null ? { label: DIR16[i], deg, key: 'h' + i, ans: `${deg}度` } : { label: `${deg}度`, deg, key: 'd' + deg, ans: `${DIR8[Core.dir8(deg)]}の あたり` }));
   let ok = 0;
   for (let i = 0; i < 8 && ok + 8 - i >= c.need; i++) { // もう合格にとどかなくなったら、そこで終わる
     const q = qs[i], res = await faceQuest(`${i + 1}/8　「${q.label}」を 向け！`, q.label, q.deg, { ...c, key: q.key });

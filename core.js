@@ -37,6 +37,19 @@ const Core = (() => {
     return a;
   };
 
+  // 八方のほこらの出題8問。やさしい順にならべる：東西南北 → ななめ → 16方位の細かい名前 → 度数。
+  // i=16方位の番号（度数だけの問いには無い） deg=正解の向き。北を向いて始めるので、1問めは北にしない
+  const happoPlan = (lv, r) => {
+    const car = shuffle([0, 4, 8, 12], r), mid = shuffle([2, 6, 10, 14], r).slice(0, 2), any = () => Math.floor(r() * 36) * 10;
+    if (car[0] === 0) car.push(car.shift());
+    const qs = (lv === 1 ? [...car, ...mid] : [...car.slice(0, 2), ...mid, ...shuffle([1, 3, 5, 7, 9, 11, 13, 15], r).slice(0, 2)]).map(i => ({ i, deg: i * 22.5 }));
+    for (let d of [lv === 1 ? 90 + Math.floor(r() * 3) * 90 : any(), any()]) { // 初級の度数は、まず 90・180・270 から
+      if (d === qs[qs.length - 1].deg) d = (d + 10) % 360; // 前の問いと同じ向きにしない
+      qs.push({ deg: d });
+    }
+    return qs;
+  };
+
   // 宝の場所を n 個。となり同士は L 前後はなれ、本陣から R 以内。
   const targets = (seed, n, L, R) => {
     const r = rng(seed), out = [];
@@ -77,6 +90,6 @@ const Core = (() => {
     return Math.abs(cross) >= Math.abs(along) ? (cross > 0 ? 1 : 2) : 3;
   };
 
-  return { norm, diff, vec, add, sub, dist, bearing, declination, toLocal, rng, shuffle, targets, oracle, tier, dir8, diagnose, category };
+  return { norm, diff, vec, add, sub, dist, bearing, declination, toLocal, rng, shuffle, happoPlan, targets, oracle, tier, dir8, diagnose, category };
 })();
 if (typeof module === 'object') module.exports = Core;

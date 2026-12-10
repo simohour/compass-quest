@@ -75,4 +75,17 @@ assert.strictEqual(C.category(S0, T0, { x: 2, y: 25 }), 3, '歩数が足りな�
 assert.strictEqual(C.category(S0, T0, { x: 2, y: 75 }), 3, '歩きすぎ');
 assert.strictEqual(C.category(S0, { x: 50, y: 0 }, { x: 50, y: -20 }), 1, '東へ進むとき、南は右');
 
+// 八方のほこらの出題の順（合言葉を変えて200通り）
+for (let s = 1; s <= 200; s++) for (const lv of [1, 2, 3]) {
+  const q = C.happoPlan(lv, C.rng(s)), card = x => x.i % 4 === 0, diag = x => x.i % 4 === 2;
+  assert.strictEqual(q.length, 8, '8問');
+  assert.notStrictEqual(q[0].deg, 0, '1問めは北にしない');
+  assert.ok(q.slice(0, lv === 1 ? 4 : 2).every(card), '最初は東西南北');
+  assert.ok(q.slice(lv === 1 ? 4 : 2, lv === 1 ? 6 : 4).every(diag), '次は ななめ');
+  if (lv === 1) assert.ok(new Set(q.slice(0, 4).map(x => x.deg)).size === 4 && [90, 180, 270].includes(q[6].deg), '初級は東西南北を全部、度数は90・180・270から');
+  else assert.ok(q.slice(4, 6).every(x => x.i % 2 === 1), '中級からは16方位の細かい名前');
+  assert.ok(q.slice(6).every(x => x.i == null && x.deg % 10 === 0 && x.deg >= 0 && x.deg < 360), '最後の2問は度数');
+  for (let i = 1; i < 8; i++) assert.notStrictEqual(q[i].deg, q[i - 1].deg, '前の問いと同じ向きにしない');
+}
+
 console.log('テスト合格：すべての計算が期待どおり');
