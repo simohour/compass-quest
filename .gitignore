@@ -1,3 +1,7 @@
 .claude/
 tasks/
 .DS_Store
+other/
+# 曲の元ファイル（ゲームは短くした _loop 版を使う）
+audio/bgm_title.mp3
+audio/bgm_scroll.mp3

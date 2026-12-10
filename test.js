@@ -66,4 +66,13 @@ assert.strictEqual(C.diagnose(v, C.vec(62, 80)), 'hosuu', '歩きすぎ');
 assert.strictEqual(C.diagnose(v, C.vec(65, 48)), null, 'ほぼ合っている');
 assert.strictEqual(C.diagnose(v, C.vec(240, 2)), null, 'ほとんど歩いていない');
 
+// ずれ方の見立て（北へ50m歩くつもり）
+const S0 = { x: 0, y: 0 }, T0 = { x: 0, y: 50 };
+assert.strictEqual(C.category(S0, T0, { x: 3, y: 48 }), 0, 'ぴったり');
+assert.strictEqual(C.category(S0, T0, { x: 20, y: 50 }), 1, '右（東）にずれた');
+assert.strictEqual(C.category(S0, T0, { x: -20, y: 50 }), 2, '左（西）にずれた');
+assert.strictEqual(C.category(S0, T0, { x: 2, y: 25 }), 3, '歩数が足りない');
+assert.strictEqual(C.category(S0, T0, { x: 2, y: 75 }), 3, '歩きすぎ');
+assert.strictEqual(C.category(S0, { x: 50, y: 0 }, { x: 50, y: -20 }), 1, '東へ進むとき、南は右');
+
 console.log('テスト合格：すべての計算が期待どおり');

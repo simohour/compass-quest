@@ -69,6 +69,14 @@ const Core = (() => {
     return null;
   };
 
-  return { norm, diff, vec, add, sub, dist, bearing, declination, toLocal, rng, shuffle, targets, oracle, tier, dir8, diagnose };
+  // 調べた場所 P が、ねらい T に対してどうずれたか。0=ぴったり 1=右 2=左 3=歩数（手前か行きすぎ）
+  const category = (S, T, P) => {
+    if (dist(P, T) <= 8) return 0;
+    const v = sub(T, S), a = sub(P, S), lv = Math.hypot(v.x, v.y) || 1;
+    const along = (a.x * v.x + a.y * v.y) / lv - lv, cross = (a.x * v.y - a.y * v.x) / lv;
+    return Math.abs(cross) >= Math.abs(along) ? (cross > 0 ? 1 : 2) : 3;
+  };
+
+  return { norm, diff, vec, add, sub, dist, bearing, declination, toLocal, rng, shuffle, targets, oracle, tier, dir8, diagnose, category };
 })();
 if (typeof module === 'object') module.exports = Core;
