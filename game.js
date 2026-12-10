@@ -35,14 +35,14 @@ let pend = null, poll = null;
 // ---------- 音（Suno の曲・効果音、声、電子音） ----------
 let ac = null, out = null, bgmNow = null, bgmSrc = null; // out=すべての音の出口
 const FADE = 0.5; // 音の出入りは半秒かけて なめらかに
+const BGM_VOL = 0.12; // 曲は 効果音(0.5)・声(1.7) より ひかえめ。聞こえる大きさで およそ10dB下
 function fade(gn, v) { const n = ac.currentTime; gn.gain.cancelScheduledValues(n); gn.gain.setValueAtTime(gn.gain.value, n); gn.gain.linearRampToValueAtTime(v, n + FADE); }
-const buf = {}; // 名前 → 読みこんだ音。null は「ファイルなし」
-async function load(name) {
-  if (name in buf) return buf[name];
+const buf = {}, req = {}; // buf: 名前 → 読みこんだ音。null は「ファイルなし」。req: 読みこみの約束（読みこみ中に また頼まれても、終わるまで待たせる）
+const load = name => req[name] || (req[name] = (async () => {
   buf[name] = null;
   try { const r = await fetch(`audio/${name}.mp3`); if (r.ok) buf[name] = await ac.decodeAudioData(await r.arrayBuffer()); } catch {}
   return buf[name];
-}
+})());
 function play(name, vol = 0.5, loop = false) { // ファイルが無ければ null を返す（呼んだ側が電子音で代わりをする）
   if (!ac || !buf[name]) return null;
   const s = ac.createBufferSource(), gn = ac.createGain();
@@ -54,23 +54,23 @@ function bgm(name) {
   if (name === bgmNow) return;
   bgmNow = name;
   if (bgmSrc) { fade(bgmSrc.gn, 0); bgmSrc.stop(ac.currentTime + FADE); bgmSrc = null; }
-  if (name && ac) load(name).then(() => { if (bgmNow === name && !bgmSrc && (bgmSrc = play(name, 0, true))) fade(bgmSrc.gn, 0.2); });
+  if (name && ac) load(name).then(() => { if (bgmNow === name && !bgmSrc && (bgmSrc = play(name, 0, true))) fade(bgmSrc.gn, BGM_VOL); });
 }
-function audio() {
-  if (!ac) {
-    const A = window.AudioContext || window.webkitAudioContext;
-    if (!A) return;
-    ac = new A();
-    out = ac.createGain(); out.connect(ac.destination);
-    if (navigator.audioSession) navigator.audioSession.type = 'playback'; // iPhoneの消音スイッチでも鳴らす
-    ['jingle_clear', 'se_drum', 'se_chest', 'se_monster'].forEach(load);
-    if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); // iPhoneは最初の操作で読み上げを起こしておく
-    const w = bgmNow; bgmNow = null; bgm(w);
-  }
-  if (ac.state === 'suspended') ac.resume();
+// ページを開いた時点で音の準備と読みこみをすませ、最初のタッチで すぐ曲が鳴るようにする（さわる前に音を出すことはブラウザが禁じている）
+const AC = window.AudioContext || window.webkitAudioContext;
+if (AC) {
+  ac = new AC();
+  out = ac.createGain(); out.connect(ac.destination);
+  if (navigator.audioSession) navigator.audioSession.type = 'playback'; // iPhoneの消音スイッチでも鳴らす
+  ['bgm_title_loop', 'bgm_scroll_loop', 'jingle_clear', 'se_drum', 'se_chest', 'se_monster'].forEach(load);
 }
-addEventListener('pointerdown', audio, true);
-addEventListener('keydown', audio, true);
+let warm = false;
+function audio(e) {
+  if (ac && ac.state !== 'running') ac.resume();
+  // iPhoneは最初の操作で読み上げを起こしておく。指の pointerdown は「操作」と認められないので、はなした時にやる
+  if (!warm && e.type !== 'pointerdown' && window.speechSynthesis) { warm = true; speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); }
+}
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(e, audio, true);
 function beep(f, d = 0.08, at = 0, type = 'square', v = 0.07) {
   if (!ac) return;
   const o = ac.createOscillator(), gn = ac.createGain(), s = ac.currentTime + at;
