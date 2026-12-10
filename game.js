@@ -4,7 +4,7 @@ const { norm, diff, vec, add, sub, dist, bearing } = Core;
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const cv = $('cv'), g = cv.getContext('2d');
-const W = 240, CX = 120, CY = 160, R = 86;
+const W = 240, CX = 120, CY = 160, R = 96;
 const PAL = { k: '#000', w: '#fcfcfc', r: '#e4382c', b: '#3c78f0', g: '#38b048', y: '#f8c830', s: '#9098a0', d: '#505860', p: '#9858d0', n: '#905020', f: '#f8c8a0', h: '#b08040', u: '#c8b070', l: '#304878' };
 const SIZES = [{ L: 25, R: 40 }, { L: 40, R: 65 }, { L: 60, R: 100 }]; // L=1区間の長さ R=本陣からの範囲（m）
 const DIR8 = ['北', '北東', '東', '南東', '南', '南西', '西', '北西'];
@@ -33,7 +33,9 @@ let trail = [], recording = false, collect = null;
 let pend = null, poll = null;
 
 // ---------- 音（Suno の曲・効果音、声、電子音） ----------
-let ac = null, bgmNow = null, bgmSrc = null;
+let ac = null, out = null, bgmNow = null, bgmSrc = null; // out=すべての音の出口
+const FADE = 0.5; // 音の出入りは半秒かけて なめらかに
+function fade(gn, v) { const n = ac.currentTime; gn.gain.cancelScheduledValues(n); gn.gain.setValueAtTime(gn.gain.value, n); gn.gain.linearRampToValueAtTime(v, n + FADE); }
 const buf = {}; // 名前 → 読みこんだ音。null は「ファイルなし」
 async function load(name) {
   if (name in buf) return buf[name];
@@ -44,21 +46,22 @@ async function load(name) {
 function play(name, vol = 0.5, loop = false) { // ファイルが無ければ null を返す（呼んだ側が電子音で代わりをする）
   if (!ac || !buf[name]) return null;
   const s = ac.createBufferSource(), gn = ac.createGain();
-  s.buffer = buf[name]; s.loop = loop; gn.gain.value = vol;
-  s.connect(gn).connect(ac.destination); s.start();
+  s.buffer = buf[name]; s.loop = loop; gn.gain.value = vol; s.gn = gn;
+  s.connect(gn).connect(out); s.start();
   return s;
 }
 function bgm(name) {
   if (name === bgmNow) return;
   bgmNow = name;
-  if (bgmSrc) { try { bgmSrc.stop(); } catch {} bgmSrc = null; }
-  if (name && ac) load(name).then(() => { if (bgmNow === name && !bgmSrc) bgmSrc = play(name, 0.2, true); });
+  if (bgmSrc) { fade(bgmSrc.gn, 0); bgmSrc.stop(ac.currentTime + FADE); bgmSrc = null; }
+  if (name && ac) load(name).then(() => { if (bgmNow === name && !bgmSrc && (bgmSrc = play(name, 0, true))) fade(bgmSrc.gn, 0.2); });
 }
 function audio() {
   if (!ac) {
     const A = window.AudioContext || window.webkitAudioContext;
     if (!A) return;
     ac = new A();
+    out = ac.createGain(); out.connect(ac.destination);
     if (navigator.audioSession) navigator.audioSession.type = 'playback'; // iPhoneの消音スイッチでも鳴らす
     ['jingle_clear', 'se_drum', 'se_chest', 'se_monster'].forEach(load);
     if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); // iPhoneは最初の操作で読み上げを起こしておく
@@ -72,7 +75,7 @@ function beep(f, d = 0.08, at = 0, type = 'square', v = 0.07) {
   if (!ac) return;
   const o = ac.createOscillator(), gn = ac.createGain(), s = ac.currentTime + at;
   o.type = type; o.frequency.value = f; gn.gain.value = v;
-  o.connect(gn).connect(ac.destination); o.start(s); o.stop(s + d);
+  o.connect(gn).connect(out); o.start(s); o.stop(s + d);
 }
 const tune = (fs, d = 0.12) => fs.forEach((f, i) => beep(f, d, i * d));
 const sfx = {
@@ -124,12 +127,12 @@ const GL = {
   5: ['111', '100', '111', '001', '111'], 6: ['111', '100', '111', '101', '111'], 7: ['111', '001', '001', '001', '001'], 8: ['111', '101', '111', '101', '111'], 9: ['111', '101', '111', '001', '111'],
   N: ['10001', '11001', '10101', '10011', '10001'], E: ['1111', '1000', '1110', '1000', '1111'], S: ['0111', '1000', '0110', '0001', '1110'], W: ['10001', '10001', '10101', '10101', '01010'],
 };
-function text(str, cx, cy, c) {
+function text(str, cx, cy, c, k = 1) { // k=文字の倍率
   const gs = [...String(str)].map(ch => GL[ch]);
-  let x = Math.round(cx - gs.reduce((s, q) => s + q[0].length + 1, -1) / 2);
-  const y = Math.round(cy - 2.5);
+  let x = Math.round(cx - k * gs.reduce((s, q) => s + q[0].length + 1, -1) / 2);
+  const y = Math.round(cy - 2.5 * k);
   g.fillStyle = c;
-  for (const q of gs) { q.forEach((row, j) => [...row].forEach((b, i) => b === '1' && g.fillRect(x + i, y + j, 1, 1))); x += q[0].length + 1; }
+  for (const q of gs) { q.forEach((row, j) => [...row].forEach((b, i) => b === '1' && g.fillRect(x + i * k, y + j * k, k, k))); x += (q[0].length + 1) * k; }
 }
 
 const HERO = ['..hhhhhh..', '.hhhhhhhh.', 'hhhhhhhhhh', '..ffffff..', '..fkffkf..', '..ffffff..', '..rrrrrr..', '.uuurruuu.', '.uuuuuuuu.', '.uuuuuuuu.', '..ll..ll..', '..ll..ll..'];
@@ -164,11 +167,11 @@ function drawNeedle(cx, cy, len, hd = nd, red = PAL.r) {
 function arrowUp(y0, y1, c) { line(CX, y0, CX, y1, c, 3); line(CX, y1 - 2, CX - 10, y1 + 10, c, 3); line(CX, y1 - 2, CX + 10, y1 + 10, c, 3); }
 function drawCompass() {
   const blink = t % 0.6 < 0.3, col = (part, c) => (hl === part && blink ? (c === PAL.y ? PAL.w : PAL.y) : c);
-  px(24, 2, 192, 256, '#0c3830'); px(26, 4, 188, 252, '#082820');
+  px(12, 2, 216, 256, '#0c3830'); px(14, 4, 212, 252, '#082820');
   arrowUp(CY - R - 2, 8, col('arrow', PAL.y)); // 進行線
-  disc(CX, CY, R, col('bezel', PAL.w)); disc(CX, CY, R - 22, '#06141c'); // 回転盤
+  disc(CX, CY, R, col('bezel', PAL.w)); disc(CX, CY, R - 32, '#06141c'); // 回転盤。輪のはばは、2倍の数字がどの向きでも はみ出さない広さ
   for (let a = 0; a < 360; a += 5) { const [x0, y0] = pol(a - bez, R - 1), [x1, y1] = pol(a - bez, R - (a % 10 ? 4 : 7)); line(x0, y0, x1, y1, PAL.k); }
-  for (let a = 0; a < 360; a += 30) { const [x, y] = pol(a - bez, R - 14); text({ 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[a] || a, x, y, a ? PAL.k : PAL.r); }
+  for (let a = 0; a < 360; a += 30) { const [x, y] = pol(a - bez, R - 20), d = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[a]; text(d || a, x, y, a ? PAL.k : PAL.r, d ? 3 : 2); }
   const s = -bez, sc = col('shed', aligned() ? PAL.g : PAL.r); // 盤の中の矢印（わく）と補助線
   for (const v of [-40, -24, 24, 40]) { const L = Math.sqrt(62 * 62 - v * v) - 3; line(...loc(-L, v, s), ...loc(L, v, s), '#5c2018'); }
   for (const v of [-8, 8]) { line(...loc(-44, v, s), ...loc(34, v, s), sc); line(...loc(34, v, s), ...loc(34, v * 1.9, s), sc); line(...loc(34, v * 1.9, s), ...loc(56, 0, s), sc); }
@@ -302,8 +305,10 @@ function onPos(p) {
 let wl = null;
 async function wake() { try { wl = await navigator.wakeLock.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (ac) ac.suspend(); if (window.speechSynthesis) speechSynthesis.cancel(); } // 画面が隠れたら音を止める。戻って画面にさわると再開
-  else if (S.on) wake();
+  if (document.hidden) { // 画面が隠れたら音を止める。戻って画面にさわると再開
+    if (ac) { fade(out, 0); setTimeout(() => document.hidden && ac.suspend(), FADE * 1000); }
+    if (window.speechSynthesis) speechSynthesis.cancel();
+  } else { if (ac) fade(out, 1); if (S.on) wake(); }
 });
 // iPhoneの許可は「ボタンを押した瞬間」にしか出せないので、必ずボタンの処理から直接呼ぶ
 function startSensors() {
