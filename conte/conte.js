@@ -1,5 +1,5 @@
 'use strict';
-// コンパスクエスト 第2版 関門4：動くコンテ（クエスト1「北へ 行け」）
+// コンパスクエスト 第2版 関門4：動くコンテ（クエスト1「北へ 行け」。クエスト「二つの 北」は conte2.js が足す）
 // 絵はその場でかいて動かす。セリフは画面の字と同じ文を、スマホの読み上げ機能で読む。
 // 画面上の向きは「0＝上、時計回り」の度で書く。
 const $ = id => document.getElementById(id);
@@ -52,7 +52,8 @@ function mist(x, y, w, h, a, t) { // ふちの きり
 }
 function veil(a) { if (a > 0) { g.fillStyle = 'rgba(255,255,255,' + Math.min(1, a) + ')'; g.fillRect(0, 0, W, H); } }
 function edge(cx, cy, hw, hh, a) { const dx = vx(a), dy = vy(a), s = Math.min(hw / Math.abs(dx || 1e-9), hh / Math.abs(dy || 1e-9)); return [cx + dx * s, cy + dy * s]; } // 画面のふちの、その向きの点
-function who(kind, x, y, back, t, walk) { if (walk) step(); spr(kind === 'han' ? (back ? HANB : HANF) : (back ? MEB : MEF), x - 12, y - 22 - (walk && Math.floor(t * 6) % 2 ? 1 : 0), 2); } // (x,y)＝足もと
+const SP = { han: [HANF, HANB], me: [MEF, MEB] };
+function who(kind, x, y, back, t, walk) { if (walk) step(); spr(SP[kind][back ? 1 : 0], x - 12, y - 22 - (walk && Math.floor(t * 6) % 2 ? 1 : 0), 2); } // (x,y)＝足もと
 function stone(x, y, lit, t) { if (lit) glow(x, y - 10, 11 + Math.sin(t * 4), '#F8C830', .55); spr(STONE, x - 10, y - 20, 2, lit ? { r: '#E24B4A' } : null); }
 function fpr(a) { g.fillStyle = 'rgba(133,79,11,.6)'; for (let d = 36; d < 80; d += 7) { const s = (d / 7 | 0) % 2 ? 3 : -3; g.fillRect(Math.round(CX + vx(a) * d + vy(a) * s) - 1, Math.round(CY + vy(a) * d - vx(a) * s) - 1, 2, 2); } } // 足あと
 // 上から見た人。前の印＝顔と足の先、後ろの印＝ネッカチーフの三角
@@ -97,6 +98,7 @@ function face(ch, ex, open, t) {
   else if (ex === 'おどろき') eye(x => d([[x, e - 1], [x + 1, e - 1], [x, e], [x + 1, e], [x, e + 1], [x + 1, e + 1]]));
   else if (t % 3.2 < .12 || ch.slit) eye(x => d([[x, e + 1], [x + 1, e + 1]]));
   else eye(x => d([[x, e], [x + 1, e], [x, e + 1], [x + 1, e + 1]]));
+  if (ch.brow) d(ch.brow); if (ch.ext) d(ch.ext); // 太いまゆと口ひげ（リーダー）
   if (sad) { d([[L, e - 1], [L + 1, e - 2], [R + 1, e - 1], [R, e - 2]]); d([[13, e - 1], [13, e]], '#378ADD'); }
   if (open) { d([[7, m], [8, m]]); d([[7, m + 1], [8, m + 1]], '#E24B4A'); }
   else if (ex === 'おどろき') d([[7, m], [8, m], [7, m + 1], [8, m + 1]]);
@@ -117,7 +119,8 @@ const VO = { sen: [.5, .85], han: [1, 1], me: [1.5, 1.05], ms: [1.15, .95] };
 let talkEnd = 0, spk = 0, voiceOn = true;
 function speak(html, whoKey) {
   const sy = window.speechSynthesis, id = ++spk;
-  const s = html.replace(/<rt>.*?<\/rt>|<[^>]+>/g, '').replace(/◯◯/g, nameV).replace(/方(?!位)/g, 'ほう').replace(/[「」（）…]/g, ' ');
+  const s = html.replace(/<ruby>[^<]{2,}<rt>(.*?)<\/rt><\/ruby>/g, '$1').replace(/<rt>.*?<\/rt>|<[^>]+>/g, '') // 2字より長い ふりがなは、読みの方を声にする（真北＝しんぽく）
+   .replace(/◯◯/g, nameV).replace(/方(?!位)/g, 'ほう').replace(/[「」（）…]/g, ' ');
   talkEnd = s && voiceOn ? performance.now() + 500 + s.length * 150 : 0; // 声が出ない機種では、文の長さで口を動かす
   if (!sy) return; sy.cancel(); if (!s || !voiceOn) return;
   const u = new SpeechSynthesisUtterance(s), v = VO[whoKey] || VO.ms;
@@ -180,7 +183,7 @@ document.addEventListener('visibilitychange', () => { // 画面が隠れたら�
 function go(k) {
   if (k === 0) pick = {};
   cur = k; gen++; const raw = ST[k]; S = raw.f ? Object.assign({ n: raw.n }, raw.f()) : raw;
-  bgm(S.n >= 4 ? 'scroll' : 'title'); // クエストの前（始まり〜コマ3）と、クエストの中（コマ4〜）
+  bgm(S.n >= BG0 ? 'scroll' : 'title'); // クエストの前（始まり〜）と、クエストの中（最初のミッションから）
   if (S.se) later(() => se(S.se), S.sd || 250);
   Z = {}; t0 = performance.now(); tapFn = null; held = 0; $('ctl').innerHTML = '';
   let jm = k; while (jm > 0 && ST[jm].ms === undefined) jm--; // 今のミッション（前のコマから引きつぐ）
@@ -192,7 +195,7 @@ function go(k) {
   if (ch) { $('pf').style.background = ch.bg; $('nm').innerHTML = ch.name || esc(nameV); }
   $('say').innerHTML = (S.t || '').replace(/◯◯/g, esc(nameV)); $('say').className = S.t && !S.act ? 'tap' : '';
   speak(S.t || (jm === k && m ? m.join(' ') : ''), S.who);
-  $('no').textContent = S.n ? 'コマ ' + S.n + '／26' : '始まり（版4）'; // 版の番号：スマホが古い版を出していないか見分ける
+  $('no').textContent = S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版5）'; // 版の番号：スマホが古い版を出していないか見分ける
   ACT[S.act || 'next']();
 }
 const btn = (label, fn, snd = 'ok') => { const b = document.createElement('button'); b.innerHTML = label; b.onclick = e => { se(snd); fn(e); }; return b; };
@@ -206,6 +209,11 @@ function pad(fn) { // 十字ボタン
 const ACT = {
   next() { tapFn = next; },                                        // おして次へ
   btn() { $('ctl').append(btn(S.b, next)); },
+  pickq() { QUESTS.forEach(q => $('ctl').append(btn(q[0], () => { ST = q[1]; BG0 = q[2]; go(1); }))); }, // 見たいクエストをえらぶ
+  hold() { // おしている間だけ進む（早回し・回す・歩く）。S.need 秒ぶんで終わり
+    Z.acc = 0; const b = btn(S.b, e => { if (!e.detail) Z.acc += .5; }, '');
+    b.onpointerdown = () => { held = 1; }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => { held = 0; }; b.oncontextmenu = e => e.preventDefault(); $('ctl').append(b);
+  },
   auto() { Z.timer = S.T; },                                       // 時間で次へ
   tap() { Z.want = 1; },                                           // 絵の中の光る所をおす（当たりの場所は絵をかく所が Z.hit に入れる）
   name() {
@@ -223,6 +231,7 @@ const ACT = {
   ask() { S.opts.forEach((o, k) => $('ctl').append(btn(o, () => { pick.q = k; next(); }))); },                // 質問をえらぶ
   quiz() { // 3択。ok が無い問いは、どれをえらんでも次で教える
     S.opts.forEach((o, k) => $('ctl').append(btn(o, () => {
+      if (S.key) pick[S.key] = k; // 予想をおぼえておく
       if (S.ok == null) return next();
       Z.ans = k; $('ctl').querySelectorAll('button').forEach(b => { b.disabled = true; }); later(() => go(idx(k === S.ok ? S.hit : S.miss)), 1100);
     }, S.ok == null ? 'ok' : k === S.ok ? 'good' : 'bad')));
@@ -233,12 +242,15 @@ $('dlg').onclick = tap;
 $('stage').onclick = e => {
   if (!Z.want) return tap();
   const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
-  if (!Z.hit || Math.hypot(x - Z.hit[0], y - Z.hit[1]) > Z.hit[2] + 10) return;
+  const near = q => q && Math.hypot(x - q[0], y - q[1]) <= q[2] + 10;
+  if (near(Z.alt)) { se('bad'); return go(idx(S.alt)); }                                  // 別の当たり（まちがいの見本）
+  if (!near(Z.hit)) { if (S.quiet) { Z.miss = performance.now(); se('bad'); } return; }   // quiet＝当たりの場所を光らせない（さがさせる）
+  if (S.taps && (Z.cnt = (Z.cnt || 0) + 1) < S.taps) return se(S.hs || 'ok');             // 2か所を順におす
   Z.want = 0; Z.got = (performance.now() - t0) / 1000; se(S.hs || 'ok');
   if (S.after === 0) next(); else later(() => { tapFn = next; $('say').className = 'tap'; }, S.after || 1500);
 };
 $('pv').onclick = () => { se('nx'); go(idx(Math.max(0, ST[cur].n - 1))); };
-$('nx').onclick = () => { se('nx'); go(idx(Math.min(26, ST[cur].n + 1))); };
+$('nx').onclick = () => { se('nx'); go(idx(Math.min(ST[ST.length - 1].n, ST[cur].n + 1))); };
 $('vo').onclick = () => { se('nx'); voiceOn = !voiceOn; $('vo').textContent = voiceOn ? '声：あり' : '声：なし'; if (!voiceOn) speak(''); };
 $('so').onclick = () => { soundOn = !soundOn; $('so').textContent = soundOn ? '音：あり' : '音：なし'; if (out) out.gain.value = soundOn ? 1 : 0; se('nx'); };
 
@@ -247,7 +259,7 @@ const VIEW = {
   title(sc, Z, t) {
     g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); trees(CX, 150, [0], 6, 120); mist(0, 0, W, H, .5, t);
     spr(MEF, 78, 112, 3); spr(HANF, 126, 112, 3);
-    lab('コンパスクエスト', CX, 52, { z: 22, c: '#fcfcfc', bg: '#10141c' }); lab('動くコンテ　クエスト1「北へ 行け」', CX, 82, { z: 10, c: '#fcfcfc', bg: '#10141c' }); lab('効果音：OtoLogic（CC BY 4.0）', CX, 190, { z: 8, c: '#fcfcfc', bg: '#10141c' });
+    lab('コンパスクエスト', CX, 52, { z: 22, c: '#fcfcfc', bg: '#10141c' }); lab('動くコンテ　見たい クエストを えらぼう', CX, 82, { z: 10, c: '#fcfcfc', bg: '#10141c' }); lab('効果音：OtoLogic（CC BY 4.0）', CX, 190, { z: 8, c: '#fcfcfc', bg: '#10141c' });
   },
   name(sc, Z, t) {
     g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); trees(CX, CY, [0, 180], 7, 125); disc(CX, 112, 46, '#FAEEDA'); spr(MEF, CX - 36, 62, 6);
@@ -337,6 +349,7 @@ const VIEW = {
     if (k === 'name') { if (Z.got == null) { w = Math.sin(t * 4) * .1; Z.hit = [cx, cy, 38]; } else { const u = t - Z.got; w = Math.sin(u * 9) * Math.exp(-u * 2) * .8; named = 1; } }
     if (sc.gold) { g.strokeStyle = '#F8C830'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, R + 5 + Math.sin(t * 6), 0, 7); g.stroke(); }
     comp(cx, cy, R, h, N, w, { glow: named && (sc.ndl || t - Z.got < 1.6) });
+    if (k === 'q') lab('？', cx + vx(N) * (R + 12), cy + vy(N) * (R + 12), { z: 14, c: '#fcfcfc', bg: '#378ADD' }); // 「二つの 北」のたね
     if (sc.line) { g.strokeStyle = '#E24B4A'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx + vx(N) * R * .8, cy + vy(N) * R * .8); g.lineTo(cx + vx(N) * (R + 14), cy + vy(N) * (R + 14)); g.stroke(); } // 動かない赤い線
     if (sc.dot) dots(cx + vx(N) * R * .8, cy + vy(N) * R * .8, N, sm(t / .6) * (R * .2 + 15));
     if (named) { const u = vx(N) > 0 ? 1 : -1; lab('赤いはり', cx + vx(N) * R * .45 + vy(N) * u * 22, cy + vy(N) * R * .45 - vx(N) * u * 22, { c: '#E24B4A', bg: '#fcfcfc', z: 10 }); } // はりの横（上がわ）に名前
@@ -400,14 +413,14 @@ const VIEW = {
   },
   badge(sc, Z, t) {
     const s = sm(t / .6); g.fillStyle = '#10141c'; g.fillRect(0, 0, W, H); glow(CX, 84, 36 * s, '#F8C830', .5); disc(CX, 84, 38 * s, '#BA7517'); disc(CX, 84, 33 * s, '#F8C830');
-    if (s >= 1) { comp(CX, 84, 22, 0, 270, 0, { noStr: 1 }); lab('クエスト1 クリア！', CX, 144, { c: '#F8C830', z: 15 }); lab('北の バッジ', CX, 166, { c: '#fcfcfc', z: 10 }); }
+    if (s >= 1) { comp(CX, 84, 22, 0, 270, 0, { noStr: 1 }); lab(sc.t1 || 'クエスト1 クリア！', CX, 144, { c: '#F8C830', z: 15 }); lab(sc.t2 || '北の バッジ', CX, 166, { c: '#fcfcfc', z: 10 }); }
   },
 };
 
 // ---- クエスト1のコマ（n＝コンテの番号。t＝セリフ＝声。sc＝絵。act＝きみがすること）
 const L10 = 'ぼくが どっちを 向いても、赤いはりは 同じ 方を 指す。', LOK = 'そうだ。赤いはりの 指す 方だ。';
-const ST = [
-  { n: 0, ms: null, sc: { v: 'title' }, act: 'btn', b: '始める' },
+const Q1 = [
+  { n: 0, ms: null, sc: { v: 'title' }, act: 'pickq' },
   { n: 1, who: 'na', t: 'きみの 名前を 教えて。', sc: { v: 'name' }, act: 'name' },
   { n: 2, who: 'sen', ex: 'ふつう', t: '◯◯よ。ヨモの 森に きりが 出た。道が 消えたのじゃ。', sc: { v: 'forest', k: 'fade' }, se: 'fade', sd: 1500 },
   { n: 3, who: 'sen', ex: 'おどろき', t: '北の しるべ石に 明かりを ともせ。北へ 行け、◯◯！', sc: { v: 'forest', k: 'call' } },
@@ -441,29 +454,39 @@ const ST = [
   { n: 23, id: 'r23', who: 'han', ex: 'にっこり', t: L10, sc: { v: 'bird', p: 'A', auto: 1, line: 1 }, to: 'q23', se: 'turn', sd: 600 }, // まちがえたら10の絵をもう一度
   { n: 24, id: 'q24', who: 'han', ex: 'ふつう', t: '地図の 上は、いつも 北か？', sc: { v: 'map', p: 'S', k: 'lit' }, act: 'quiz', opts: ['ちがう', 'そうだ'] },
   { n: 25, who: 'han', ex: 'にっこり', t: '上が 北とは かぎらない。だから コンパスで たしかめる。', sc: { v: 'three' }, se: 'pop', sd: 5700 },
+  { n: 25, who: 'han', ex: 'ふつう', t: '赤いはりの 指す 北には、ひみつが ある。いつか リーダーが 教えて くれる。', sc: { v: 'bird', p: 'A', k: 'q' } }, // コンテの25b：「二つの 北」のたね
   { n: 26, who: 'han', ex: 'にっこり', t: 'よく 見ていたな、◯◯。次は 東・南・西だ。', sc: { v: 'forest', k: 'next' }, act: 'btn', b: 'バッジを 受け取る' },
   { n: 26, sc: { v: 'badge' }, act: 'btn', b: '最初から 見る', to: 0, se: 'badge' },
 ];
+let ST = Q1, BG0 = 4; // 今見ているクエストのコマと、曲が変わるコマ
+const QUESTS = [['クエスト1「北へ 行け」', Q1, 4]];
 
 // ---- 自分で確かめる：正解の札がコンテの通りか、北が上の場所は無いか、コマが1〜26そろうか、セリフが24字×2行に入るか
+const ok = (c, m) => { if (!c) throw new Error('コンテの検査：' + m); };
+function check(L) { // コマのならびの検査（クエストごと）
+  ST = L;
+  for (let n = 0; n <= L[L.length - 1].n; n++) ok(idx(n) >= 0, 'コマ' + n + 'が無い');
+  L.forEach(s => { const q = s.f ? s.f() : s, t = (q.t || '').replace(/<rt>.*?<\/rt>|<[^>]+>/g, ''); ok(t.length <= 48, '長い：' + t); ok(VIEW[q.sc.v], '絵が無い：' + q.sc.v); ok(!q.act || ACT[q.act], 'することが無い：' + q.act); [q.se, q.hs].forEach(k => ok(!k || SND[k], '音が無い：' + k)); });
+  L.forEach(s => { const q = s.f ? s.f() : s; ok(!s.f || Object.keys(s).every(k => k === 'n' || k === 'f'), 'f のコマは n と f だけ（ほかは使われない）：' + s.n); [q.to, q.hit, q.miss, q.alt, q.done].forEach(v => ok(v == null || idx(v) >= 0, '行き先が無い：' + v)); });
+  ST = Q1; pick = {};
+}
 (function () {
-  const ok = (c, m) => { if (!c) throw new Error('コンテの検査：' + m); };
   ok(PL.B.tags[PL.B.N] === 'イ', '14番の正解はイ'); ok(PL.C.tags[PL.C.N] === 'ア', '18番の正解はア'); ok(PL.A.roads.includes(PL.A.N), '広場に北の道');
   Object.values(PL).forEach(P => ok(P.N !== 0, '北が上'));
-  for (let n = 0; n <= 26; n++) ok(idx(n) >= 0, 'コマ' + n + 'が無い');
-  ST.forEach(s => { const q = s.f ? s.f() : s, t = (q.t || '').replace(/<rt>.*?<\/rt>|<[^>]+>/g, ''); ok(t.length <= 48, '長い：' + t); ok(VIEW[q.sc.v], '絵が無い：' + q.sc.v); ok(!q.act || ACT[q.act], 'することが無い：' + q.act); [q.se, q.hs].forEach(k => ok(!k || SND[k], '音が無い：' + k)); });
+  ok(Q1[Q1.length - 1].n === 26, 'クエスト1は26コマ'); check(Q1);
   ['title', 'scroll', 'ok', 'nx', 'step', 'fog', 'turn', 'good', 'bad', 'pop', 'clear'].forEach(k => ok(SND[k], '音が無い：' + k));
-  ST.filter(s => s.to != null || s.hit).forEach(s => [s.to, s.hit, s.miss].forEach(v => ok(v == null || idx(v) >= 0, '行き先が無い：' + v)));
-  pick = {}; console.log('コンテの検査 ok');
+  console.log('コンテの検査 ok');
 })();
 
 function tick(now) {
   const t = (now - t0) / 1000, dt = Math.min(.25, (now - lastT) / 1000); lastT = now;
   if (held && Z.h != null) { Z.h += held * 100 * dt; Z.sum += 100 * dt; }
   if (Z.sum >= 360 && !Z.fin) { Z.fin = 1; held = 0; se('good'); later(next, 700); } // 1周ぶん回したら次へ
+  if (held && Z.acc != null) Z.acc += dt;
+  if (S.need && Z.acc >= S.need && !Z.fin) { Z.fin = 1; held = 0; se('good'); $('ctl').innerHTML = ''; if (S.then === 'tap') Z.want = 1; else later(next, 700); } // おしつづけて、決まった分だけ進んだ
   if (Z.timer && t > Z.timer) { Z.timer = 0; next(); }
-  tg.clearRect(0, 0, W, H); Z.hit = null; VIEW[S.sc.v](S.sc, Z, t);
-  if (Z.want && Z.hit) { const b = Math.floor(now / 300) % 2 * 2; g.strokeStyle = '#F8C830'; g.lineWidth = 2; g.beginPath(); g.arc(Z.hit[0], Z.hit[1], Z.hit[2] + b, 0, 7); g.stroke(); const hx = Z.hit[0] + Z.hit[2] * .5, hy = Z.hit[1] + Z.hit[2] * .4 + b; [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(q => spr(HAND, hx + q[0], hy + q[1], 2, { w: '#412402' })); spr(HAND, hx, hy, 2); } // ここをおす
+  tg.clearRect(0, 0, W, H); Z.hit = Z.alt = null; VIEW[S.sc.v](S.sc, Z, t);
+  if (Z.want && Z.hit && !S.quiet) { const b = Math.floor(now / 300) % 2 * 2; g.strokeStyle = '#F8C830'; g.lineWidth = 2; g.beginPath(); g.arc(Z.hit[0], Z.hit[1], Z.hit[2] + b, 0, 7); g.stroke(); const hx = Z.hit[0] + Z.hit[2] * .5, hy = Z.hit[1] + Z.hit[2] * .4 + b; [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(q => spr(HAND, hx + q[0], hy + q[1], 2, { w: '#412402' })); spr(HAND, hx, hy, 2); } // ここをおす
   if (CH[S.who]) face(CH[S.who], S.ex, now < talkEnd && Math.floor(now / 120) % 2 === 0, now / 1000);
   requestAnimationFrame(tick);
 }

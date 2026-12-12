@@ -1,0 +1,343 @@
+'use strict';
+// コンパスクエスト 第2版：動くコンテ クエスト「二つの 北」（真北と磁北）。土台は conte.js
+// コンテ：Obsidian「第2版_関門3_二つの北のコンテ.md」。色は 黄色＝真北（星の北）、赤＝磁北（はりの北）で通す。
+// shortcut: 指でつまんで動かす所（コンパスを町へ、線をかたむける、札をはめる）は、ボタンと「おす」に置きかえた。本番（関門6）で指の動きにする。
+const YE = '#F8C830', RE = '#E24B4A', NAVY = '#243042', NIGHT = '#0b1020';
+const rb = (b, r) => '<ruby>' + b + '<rt>' + r + '</rt></ruby>';
+const SHIN = rb('真北', 'しんぽく'), JI = rb('磁北', 'じほく'), JISEN = rb('磁北線', 'じほくせん'), HOKS = rb('北極星', 'ほっきょくせい'), HOKT = rb('北極点', 'ほっきょくてん'), NAHA = rb('那覇', 'なは'), SAPP = rb('札幌', 'さっぽろ'), HAN = '<ruby>班<rt>はん</rt></ruby>長';
+
+// ---- リーダー（くり。太いまゆと口ひげ、青いネッカチーフ。関門2で OK の出た絵）
+PAL.d = '#4A1B0C'; PAL.b = '#378ADD';
+CH.lead = { name: 'リーダー イヌイ', bg: '#B5D4F4', my: 10, brow: [[3, 5], [4, 5], [5, 5], [6, 5], [9, 5], [10, 5], [11, 5], [12, 5]], ext: [[5, 9], [6, 9], [7, 9], [8, 9], [9, 9], [10, 9]],
+  rows: ['.......dd.......', '.....dddddd.....', '...dddddddddd...', '..dddddddddddd..', '.dddddddddddddd.', 'odffffffffffffdo', 'offffffffffffffo', 'offffffffffffffo', 'offffffffffffffo', 'okkffffffffffkko', 'offffffffffffffo', '.offffffffffffo.', '..oooooooooooo..', '....bbbbbbbb....', '...bbbbbbbbbb...', '.....bbbbbb.....'] };
+VO.lead = [.75, .95];
+SP.lead = [['.....dd.....', '....dddd....', '..dddddddd..', '.dddddddddd.', 'dddddddddddd', 'dffffffffffd', 'dfDffffffDfd', 'dffDDDDDDffd', '.dffffffffd.', '..bbbbbbbb..', '....bbbb....', '...oo..oo...'],
+  ['.....dd.....', '....dddd....', '..dddddddd..', '.dddddddddd.', 'dddddddddddd', 'dddddddddddd', 'dddddddddddd', 'dddddddddddd', '.dddddddddd.', '..bbbbbbbb..', '....bbbb....', '...oo..oo...']];
+
+// ---- 絵の部品
+const ang = (p, q) => Math.atan2(q[0] - p[0], -(q[1] - p[1])) * 180 / Math.PI; // p から q を見た向き
+function line(x, y, a, L, c, w) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + vx(a) * L, y + vy(a) * L); g.stroke(); }
+function arrow(x, y, a, L, c, w) { line(x, y, a, L, c, w); const ex = x + vx(a) * L, ey = y + vy(a) * L; g.fillStyle = c; g.beginPath(); g.moveTo(ex + vx(a) * 3, ey + vy(a) * 3); g.lineTo(ex + vx(a + 130) * 3, ey + vy(a + 130) * 3); g.lineTo(ex + vx(a - 130) * 3, ey + vy(a - 130) * 3); g.fill(); }
+function tag(s, read, x, y, bg, c) { lab(s, x, y, { z: 9, bg: bg || '#fcfcfc', c: c || '#412402' }); if (read) lab(read, x, y - 10, { z: 6, c: '#fcfcfc' }); } // 札（漢字の上に小さく読み）
+// 2本の線の間（北の ずれ）。(x,y)＝元、a＝黄色い線の向き、d＝左へのずれ、L＝長さ
+function wedge(x, y, a, d, L) {
+  if (d > 0) { g.fillStyle = 'rgba(239,159,39,.6)'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, L * .82, rad(a - d - 90), rad(a - 90)); g.fill(); }
+  line(x, y, a, L, YE, 2); line(x, y, a - d, L, RE, 2);
+}
+function zoomP(x, y, w, h, a, d, txt) { // 【かくだい】
+  g.fillStyle = '#10141c'; rr(g, x, y, w, h, 6); g.fill(); g.strokeStyle = '#fcfcfc'; g.lineWidth = 1; g.stroke();
+  wedge(x + w * (a ? .36 : .62), y + h - 8, a, d, h - 26);
+  if (txt) lab(txt, x + w / 2, y + 9, { z: 9, c: '#fcfcfc' });
+}
+
+// ---- 夜空。北極星のまわりを、星が左回りに回る
+const PX = 132, PY = 58, HZ = 152;
+const STARS = Array.from({ length: 46 }, (_, i) => [9 + hsh(i, 3) * 150, hsh(i, 5) * 360, hsh(i, 7)]); // [北極星からのきょり, 向き, 明るさ]
+function nsky(rot, trail) {
+  g.fillStyle = NIGHT; g.fillRect(-80, 0, W + 160, H);
+  STARS.forEach(s => {
+    const a = s[1] - rot, z = s[2] > .7 ? 2 : 1;
+    if (trail && rot > 1) { g.strokeStyle = 'rgba(252,252,252,.4)'; g.lineWidth = 1; g.beginPath(); g.arc(PX, PY, s[0], rad(s[1] - 90), rad(a - 90), true); g.stroke(); }
+    g.fillStyle = '#fcfcfc'; g.fillRect(Math.round(PX + vx(a) * s[0]), Math.round(PY + vy(a) * s[0]), z, z);
+  });
+  g.fillStyle = '#fcfcfc'; g.fillRect(PX - 1, PY - 1, 2, 2); // 北極星（見た目は ほかの星と同じ。動かないだけ）
+}
+function nground(t) { // きり（星はその上に見える）と地面
+  for (let k = -4; k < 18; k++) disc(k * 19 + Math.sin(t * .4 + k) * 4, HZ + (k % 3) * 4, 15, 'rgba(255,255,255,.14)');
+  g.fillStyle = '#16300a'; g.fillRect(-80, 166, W + 160, 40);
+}
+function polaris(t, L) { glow(PX, PY, 3, YE, .9); dots(PX, PY + 8, 180, sm(t / 1) * L, YE); if (sm(t / 1) >= 1) disc(PX, HZ, 4, YE); } // 星の真下が北
+function backs() { spr(SP.me[1], 84, 174, 2); spr(SP.han[1], 112, 174, 2); spr(SP.lead[1], 142, 174, 2); }
+function fire(x, y, t) { glow(x, y - 4, 7 + Math.sin(t * 9) * 1.5, '#EF9F27', .8); disc(x, y - 4, 3, YE); g.fillStyle = '#633806'; g.fillRect(x - 8, y, 16, 3); }
+
+// 【夜空＋アップ】黄色い点線＝北極星の真下の方。赤いはりは、その少し左
+const YA = 20;
+function ncmp(sc, Z, t) {
+  g.fillStyle = NAVY; g.fillRect(0, 0, W, H);
+  if (sc.k === 'two') { // 班長のとリーダーのを ならべる。どちらも同じだけずれる
+    const m = sc.merge ? sm(t / 1.2) : 0, R = 30, c = [[62, 48], [178, 48]];
+    c.forEach((q, i) => { comp(q[0], q[1], R, YA, YA - DEC, i && Z.got == null && !sc.merge ? Math.sin(t * 9) * Math.exp(-t * 1.6) * .8 : 0, { noStr: 1 }); dots(q[0] + vx(YA) * R * .3, q[1] + vy(YA) * R * .3, YA, R + 6, YE); lab(i ? 'リーダーの' : 'アカネの', q[0], 8, { c: '#fcfcfc', z: 9 }); });
+    zoomP(mix(14, 72, m), 92, 96, 100, YA, DEC, m ? '' : '北の ずれ 8度');
+    if (sc.merge || Z.got != null) zoomP(mix(130, 72, m), 92, 96, 100, YA, DEC * (sc.merge ? 1 : sm((t - Z.got) / .6)), m >= 1 ? '同じ 8度' : '北の ずれ 8度');
+    else Z.hit = [c[1][0] + vx(YA - DEC) * R * .8, c[1][1] + vy(YA - DEC) * R * .8, 9];
+    return;
+  }
+  g.save(); g.beginPath(); g.rect(0, 0, 108, 176); g.clip(); g.translate(-78, 0); nsky(100, 0); polaris(9, HZ - PY - 12); nground(t); spr(SP.han[1], 120, 150, 2); g.restore();
+  const cx = 176, cy = 86, R = 44, N = YA - DEC, tx = cx + vx(N) * R * .8, ty = cy + vy(N) * R * .8;
+  comp(cx, cy, R, YA, N, sc.tip ? Math.sin(t * 9) * Math.exp(-t * 1.6) * .8 : 0, { glow: sc.tip }); dots(cx + vx(YA) * R * .25, cy + vy(YA) * R * .25, YA, R + 10, YE);
+  if (sc.tip) Z.hit = [tx, ty, 9];
+  if (sc.zoom) { const s = sm(t / .7); g.strokeStyle = 'rgba(252,252,252,.6)'; g.lineWidth = 1; [[104, 14], [104, 174]].forEach(q => { g.beginPath(); g.moveTo(tx, ty); g.lineTo(q[0], q[1]); g.stroke(); }); zoomP(6, 14, 98, 160, YA, DEC * s, s >= 1 ? '北の ずれ 8度' : ''); }
+  if (sc.pred && pick.p6 != null) lab('きみの 予想：' + 'アイウ'[pick.p6] + (pick.p6 === 1 ? '　○' : '　！'), cx, 150, { bg: '#fcfcfc', z: 9 });
+  lab(sc.zoom ? 'かくだい' : '夜空', 54, 188, { c: '#fcfcfc', z: 9 }); lab('コンパスの アップ', cx, 188, { c: '#fcfcfc', z: 9 });
+}
+
+// ---- 地球。回るじくは左上へかたむける（北を画面の上に置かない）
+const EX = 104, EY = 108, ER = 54, AX = 330;
+const NP = [EX + vx(AX) * ER, EY + vy(AX) * ER], SPo = [EX - vx(AX) * ER, EY - vy(AX) * ER];
+const BL = [[.38, 90, 6], [.55, 20, 9], [.2, 150, 12], [-.25, 60, 11], [.4, 220, 10], [-.5, 250, 8], [.05, 300, 12], [-.45, 120, 8]]; // 陸：[じくにそった高さ, 経度, 大きさ]。最初の1つが日本
+const epos = (u, lon) => { const w = Math.sqrt(1 - u * u) * ER, c = Math.cos(rad(lon)); return [EX + vx(AX) * u * ER + vx(AX + 90) * c * w, EY + vy(AX) * u * ER + vy(AX + 90) * c * w]; };
+const DEC = 8, JP = epos(.38, 90), YD = ang(JP, NP), RD = YD - DEC; // 日本、そこから見た真北の向き、じしゃくの力の向き
+function globe(spin, jp) {
+  disc(EX, EY, ER, '#378ADD');
+  g.save(); g.beginPath(); g.arc(EX, EY, ER, 0, 7); g.clip();
+  BL.forEach((b, i) => {
+    const s = Math.sin(rad(b[1] + spin)); if (s <= 0) return; const p = epos(b[0], b[1] + spin);
+    g.fillStyle = '#639922'; g.beginPath(); g.ellipse(p[0], p[1], b[2] * (.35 + .65 * s), b[2], rad(AX), 0, 7); g.fill();
+    if (!i && jp) { disc(p[0], p[1], 3, '#fcfcfc'); disc(p[0], p[1], 1.5, RE); }
+  });
+  disc(NP[0], NP[1], 9, '#F1EFE8'); disc(SPo[0], SPo[1], 9, '#F1EFE8'); // 両はしの白い氷。回っても動かない
+  g.restore();
+}
+function force(a) { // 【力のすじ】赤い細いすじ。場所ごとに少しずつ向きがちがう。日本の上では真北より少し左
+  for (let x = EX - ER; x <= EX + ER; x += 17) for (let y = EY - ER; y <= EY + ER; y += 17) {
+    if (Math.hypot(x - EX, y - EY) > ER * .86 || Math.hypot(x - NP[0], y - NP[1]) < 16 || Math.hypot(x - JP[0], y - JP[1]) < 9) continue;
+    arrow(x, y, ang([x, y], NP) - DEC + 7 * Math.sin((x - JP[0]) * .07) + 6 * Math.sin((y - JP[1]) * .09), 9, 'rgba(255,120,110,' + a + ')', 2);
+  }
+}
+const yline = () => { g.strokeStyle = YE; g.lineWidth = 2; g.beginPath(); g.moveTo(JP[0], JP[1]); g.quadraticCurveTo((JP[0] + NP[0]) / 2 + 3, (JP[1] + NP[1]) / 2 - 2, NP[0], NP[1]); g.stroke(); };
+
+// ---- 日本の図（ふだん見る向き。ここだけ上が真北）
+const TOWN = [['那覇', 'なは', 26, 176, 6, 26, -8], ['東京', '', 134, 100, 8, 24, -2], ['札幌', 'さっぽろ', 150, 40, 10, -30, -2]]; // [名前, 読み, x, y, ずれ, 札の位置]
+function jmap() {
+  g.fillStyle = '#1c3557'; g.fillRect(0, 0, W, H); g.fillStyle = g.strokeStyle = '#639922';
+  g.beginPath(); [[136, 30], [156, 26], [172, 38], [162, 50], [146, 52], [134, 46]].forEach(p => g.lineTo(p[0], p[1])); g.fill();
+  g.lineWidth = 13; g.lineCap = g.lineJoin = 'round'; g.beginPath(); [[144, 62], [142, 84], [132, 104], [110, 112], [86, 116], [66, 124]].forEach(p => g.lineTo(p[0], p[1])); g.stroke();
+  g.beginPath(); g.ellipse(90, 130, 10, 5, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(56, 138, 8, 11, 0, 0, 7); g.fill(); disc(26, 176, 3, '#639922'); disc(32, 170, 2, '#639922');
+}
+
+// ---- 100歩の実験（上から。真北は左上）
+const P0 = [196, 160], TN = 300, PXS = 1.45;
+const wpos = (a, n, sc) => [P0[0] + vx(a) * n * (sc || PXS), P0[1] + vy(a) * n * (sc || PXS)];
+function walker(p, c) { disc(p[0], p[1], 6, '#412402'); disc(p[0], p[1], 5, c); }
+
+Object.assign(VIEW, {
+  night(sc, Z, t) {
+    const k = sc.k, now = performance.now();
+    if (k === 'cmp' || k === 'two') return ncmp(sc, Z, t);
+    const camp = k === 'fire' || k === 'come' || k === 'meet', rot = k === 'ff' ? Z.acc * 40 : camp ? 0 : 100;
+    nsky(rot, k === 'ff' || k === 'find' || k === 'pol');
+    if (k === 'pol' || k === 'marks' || k === 'dawn') polaris(k === 'pol' ? t : 9, HZ - PY - 12);
+    if (k === 'pol') tag('北極星', 'ほっきょくせい', PX + 30, PY - 4);
+    if (k === 'find') { Z.hit = [PX, PY, 5]; if (Z.miss && now - Z.miss < 1300) lab('その 星は 動いたぞ', CX, 130, { bg: '#fcfcfc', z: 10 }); }
+    if (k === 'dawn') { g.fillStyle = 'rgba(0,0,0,' + (.75 + .2 * Math.sin(t * 5)) + ')'; g.beginPath(); g.moveTo(PX - 2, HZ); g.lineTo(PX - 18, HZ); g.lineTo(PX - 12 + Math.sin(t * 3) * 3, HZ - 40); g.lineTo(PX - 3, HZ - 60); g.fill(); } // 2つの北の間が黒くゆらぐ
+    nground(t);
+    if (k === 'marks' || k === 'dawn') { // 黄色い印＝星の真下、赤い印＝はりの指す先
+      const c = k === 'dawn' ? 2 : Z.got != null ? 2 : Z.cnt || 0;
+      disc(PX, HZ, 4, YE); glow(PX - 20, HZ, 4, RE, 1);
+      if (k === 'marks' && Z.got == null) Z.hit = c ? [PX - 20, HZ, 7] : [PX, HZ, 7];
+      if (c >= 1) tag('星の北', '', PX + 28, HZ - 16, YE); if (c >= 2) tag('はりの北', '', PX - 52, HZ - 16, RE, '#fcfcfc');
+    }
+    if (camp) {
+      const lx = k === 'come' ? mix(250, 192, sm(t / 1.6)) : 192;
+      fire(146, 190, t); who('me', 84, 196, 0, t); who('han', 112, 196, 0, t);
+      if (k !== 'fire') { who('lead', lx, 196, 0, t, k === 'come' && t < 1.6); if (k === 'come' && t > 1.6) { lab('！', lx, 164, { z: 12, c: '#fcfcfc', bg: RE }); Z.hit = [lx, 186, 14]; } }
+    } else backs();
+    if (sc.day) { g.fillStyle = 'rgba(239,159,39,' + sm(t / 3) * .45 + ')'; g.fillRect(0, 0, W, H); } // 夜が明ける
+  },
+  // 質問の答えの絵（14番）
+  npic(sc, Z, t) {
+    if (sc.k === 0) { nsky(100, 0); polaris(t, 70); g.fillStyle = '#16304f'; g.fillRect(0, 140, W, 60); for (let i = 0; i < 9; i++) { g.fillStyle = '#27507a'; g.fillRect(i * 30 + Math.sin(t + i) * 4, 150 + i % 3 * 12, 14, 2); } // 昔の船が星を見て進む
+      g.fillStyle = '#633806'; g.beginPath(); g.moveTo(84, 150); g.lineTo(140, 150); g.lineTo(130, 162); g.lineTo(92, 162); g.fill(); g.fillRect(110, 112, 3, 38); g.fillStyle = '#F1EFE8'; g.beginPath(); g.moveTo(114, 114); g.lineTo(136, 144); g.lineTo(114, 144); g.fill(); }
+    if (sc.k === 1) { g.fillStyle = '#85B7EB'; g.fillRect(0, 0, W, H); glow(50, 40, 12, YE, 1); g.fillStyle = '#3B6D11'; g.fillRect(0, 166, W, 34); comp(150, 96, 44, YA, YA - DEC, Math.sin(t * 9) * Math.exp(-t * 1.6) * .6, { noStr: 1 }); dots(150 + vx(YA) * 11, 96 + vy(YA) * 11, YA, 54, '#BA7517'); lab('昼', 50, 78, { z: 12, bg: '#fcfcfc' }); lab('はりの 向きは 夜と 同じ', 150, 160, { z: 9, bg: '#fcfcfc' }); }
+    if (sc.k === 2) VIEW.night({ k: 'dawn' }, Z, t);
+  },
+  earth(sc, Z, t) {
+    const k = sc.k, spin = k === 'spin' ? Math.min(Z.acc || 0, 2.5) * 144 + (Z.want ? t * 50 : 0) : sc.auto ? t * 70 : 0, d = [vx(AX), vy(AX)]; // 当てる間も回しつづける（動かない所が見えるように）
+    g.fillStyle = '#10141c'; g.fillRect(0, 0, W, H); for (let i = 0; i < 24; i++) { g.fillStyle = '#9098a0'; g.fillRect(hsh(i, 11) * W, hsh(i, 13) * H, 1, 1); }
+    if (sc.star) { line(NP[0], NP[1], AX, 64, 'rgba(252,252,252,.6)', 1); glow(NP[0] + d[0] * 64, NP[1] + d[1] * 64, 3, YE, 1); tag('北極星', 'ほっきょくせい', NP[0] + d[0] * 64 + 34, NP[1] + d[1] * 64 + 6); }
+    globe(spin, 1);
+    if (sc.ax) { line(SPo[0] - d[0] * 12, SPo[1] - d[1] * 12, AX, ER * 2 + 24, 'rgba(252,252,252,.75)', 2); tag('じく', '', SPo[0] + 14, SPo[1] + 14); }
+    if (sc.bar) { g.save(); g.translate(EX, EY); g.rotate(rad(AX + 12)); g.globalAlpha = sc.fl ? .4 : .8; g.fillStyle = '#412402'; g.fillRect(-5, -35, 10, 70); g.fillStyle = '#B4B2A9'; g.fillRect(-4, -34, 8, 68); g.restore(); } // ぼうじしゃく。色分けも字も付けない
+    const fl = sc.fl || (k === 'mag' && Z.got != null ? sm((t - Z.got) / .8) : 0);
+    if (fl) force(fl === true ? 1 : fl);
+    if (k === 'mag' && Z.got == null) { Z.hit = [EX, EY, 16]; lab('力を 見る', EX + 40, EY + 30, { bg: '#fcfcfc', z: 9 }); }
+    if (sc.pole) { disc(NP[0], NP[1], 3, YE); tag('北極点', 'ほっきょくてん', NP[0] - 28, NP[1] + 2); }
+    if (k === 'spin') { // 回っても動かない所は2つ。北がわが当たり、南がわは別の返事
+      if (Z.want) { Z.hit = [NP[0], NP[1], 8]; Z.alt = [SPo[0], SPo[1], 8]; if (Z.miss && performance.now() - Z.miss < 1300) lab('そこは 動いたぞ', 190, 30, { bg: '#fcfcfc', z: 9 }); }
+      if (Z.got == null) lab('動かない 所は どこだ？', 174, 16, { c: '#fcfcfc', z: 9 });
+    }
+    if (sc.paper) { g.save(); g.translate(JP[0], JP[1]); g.rotate(rad(YD)); g.fillStyle = '#412402'; g.fillRect(-10, -13, 20, 26); g.fillStyle = '#FAEEDA'; g.fillRect(-9, -12, 18, 24); g.fillStyle = YE; g.fillRect(-9, -12, 18, 3); g.restore(); lab('紙の 地図', JP[0] + 42, JP[1] + 8, { bg: '#fcfcfc', z: 9 }); } // 紙の上のふちが、黄色い線の方を向く
+    if (sc.yl) { yline(); const m = [(JP[0] + NP[0]) / 2, (JP[1] + NP[1]) / 2], two = sc.yt === 2 || Z.got != null && k === 'true'; if (k === 'true' && Z.got == null) Z.hit = [m[0], m[1], 9]; if (sc.yt) tag(two ? '星の北＝真北' : '星の北', two ? 'しんぽく' : '', 196, 40, YE); }
+    if (sc.rb) { arrow(JP[0], JP[1], RD, 24, RE, 3); const two = sc.rt === 2 || Z.got != null && k === 'magn'; if (k === 'magn' && Z.got == null) Z.hit = [JP[0] + vx(RD) * 14, JP[1] + vy(RD) * 14, 9]; if (sc.rt) tag(two ? 'はりの北＝磁北' : 'はりの北', two ? 'じほく' : '', 190, 72, RE, '#fcfcfc'); }
+    if (k === 'ndl') { // コンパスを日本の上へ。はりが足元のすじと同じ向きにそろう
+      const u = Z.got != null ? sm((t - Z.got) / 1) : 0; if (Z.got == null) Z.hit = [JP[0], JP[1], 9];
+      comp(mix(200, JP[0], u), mix(150, JP[1], u), mix(20, 11, u), RD, u >= 1 ? RD : 40 + Math.sin(t * 2) * 25 * (1 - u) + (RD - 40) * u, 0, { noStr: 1 });
+    }
+    if (sc.wedge) { wedge(JP[0], JP[1], YD, DEC, 30); zoomP(162, 96, 74, 96, YA, DEC, '北の ずれ'); }
+    if (sc.inset) { disc(200, 150, 31, '#fcfcfc'); disc(200, 150, 30, NIGHT); const r = (t * 70) % 360; [7, 13, 19, 25].forEach((q, i) => { g.strokeStyle = 'rgba(252,252,252,.6)'; g.lineWidth = 1; g.beginPath(); g.arc(200, 150, q, rad(i * 80 - 90), rad(i * 80 - r - 90), true); g.stroke(); }); g.fillStyle = YE; g.fillRect(199, 149, 2, 2); lab('星空', 200, 190, { c: '#fcfcfc', z: 9 }); } // 4番の星空が、地球と同じ速さで回る
+    if (sc.fade) veil(1 - sm(t / 1.2));
+  },
+  // 森の絵（上が北とはかぎらない）と、紙の地図（上が真北）
+  pair(sc, Z, t) {
+    g.fillStyle = NAVY; g.fillRect(0, 0, W, H);
+    g.save(); g.beginPath(); g.rect(14, 40, 96, 110); g.clip(); g.fillStyle = '#C0DD97'; g.fillRect(14, 40, 96, 110); roads(62, 95, [270, 0, 90, 180], 80, 10); trees(62, 95, [270, 0, 90, 180], 3, 60); g.restore();
+    glow(18, 95, 5, RE, 1); lab('北', 30, 82, { c: '#fcfcfc', bg: RE, z: 10 }); lab('森の 絵', 62, 164, { c: '#fcfcfc', z: 10 }); lab('北は 左', 62, 28, { c: '#fcfcfc', z: 9 });
+    g.fillStyle = '#FAEEDA'; g.fillRect(134, 40, 88, 110); g.strokeStyle = 'rgba(133,79,11,.4)'; g.lineWidth = 1; [[170, 84, 26], [170, 84, 15], [196, 124, 14]].forEach(q => { g.beginPath(); g.arc(q[0], q[1], q[2], 0, 7); g.stroke(); });
+    lab('紙の 地図', 178, 164, { c: '#fcfcfc', z: 10 }); lab('上は どっち？', 178, 28, { c: '#fcfcfc', z: 9 });
+  },
+  japan(sc, Z, t) {
+    const k = sc.k;
+    if (k === 'three') { // 3つの町のずれを ならべる
+      g.fillStyle = NAVY; g.fillRect(0, 0, W, H);
+      TOWN.forEach((q, i) => { if (t < i * .7) return; wedge(40 + i * 76, 168, 0, q[4] * sm((t - i * .7) / .6), 112); tag(q[0], q[1], 40 + i * 76, 22); lab(q[4] + '度', 40 + i * 76, 184, { c: '#fcfcfc', z: 12 }); });
+      lab('南', 12, 100, { c: '#9098a0', z: 9 }); lab('北', 228, 100, { c: '#9098a0', z: 9 }); return;
+    }
+    jmap();
+    for (let x = 20; x < 180; x += 28) for (let y = 24; y < 190; y += 28) arrow(x, y, -(6 + (176 - y) / 34), 7, 'rgba(226,75,74,.3)', 1); // うすい 力のすじ
+    if (k === 'all') { [[150, 40, 10], [142, 74, 9], [134, 100, 8], [100, 114, 7], [60, 132, 7], [26, 176, 6]].forEach(q => wedge(q[0], q[1] + 8, 0, q[2], 26)); lab('どこでも 左（西）へ', 196, 150, { c: '#fcfcfc', z: 9 }); return; }
+    const sel = sc.town != null ? sc.town : Z.town;
+    TOWN.forEach((q, i) => { if (i !== sel) { disc(q[2], q[3], 4, '#412402'); disc(q[2], q[3], 3, '#fcfcfc'); } tag((Z.seen && Z.seen[i] ? '✓' : '') + q[0], q[1], q[2] + q[5], q[3] + q[6]); });
+    if (sel == null) return lab('町を えらぼう', 208, 100, { c: '#fcfcfc', z: 9 });
+    const q = TOWN[sel], u = Z.tt ? sm((performance.now() - Z.tt) / 500) : 1;
+    comp(q[2], q[3], 12, 0, -q[4], (1 - u) * Math.sin(t * 20) * .5, { noStr: 1 }); line(q[2], q[3] - 13, 0, 12, YE, 2);
+    g.fillStyle = '#10141c'; rr(g, 182, 14, 54, 172, 6); g.fill(); wedge(216, 168, 0, q[4] * u, 122); lab(q[0], 209, 24, { c: '#fcfcfc', z: 10 }); lab('北の ずれ', 209, 178, { c: '#fcfcfc', z: 8 }); lab(q[4] + '度', 198, 60, { c: YE, z: 14 });
+  },
+  w100(sc, Z, t) {
+    const k = sc.k;
+    if (k === 'far') { // 画面が引く。1000歩ぶん
+      g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); const s = .2, a = wpos(TN, 1000, s), b = wpos(TN - DEC, 1000, s), o = [18, 16];
+      const P = p => [p[0] + o[0], p[1] + o[1]], y1 = P(a), r1 = P(b), st = P(P0);
+      dots(st[0], st[1], TN, 200, YE); dots(st[0], st[1], TN - DEC, 200, RE); stone(y1[0], y1[1] + 6, 1, t); walker(y1, YE); walker(r1, RE); mist(0, 0, W, H, .5, t);
+      lab('？', r1[0], r1[1] - 14, { z: 11, c: '#fcfcfc', bg: '#378ADD' }); lab('100歩で 14歩', 150, 96, { bg: '#fcfcfc', z: 10 }); lab('1000歩で 140歩', 86, 150, { bg: '#fcfcfc', z: 10 });
+      if (pick.p35 != null) lab('きみの 予想：' + ['1歩', '14歩', '50歩'][pick.p35], 172, 18, { bg: '#fcfcfc', z: 9 });
+      return;
+    }
+    const n = k === 'go' ? Math.min(100, (Z.acc || 0) * 20) : 0, st = wpos(TN, 100), y = wpos(TN, n), r = wpos(TN - DEC, n);
+    g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); disc(P0[0], P0[1], 22, '#FAEEDA'); [[30, 30], [60, 170], [110, 184], [150, 26], [212, 60], [20, 124], [100, 22], [226, 110]].forEach(q => tree(q[0], q[1]));
+    dots(P0[0], P0[1], TN, 145, YE); if (sc.red || k === 'go') dots(P0[0], P0[1], TN - DEC, k === 'go' ? n * PXS : 34, RE);
+    stone(st[0], st[1] + 6, n >= 100, t); walker(r, RE); walker(y, YE);
+    if (k === 'go') { if (n > 0 && n < 100 && held) step(); if (n > 8) { g.strokeStyle = '#412402'; g.lineWidth = 1; g.beginPath(); g.moveTo(y[0], y[1]); g.lineTo(r[0], r[1]); g.stroke(); } lab(Math.round(n) + '歩', 200, 20, { bg: '#fcfcfc', z: 13 }); lab('間 ' + Math.round(n * .1405) + '歩', 200, 42, { c: '#fcfcfc', bg: RE, z: 11 }); }
+    else { lab('100歩 先の 石', st[0] + 8, st[1] - 26, { bg: '#fcfcfc', z: 9 }); lab('黄＝地図の 向き', 178, 186, { bg: YE, z: 8 }); if (sc.red) lab('赤＝はりの 向き', 100, 186, { bg: RE, c: '#fcfcfc', z: 8 }); }
+  },
+  // リーダーの失敗談：きりの中、小屋の横を通りすぎる
+  hut(sc, Z, t) {
+    g.fillStyle = '#9fb89a'; g.fillRect(0, 0, W, H); trees(120, 100, [90, 270], 9, 130);
+    g.fillStyle = '#633806'; g.fillRect(132, 70, 40, 26); g.fillStyle = '#854F0B'; g.beginPath(); g.moveTo(126, 72); g.lineTo(152, 50); g.lineTo(178, 72); g.fill(); g.fillStyle = YE; g.fillRect(146, 80, 8, 8);
+    const x = 236 - (t * 26) % 260; dots(236, 150, 270, 236 - x, RE); who('lead', x, 152, 0, t, 1); if (x < 170 && x > 90) lab('？', x, 118, { z: 12, c: '#fcfcfc', bg: '#378ADD' });
+    mist(0, 0, W, H, .8, t); veil(.3);
+  },
+  // 紙の地図に磁北線を引く
+  paper(sc, Z, t) {
+    const now = performance.now(), tl = sc.tilt != null ? sc.tilt : Z.tilt || 0, bad = Z.bad && now - Z.bad < 500 ? Math.sin((now - Z.bad) / 500 * Math.PI) * 6 : 0;
+    g.fillStyle = NAVY; g.fillRect(0, 0, W, H); g.fillStyle = '#FAEEDA'; g.fillRect(56, 10, 128, 180);
+    g.strokeStyle = 'rgba(133,79,11,.35)'; g.lineWidth = 1; [[96, 66, 26], [96, 66, 15], [152, 128, 28], [152, 128, 17], [152, 128, 7]].forEach(q => { g.beginPath(); g.arc(q[0], q[1], q[2], 0, 7); g.stroke(); }); disc(88, 144, 9, '#85B7EB');
+    if (tl > 0) { g.fillStyle = 'rgba(239,159,39,.5)'; g.beginPath(); g.moveTo(120, 184); g.arc(120, 184, 130, rad(-tl - 90), rad(-90)); g.fill(); }
+    line(120, 184, 0, 164, YE, 2); line(120, 184, bad - tl, 164, RE, 2);
+    lab('上＝真北', 152, 18, { z: 8, bg: YE }); lab(tl + '度', 84, 26, { z: 14, c: RE, bg: '#fcfcfc' });
+    if (Z.bad && now - Z.bad < 1300) lab('日本では 西（左）へ', 120, 100, { bg: '#fcfcfc', z: 10 });
+    if (sc.tag) tag('磁北線', 'じほくせん', 84, 60, RE, '#fcfcfc');
+    if (sc.cmp) { comp(128, 112, 30, -tl, -tl, Math.sin(t * 9) * Math.exp(-t * 1.6) * .6, { noStr: 1, glow: 1 }); g.strokeStyle = YE; g.lineWidth = 2; g.beginPath(); g.arc(128, 112, 34 + Math.sin(t * 6), 0, 7); g.stroke(); }
+  },
+  // 「もっと知りたい」の答えの絵（45番）
+  ans(sc, Z, t) {
+    const k = sc.k;
+    if (k === 0) { const u = sm(t / 4); jmap(); comp(134, 100, 14, 0, -8 * u, 0, { noStr: 1 }); g.fillStyle = '#10141c'; rr(g, 182, 14, 54, 172, 6); g.fill(); wedge(216, 168, 0, 8 * u, 122); lab(Math.round(1800 + 220 * u) + '年', 209, 24, { c: '#fcfcfc', z: 11 }); lab(Math.round(8 * u) + '度', 198, 60, { c: YE, z: 14 }); }
+    if (k === 1) { g.fillStyle = '#10141c'; g.fillRect(0, 0, W, H); disc(CX, 100, 80, '#378ADD'); disc(CX, 100, 74, '#BA7517'); disc(CX, 100, 46, RE); for (let i = 0; i < 6; i++) { g.strokeStyle = '#F8C830'; g.lineWidth = 2; g.beginPath(); g.arc(CX, 100, 26 + i % 3 * 7, t * (1 + i % 2) + i, t * (1 + i % 2) + i + 1.6); g.stroke(); } disc(CX, 100, 18, YE); lab('とけた 鉄の 流れ', CX, 186, { c: '#fcfcfc', z: 10 }); } // 地球の切り口
+    if (k === 2) { g.fillStyle = NIGHT; g.fillRect(0, 0, W, H); const D = [[206, 150], [180, 138], [158, 132], [134, 134], [126, 156], [98, 160], [94, 136]], a = D[5], b = D[6], u = sm(t / 3), e = [b[0] + (b[0] - a[0]) * 5 * u, b[1] + (b[1] - a[1]) * 5 * u]; // ひしゃくの形。先の2つを5つ分のばす
+      g.strokeStyle = 'rgba(252,252,252,.4)'; g.lineWidth = 1; g.beginPath(); D.forEach(p => g.lineTo(p[0], p[1])); g.lineTo(D[3][0], D[3][1]); g.stroke(); D.forEach(p => disc(p[0], p[1], 2, '#fcfcfc'));
+      g.strokeStyle = YE; g.lineWidth = 1; g.beginPath(); g.moveTo(b[0], b[1]); g.lineTo(e[0], e[1]); g.stroke(); for (let i = 1; i <= 5 * u; i++) disc(b[0] + (b[0] - a[0]) * i, b[1] + (b[1] - a[1]) * i, 1.5, YE);
+      if (u >= 1) { glow(e[0], e[1], 3, YE, 1); tag('北極星', 'ほっきょくせい', e[0] + 32, e[1] + 2); } lab('先の 2つを 5つ分', 150, 186, { c: '#fcfcfc', z: 10 }); }
+    if (k === 3) { g.fillStyle = NAVY; g.fillRect(0, 0, W, H); comp(64, 96, 40, 300, 300, 0, { noStr: 1 }); lab('0', 64 + vx(300) * 52, 96 + vy(300) * 52, { z: 14, c: RE, bg: '#fcfcfc' }); tag('磁北', 'じほく', 64, 166, RE, '#fcfcfc');
+      g.fillStyle = '#FAEEDA'; g.fillRect(140, 46, 76, 100); line(178, 140, 0, 88, YE, 2); lab('0', 178, 36, { z: 14, c: '#412402', bg: YE }); tag('真北', 'しんぽく', 178, 166, YE); }
+  },
+  // 3択の札（字だけ）。S.opts の数だけならべる
+  kq(sc, Z, t) {
+    g.fillStyle = NAVY; g.fillRect(0, 0, W, H); const n = sc.lb.length, xs = n === 2 ? [66, 174] : [44, 120, 196], w = n === 2 ? 96 : 68;
+    xs.forEach((x, k) => {
+      g.fillStyle = '#C0DD97'; rr(g, x - w / 2, 46, w, 104, 6); g.fill(); lab('アイウ'[k], x, 32, { bg: '#fcfcfc', z: 12 });
+      sc.lb[k].forEach((s, j, a) => lab(s, x, 98 + (j - (a.length - 1) / 2) * 17, { z: 11 }));
+      if (Z.ans === k) lab(k === S.ok ? '○' : '×', x, 98, { z: 56, c: k === S.ok ? RE : '#378ADD' });
+    });
+  },
+});
+
+Object.assign(ACT, {
+  askm() { // 聞きたいだけ聞く。「もう いい」で先へ
+    pick.seen = pick.seen || {}; const bs = S.opts.map((o, k) => btn((pick.seen[k] ? '✓ ' : '') + o, () => { pick.q = k; pick.seen[k] = 1; next(); })); bs.forEach(b => b.style.cssText = 'font-size:15px;padding:3px'); // 小さい画面でも「もう いい」まで見えるように
+    row(bs[0], bs[1]); row(bs[2], bs[3]); $('ctl').append(btn('もう いい', () => go(idx(S.done))));
+  },
+  towns() { Z.seen = {}; row(...TOWN.map((q, k) => btn(q[1] ? rb(q[0], q[1]) : q[0], () => { Z.town = k; Z.tt = performance.now(); Z.seen[k] = 1; if (Object.keys(Z.seen).length === 3 && !Z.fin) { Z.fin = 1; later(next, 1800); } }, 'turn'))); }, // コンパスを3つの町へ動かす
+  tilt() { Z.tilt = 0; row(btn('← 西へ', () => { if (Z.fin) return; Z.tilt += 2; if (Z.tilt >= 8) { Z.fin = 1; se('good'); later(next, 1300); } }, 'turn'), btn('東へ →', () => { if (!Z.fin) Z.bad = performance.now(); }, 'bad')); }, // 赤い線を2度ずつかたむける。8度で止まる
+});
+
+// ---- コマ（n＝コンテの番号）
+const E0 = { v: 'earth', ax: 1, pole: 1 }, E1 = Object.assign({ yl: 1, yt: 2 }, E0), AGAIN = 'もう 1回 絵を 見るぞ。', L = (ex, t, sc, o) => Object.assign({ who: 'lead', ex, t, sc }, o);
+const K = [
+  Q1[0],
+  { n: 0, who: 'na', t: 'きみの 名前を 教えて。', sc: { v: 'name' }, act: 'name' },
+  // 場面1：夜の広場と、動かない星
+  { n: 1, who: 'sen', ex: 'ふつう', t: '夜に なった。きりの 上に、星が 出たのじゃ。', sc: { v: 'night', k: 'fire' } },
+  { n: 2, sc: { v: 'night', k: 'come' }, act: 'tap', after: 0, se: 'sur', sd: 1700 },
+  L('にっこり', 'おう、きみが ◯◯か。おれは リーダーの イヌイだ。', { v: 'night', k: 'meet' }, { n: 2 }),
+  { n: 3, ms: ['ミッション：動かない 星を さがす。', '夜空を 早回しして みよう。'], sc: { v: 'night', k: 'ff' }, act: 'hold', b: '早回し（おしつづける）', need: 2.5 },
+  L('ふつう', '星は 1日 かけて 空を ひと回り する。だが 1つだけ 動かない。', { v: 'night', k: 'find' }, { n: 4, act: 'tap', quiet: 1, after: 0, hs: 'lit' }),
+  L('にっこり', 'それが ' + HOKS + 'だ。いつも 北の 空に ある 目印だ。', { v: 'night', k: 'pol' }, { n: 5 }),
+  // 場面2：予想して、たしかめて、おどろく
+  L('ふつう', 'さて ◯◯。赤いはりは、' + HOKS + 'の 真下を 指すと 思うか？', { v: 'night', k: 'pol' }, { n: 6, ms: null, act: 'quiz', key: 'p6', opts: ['ア　ぴったり 指す', 'イ　少し ずれる', 'ウ　ぜんぜん ちがう'] }),
+  { n: 7, who: 'han', ex: 'ふつう', t: 'たしかめるぞ。はりの 先を よく 見ろ。', sc: { v: 'night', k: 'cmp', tip: 1 }, act: 'tap', after: 0, se: 'item', hs: 'pop' },
+  { n: 8, who: 'me', ex: 'おどろき', t: 'あれ？ はりが 星の 真下より 少し 左を 指してる！', sc: { v: 'night', k: 'cmp', zoom: 1 } },
+  { n: 9, f: () => L('にっこり', pick.p6 === 1 ? '予想どおりだな。よく 考えた。' : 'おどろいたか。おれも 昔 おどろいた。', { v: 'night', k: 'cmp', zoom: 1, pred: 1 }) },
+  { n: 10, who: 'me', ex: 'こまった', t: HAN + 'の コンパスが こわれてるの？', sc: { v: 'night', k: 'cmp', zoom: 1 } },
+  L('にっこり', 'こわれて いない。おれのも 出すぞ。くらべて みろ。', { v: 'night', k: 'two' }, { n: 11, act: 'tap', se: 'item', hs: 'pop' }),
+  L('ふつう', 'ここでは どの コンパスも 同じだけ ずれる。', { v: 'night', k: 'two', merge: 1 }, { n: 12 }),
+  { n: 13, who: 'me', ex: 'ふつう', t: '', sc: { v: 'night', k: 'pol' }, act: 'ask', opts: ['星が まちがってるの？', '昼でも ずれるの？', 'どっちが 本当の 北なの？'] },
+  { n: 14, f: () => L('にっこり', ['星も 正しい。' + HOKS + 'は 昔からの 北の 目印だ。', 'ずれる。星が 見えなくても、はりの 向きは 同じだ。', 'いい 問いだ。じつは どっちも 本当だ。'][pick.q || 0], { v: 'npic', k: pick.q || 0 }) },
+  L('ふつう', 'いいか ◯◯。北は 2つ ある。星の 北と、はりの 北だ。', { v: 'night', k: 'marks' }, { n: 15, act: 'tap', taps: 2, hs: 'pop' }),
+  // 場面3：地球を外から見る
+  { n: 16, ms: ['ミッション：2つの 北の 正体を 知る。', '地球を 外から 見て みよう。'], sc: { v: 'earth', fade: 1 } },
+  L('ふつう', 'これが 地球だ。コマの ように 回って いる。', { v: 'earth', k: 'spin' }, { n: 17, act: 'hold', b: '回す（おしつづける）', need: 2.5, then: 'tap', quiet: 1, alt: 's17', after: 0, hs: 'lit', to: 'k18' }),
+  L('ふつう', 'そっちは 南の はしだ。日本に 近い 方を さがせ。', { v: 'earth', k: 'spin' }, { n: 17, id: 's17', act: 'tap', quiet: 1, alt: 's17', after: 0, hs: 'lit', to: 'k18' }),
+  L('にっこり', '地球が 回るから、星が 回って 見えたんだ。', { v: 'earth', ax: 1, auto: 1, inset: 1 }, { n: 18, id: 'k18', se: 'turn' }),
+  L('ふつう', 'じくの 先が ' + HOKT + 'だ。まっすぐ のばすと ' + HOKS + 'に とどく。', Object.assign({ star: 1 }, E0), { n: 19 }),
+  L('にっこり', 'だから 星の 北は、' + HOKT + 'へ 向かう 北だ。これが ' + SHIN + 'だ。', Object.assign({ star: 1, k: 'true', yl: 1, yt: 1 }, E0), { n: 20, act: 'tap', hs: 'pop' }),
+  L('ふつう', '森の 絵は 上が 北とは かぎらない。だが 紙の 地図は ちがう。', { v: 'pair' }, { n: 21 }),
+  L('ふつう', '山で 使う 紙の 地図は、上が ' + SHIN + 'に なるよう 作って ある。', Object.assign({ paper: 1 }, E1), { n: 22 }),
+  L('ふつう', '地球は 大きな じしゃくだ。その はしは、' + HOKT + 'と 少し ちがう 所に ある。', Object.assign({ k: 'mag', bar: 1 }, E0), { n: 23, act: 'tap', hs: 'magic' }),
+  L('にっこり', '赤いはりも じしゃくだ。地球の じしゃくの 力に そって ならぶ。', Object.assign({ k: 'ndl', bar: 1, fl: true }, E0), { n: 24, act: 'tap', hs: 'turn' }),
+  L('にっこり', 'その 向きが はりの 北だ。じしゃくの 北だから、' + JI + 'と いう。', Object.assign({ k: 'magn', fl: .4, rb: 1, rt: 1 }, E0), { n: 25, act: 'tap', hs: 'pop' }),
+  L('にっこり', '黄色い 線と 赤い すじの 間。これが 北の ずれだ。', Object.assign({ rb: 1, rt: 2, wedge: 1 }, E1), { n: 26 }),
+  L('ふつう', 'では ◯◯。山の 紙の 地図の 上は どっちの 北だ？', { v: 'kq', lb: [['星の北', '（しんぽく）'], ['はりの北', '（じほく）'], ['どっちでも', 'ない']] }, { n: 27, id: 'q27', act: 'quiz', opts: ['ア　星の北（' + SHIN + '）', 'イ　はりの北（' + JI + '）', 'ウ　どっちでも ない'], ok: 0, hit: 'h27', miss: 'm27' }),
+  L('にっこり', 'そうだ。地図は ' + SHIN + '、コンパスは ' + JI + 'だ。どっちも 本当の 北だ。', Object.assign({ paper: 1, rb: 1, rt: 2 }, E1), { n: 28, id: 'h27', to: 'k29' }),
+  L('ふつう', '地図の 紙を もう 1回 見ろ。', Object.assign({ paper: 1 }, E1), { n: 28, id: 'm27', to: 'q27' }),
+  // 場面4：ずれは場所で変わる
+  { n: 29, id: 'k29', ms: ['ミッション：ずれの 大きさを しらべる。', '日本の 上で コンパスを 動かそう。'], sc: { v: 'japan' } },
+  L('ふつう', '力の 向きは 場所で 少し ちがう。動かして たしかめろ。', { v: 'japan' }, { n: 30, act: 'towns' }),
+  L('にっこり', '南の ' + NAHA + 'で 6度。東京で 8度。北の ' + SAPP + 'で 10度だ。', { v: 'japan', k: 'three' }, { n: 31 }),
+  L('ふつう', '日本では、' + JI + 'は ' + SHIN + 'の どっちがわへ ずれる？', { v: 'kq', lb: [['左', '（西）'], ['右', '（東）'], ['ずれない']] }, { n: 32, id: 'q32', act: 'quiz', opts: ['ア　左（西）', 'イ　右（東）', 'ウ　ずれない'], ok: 0, hit: 'h32', miss: 'm32' }),
+  L('にっこり', 'そうだ。日本では 西へ 6度から 10度だ。', { v: 'japan', k: 'all' }, { n: 33, id: 'h32', to: 'k34' }),
+  L('ふつう', 'コンパスを 東京へ 動かして 見ろ。', { v: 'japan', town: 1 }, { n: 33, id: 'm32', to: 'q32' }),
+  // 場面5：小さなずれが、大きなまちがいになる
+  L('ふつう', '石は ' + SHIN + 'へ 100歩 先だ。地図を 見て そう 分かった。', { v: 'w100' }, { n: 34, id: 'k34', ms: null }),
+  L('ふつう', 'だが 赤は、はりの 北へ 歩いて しまう。何歩 ずれると 思う？', { v: 'w100', red: 1 }, { n: 35, act: 'quiz', key: 'p35', opts: ['ア　1歩', 'イ　14歩', 'ウ　50歩'] }),
+  { n: 36, ms: ['ミッション：100歩の 実験。', '「歩く」を おして たしかめよう。'], sc: { v: 'w100', red: 1 } },
+  L('ふつう', '黄色が ' + SHIN + 'へ、赤が ' + JI + 'へ 歩く。間を 見てろ。', { v: 'w100', k: 'go' }, { n: 37, act: 'hold', b: '歩く（おしつづける）', need: 5 }),
+  L('にっこり', '100歩で 14歩の ずれだ。1000歩なら 140歩に なる。', { v: 'w100', k: 'far' }, { n: 38 }),
+  L('こまった', 'ついでに 言うとだな。わかい ころの おれは、これで 山小屋を 通りすぎた。', { v: 'hut' }, { n: 39, ms: null }),
+  { n: 40, who: 'me', ex: 'こまった', t: 'じゃあ、どうすれば いいの？', sc: { v: 'hut' } },
+  L('ふつう', '地図に はりの 北の 線を 引くぞ。赤い 線を 西へ 8度 かたむけろ。', { v: 'paper' }, { n: 41, act: 'tilt' }),
+  L('にっこり', 'それが ' + JISEN + 'だ。はりの 北を 地図に うつした 線だ。', { v: 'paper', tilt: 8, tag: 1 }, { n: 42, se: 'pop' }),
+  L('にっこり', 'この 線と 赤いはりを そろえれば、地図は 正しく 使える。', { v: 'paper', tilt: 8, tag: 1, cmp: 1 }, { n: 43, se: 'item' }),
+  // 場面6：もっと知りたい（選べる）
+  { n: 44, id: 'q44', who: 'lead', ex: 'にっこり', t: 'ほかに 聞きたい ことは あるか、◯◯。', sc: { v: 'night', k: 'meet' }, act: 'askm', done: 'q46', opts: ['ずれは ずっと 同じ？', '地球は なぜ じしゃく？', HOKS + 'の さがし方は？', '0度は どっちの 北？'] },
+  { n: 45, f: () => L('にっこり', ['変わる。200年前の 日本では、ずれは ほぼ 0だった。', '地球の おくで、とけた 鉄が 流れて いるからだ。', 'ひしゃくの 形の 7つ星を さがす。先の 2つを 5つ分 のばした 所だ。', 'コンパスの 0度は ' + JI + 'だ。地図の 0度は ' + SHIN + 'だ。'][pick.q || 0], { v: 'ans', k: pick.q || 0 }, { to: 'q44' }) }, // to は f の中に書く（外に書いても S に入らない）
+  // 場面7：おさらいと、次へ
+  L('ふつう', 'おさらいだ。「' + SHIN + '」と「' + JI + '」の 札を はめろ。', { v: 'kq', lb: [['地図は', 'しんぽく', 'コンパスは', 'じほく'], ['地図は', 'じほく', 'コンパスは', 'しんぽく']] }, { n: 46, id: 'q46', act: 'quiz', opts: ['ア　地図＝' + SHIN + '、コンパス＝' + JI, 'イ　地図＝' + JI + '、コンパス＝' + SHIN], ok: 0, hit: 'q47', miss: 'm46' }),
+  L('ふつう', '日本では、' + JI + 'は ' + SHIN + 'から どっちへ ずれる？', { v: 'kq', lb: [['東へ', '少し'], ['西へ', '少し'], ['ま反対']] }, { n: 47, id: 'q47', act: 'quiz', opts: ['ア　東へ 少し', 'イ　西へ 少し', 'ウ　ま反対'], ok: 1, hit: 'q48', miss: 'm47' }),
+  L('ふつう', '8度の ずれで 100歩 歩くと、何歩 ずれる？', { v: 'kq', lb: [['1歩'], ['14歩'], ['50歩']] }, { n: 48, id: 'q48', act: 'quiz', opts: ['ア　1歩', 'イ　14歩', 'ウ　50歩'], ok: 1, hit: 'q49', miss: 'm48' }),
+  L('ふつう', 'ずれを 直すために、地図に 引く 線の 名前は？', { v: 'kq', lb: [['じほく線'], ['北極線'], ['東西線']] }, { n: 49, id: 'q49', act: 'quiz', opts: ['ア　' + JISEN, 'イ　北極線', 'ウ　東西線'], ok: 0, hit: 'k51', miss: 'm49' }),
+  L('にっこり', AGAIN, Object.assign({ paper: 1, rb: 1, rt: 2 }, E1), { n: 50, id: 'm46', to: 'q46' }),
+  L('にっこり', AGAIN, { v: 'japan', k: 'three' }, { n: 50, id: 'm47', to: 'q47' }),
+  L('にっこり', AGAIN, { v: 'w100', k: 'far' }, { n: 50, id: 'm48', to: 'q48' }),
+  L('にっこり', AGAIN, { v: 'paper', tilt: 8, tag: 1 }, { n: 50, id: 'm49', to: 'q49' }),
+  { n: 51, id: 'k51', who: 'sen', ex: 'おどろき', t: '二つの 北を 知ったか！ きりの 王は、その ずれに ひそむのじゃ…。', sc: { v: 'night', k: 'dawn' } },
+  L('にっこり', 'よく 学んだな、◯◯。次は 立って、体で やるぞ。', { v: 'night', k: 'dawn', day: 1 }, { n: 51, act: 'btn', b: 'バッジを 受け取る' }),
+  { n: 51, sc: { v: 'badge', t1: '「二つの 北」クリア！', t2: '二つの 北の バッジ' }, act: 'btn', b: '最初から 見る', to: 0, se: 'badge' },
+];
+QUESTS.push(['クエスト「二つの 北」', K, 3]);
+
+// ---- 自分で確かめる：コマが1〜51そろうか、行き先・絵・音があるか、セリフが48字に入るか。セリフで「矢印」を使っていないか
+ok(K[K.length - 1].n === 51, '二つの北は51コマ'); check(K);
+K.forEach(s => ok(!/矢印/.test((s.f ? s.f() : s).t || ''), 'セリフに矢印'));
+ok(Math.abs(Math.tan(rad(DEC)) * 100 - 14) < .2, '8度で100歩は14歩'); ok(Math.abs(YD - RD - DEC) < 1e-6, '日本では はりの北が 8度 左');
+console.log('二つの北の検査 ok');
+go(0); // クエストをえらぶ画面を作り直す
