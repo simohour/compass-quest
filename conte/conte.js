@@ -130,9 +130,9 @@ function speak(html, whoKey) {
 // ---- 音（BGMと効果音）。第1版で実機の動いた方式のまま：音の装置は、画面をおした時に作る
 // 大きさは dB でそろえる。曲は平均、効果音はいちばん大きい所。声（読み上げ）より ずっと小さくする
 const BGM_DB = -42, SE_DB = -20, FADE = .5;
-const SND = { // 名前: [ファイル, 測った大きさ(dB), 目ひょう(dB。無ければ SE_DB)]。se/ は OtoLogic の素材の無音を切ったもの
+const SND = { // 名前: [ファイル, 測った大きさ(dB), 目ひょう(dB。無ければ SE_DB)]。se/ は OtoLogic の素材の無音を切ったもの。fog は長くのびる音なので、平均が足音と同じになる所まで下げた
   title: ['../audio/bgm_title_loop', -16, BGM_DB], scroll: ['../audio/bgm_scroll_loop', -14.4, BGM_DB],
-  ok: ['se/ok', -12.8], nx: ['se/nx', -14.4, -25], step: ['se/step', -11.7, -27], fog: ['se/fog', -20.5], sur: ['se/sur', -12.4],
+  ok: ['se/ok', -12.8], nx: ['se/nx', -14.4, -25], step: ['se/step', -11.7, -27], fog: ['se/fog', -20.5, -32], sur: ['se/sur', -12.4],
   item: ['se/item', -10.4], pop: ['se/pop', -13.1], turn: ['se/turn', -14.9], good: ['se/good', -14.8], bad: ['se/bad', -14.3],
   magic: ['se/magic', -12.5], fade: ['se/fade', -16.7], lit: ['se/lit', -18.5], clear: ['../audio/jingle_clear', -3.3], badge: ['../audio/se_chest', -.5],
 };
@@ -192,7 +192,7 @@ function go(k) {
   if (ch) { $('pf').style.background = ch.bg; $('nm').innerHTML = ch.name || esc(nameV); }
   $('say').innerHTML = (S.t || '').replace(/◯◯/g, esc(nameV)); $('say').className = S.t && !S.act ? 'tap' : '';
   speak(S.t || (jm === k && m ? m.join(' ') : ''), S.who);
-  $('no').textContent = S.n ? 'コマ ' + S.n + '／26' : '始まり（版3）'; // 版の番号：スマホが古い版を出していないか見分ける
+  $('no').textContent = S.n ? 'コマ ' + S.n + '／26' : '始まり（版4）'; // 版の番号：スマホが古い版を出していないか見分ける
   ACT[S.act || 'next']();
 }
 const btn = (label, fn, snd = 'ok') => { const b = document.createElement('button'); b.innerHTML = label; b.onclick = e => { se(snd); fn(e); }; return b; };
@@ -212,7 +212,7 @@ const ACT = {
     const i = document.createElement('input'); i.maxLength = 6; i.placeholder = '名前（6字まで）'; i.setAttribute('aria-label', 'きみの 名前');
     const ok = () => { nameV = i.value.trim() || 'きみ'; next(); }; i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { se('ok'); ok(); } }; row(i, btn('決めた', ok));
   },
-  walk2() { pad(a => { if (!Z.walk) { Z.walk = { a, t: performance.now() }; later(() => se('fog'), 700); } }); },      // 好きな方へ2回歩く
+  walk2() { pad(a => { if (!Z.walk) { Z.walk = { a, t: performance.now() }; later(() => se('fog'), 700); } }); $('ctl').append(btn('わからない', () => go(idx(6)))); }, // 好きな方へ2回歩く。「わからない」なら すぐ班長が来る
   follow() { pad(a => { if (!Z.go && a === S.dir) Z.go = performance.now(); }); },   // 決まった方へ歩く
   turn() { // おしている間、班長が回る
     Z.h = PL[S.sc.p].h; Z.sum = 0;
@@ -264,7 +264,6 @@ const VIEW = {
     const dark = { s: '#16300a', h: '#1d3d0c', S: '#16300a', r: '#16300a' };
     for (let i = 0; i < 8; i++) { const p = st(i); spr(STONE, p[0] - 5, p[1] - 6, 1, k === 'fade' ? { r: '#F8C830' } : dark); }
     veil(k === 'fade' ? .1 + .5 * sm((t - 1.5) / 4.5) : k === 'call' ? .6 : .28); mist(0, 0, W, H, .5, t);
-    if (k === 'call') glow(n[0], n[1], 6, '#E24B4A', t < .5 ? 0 : t < 3 ? .65 + .35 * Math.sin(t * 8) : 1 - (t - 3) / .8); // 赤く光って、すぐ見えなくなる
     if (k === 'one' || k === 'next') { glow(n[0], n[1], 3.5 + Math.sin(t * 4) * .6, '#F8C830', 1); spr(STONE, n[0] - 5, n[1] - 6, 1, { r: '#E24B4A' }); }
     if (k === 'next') [2, 4, 6].forEach((i, j) => dots(CX, CY, 270 + i * 45, sm((t - .4 - j * .5) / 1) * ((i === 4 ? 94 : 72) - 9), '#fcfcfc'));
   },
@@ -411,7 +410,7 @@ const ST = [
   { n: 0, ms: null, sc: { v: 'title' }, act: 'btn', b: '始める' },
   { n: 1, who: 'na', t: 'きみの 名前を 教えて。', sc: { v: 'name' }, act: 'name' },
   { n: 2, who: 'sen', ex: 'ふつう', t: '◯◯よ。ヨモの 森に きりが 出た。道が 消えたのじゃ。', sc: { v: 'forest', k: 'fade' }, se: 'fade', sd: 1500 },
-  { n: 3, who: 'sen', ex: 'おどろき', t: '北の しるべ石に 明かりを ともせ。北へ 行け、◯◯！', sc: { v: 'forest', k: 'call' }, se: 'magic', sd: 500 },
+  { n: 3, who: 'sen', ex: 'おどろき', t: '北の しるべ石に 明かりを ともせ。北へ 行け、◯◯！', sc: { v: 'forest', k: 'call' } },
   { n: 4, ms: ['ミッション：北へ 行く。', 'どこが 北か 分かるかな？'], sc: { v: 'map', p: 'A', k: 'ask' }, act: 'walk2' },
   { n: 5, who: 'me', ex: 'こまった', t: 'どっちへ 行っても 同じ 石だ。北って どっちなんだ…？', sc: { v: 'map', p: 'A', k: 'lost' } },
   { n: 6, sc: { v: 'map', p: 'A', k: 'come' }, act: 'tap', after: 0, se: 'sur', sd: 1600 },
