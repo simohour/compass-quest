@@ -52,7 +52,7 @@ function mist(x, y, w, h, a, t) { // ふちの きり
 }
 function veil(a) { if (a > 0) { g.fillStyle = 'rgba(255,255,255,' + Math.min(1, a) + ')'; g.fillRect(0, 0, W, H); } }
 function edge(cx, cy, hw, hh, a) { const dx = vx(a), dy = vy(a), s = Math.min(hw / Math.abs(dx || 1e-9), hh / Math.abs(dy || 1e-9)); return [cx + dx * s, cy + dy * s]; } // 画面のふちの、その向きの点
-function who(kind, x, y, back, t, walk) { spr(kind === 'han' ? (back ? HANB : HANF) : (back ? MEB : MEF), x - 12, y - 22 - (walk && Math.floor(t * 6) % 2 ? 1 : 0), 2); } // (x,y)＝足もと
+function who(kind, x, y, back, t, walk) { if (walk) step(); spr(kind === 'han' ? (back ? HANB : HANF) : (back ? MEB : MEF), x - 12, y - 22 - (walk && Math.floor(t * 6) % 2 ? 1 : 0), 2); } // (x,y)＝足もと
 function stone(x, y, lit, t) { if (lit) glow(x, y - 10, 11 + Math.sin(t * 4), '#F8C830', .55); spr(STONE, x - 10, y - 20, 2, lit ? { r: '#E24B4A' } : null); }
 function fpr(a) { g.fillStyle = 'rgba(133,79,11,.6)'; for (let d = 36; d < 80; d += 7) { const s = (d / 7 | 0) % 2 ? 3 : -3; g.fillRect(Math.round(CX + vx(a) * d + vy(a) * s) - 1, Math.round(CY + vy(a) * d - vx(a) * s) - 1, 2, 2); } } // 足あと
 // 上から見た人。前の印＝顔と足の先、後ろの印＝ネッカチーフの三角
@@ -127,13 +127,66 @@ function speak(html, whoKey) {
   sy.speak(u);
 }
 
+// ---- 音（BGMと効果音）。第1版で実機の動いた方式のまま：音の装置は、画面をおした時に作る
+// 大きさは dB でそろえる。曲は平均、効果音はいちばん大きい所。声（読み上げ）より ずっと小さくする
+const BGM_DB = -42, SE_DB = -20, FADE = .5;
+const SND = { // 名前: [ファイル, 測った大きさ(dB), 目ひょう(dB。無ければ SE_DB)]。se/ は OtoLogic の素材の無音を切ったもの
+  title: ['../audio/bgm_title_loop', -16, BGM_DB], scroll: ['../audio/bgm_scroll_loop', -14.4, BGM_DB],
+  ok: ['se/ok', -12.8], nx: ['se/nx', -14.4, -25], step: ['se/step', -11.7, -27], fog: ['se/fog', -20.5], sur: ['se/sur', -12.4],
+  item: ['se/item', -10.4], pop: ['se/pop', -13.1], turn: ['se/turn', -14.9], good: ['se/good', -14.8], bad: ['se/bad', -14.3],
+  magic: ['se/magic', -12.5], fade: ['se/fade', -16.7], lit: ['se/lit', -18.5], clear: ['../audio/jingle_clear', -3.3], badge: ['../audio/se_chest', -.5],
+};
+let ac = null, out = null, bgmNow = null, bgmSrc = null, dim = false, soundOn = true, stepT = 0;
+const buf = {}, req = {}, pre = {};
+Object.keys(SND).forEach(k => { pre[k] = fetch(SND[k][0] + '.mp3').then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null); }); // ファイルは先に取りよせておく
+const vol = k => 10 ** (((SND[k][2] || SE_DB) - SND[k][1]) / 20);
+const fade = (gn, v) => { const n = ac.currentTime; gn.gain.cancelScheduledValues(n); gn.gain.setValueAtTime(gn.gain.value, n); gn.gain.linearRampToValueAtTime(v, n + FADE); };
+const load = k => req[k] || (req[k] = (async () => { try { const b = await pre[k]; if (b) buf[k] = await ac.decodeAudioData(b); } catch {} })());
+function play(k, loop) {
+  if (!buf[k]) return null;
+  const s = ac.createBufferSource(), gn = ac.createGain();
+  s.buffer = buf[k]; s.loop = !!loop; gn.gain.value = loop ? 0 : vol(k); s.gn = gn; s.connect(gn).connect(out); s.start();
+  return s;
+}
+const se = k => { if (ac && k) load(k).then(() => play(k)); };
+const step = () => { const n = performance.now(); if (n - stepT > 330) { stepT = n; se('step'); } }; // 足音（歩いている間）
+function bgm(k) {
+  if (k === bgmNow) return;
+  bgmNow = k;
+  if (bgmSrc) { fade(bgmSrc.gn, 0); bgmSrc.stop(ac.currentTime + FADE); bgmSrc = null; }
+  if (k && ac) load(k).then(() => { if (bgmNow === k && !bgmSrc && (bgmSrc = play(k, true))) fade(bgmSrc.gn, vol(k)); });
+}
+function audio(make) {
+  if (!ac && make === true) {
+    const A = window.AudioContext || window.webkitAudioContext;
+    if (!A) return;
+    ac = new A();
+    out = ac.createGain(); out.gain.value = soundOn ? 1 : 0; out.connect(ac.destination);
+    if (navigator.audioSession) navigator.audioSession.type = 'playback'; // iPhoneの消音スイッチでも鳴らす
+    const w = bgmNow; bgmNow = null; bgm(w);
+  }
+  if (!ac) return;
+  if (ac.state !== 'running') ac.resume();
+  if (dim && !document.hidden) { dim = false; fade(out, soundOn ? 1 : 0); }
+}
+addEventListener('click', () => audio(true), true); // ボタンの処理より先に通る
+for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, () => audio(), true);
+document.addEventListener('visibilitychange', () => { // 画面が隠れたら音と声を止める。もどって画面にさわると再開
+  if (!document.hidden) return audio();
+  if (ac) { dim = true; fade(out, 0); setTimeout(() => document.hidden && ac.suspend(), FADE * 1000); }
+  if (window.speechSynthesis) speechSynthesis.cancel();
+});
+
 function go(k) {
   if (k === 0) pick = {};
   cur = k; gen++; const raw = ST[k]; S = raw.f ? Object.assign({ n: raw.n }, raw.f()) : raw;
+  bgm(S.n >= 4 ? 'scroll' : 'title'); // クエストの前（始まり〜コマ3）と、クエストの中（コマ4〜）
+  if (S.se) later(() => se(S.se), S.sd || 250);
   Z = {}; t0 = performance.now(); tapFn = null; held = 0; $('ctl').innerHTML = '';
   let jm = k; while (jm > 0 && ST[jm].ms === undefined) jm--; // 今のミッション（前のコマから引きつぐ）
   const m = ST[jm].ms, mc = $('ms'); mc.style.visibility = m ? 'visible' : 'hidden'; mc.className = ST[jm].clear ? 'clear' : '';
   if (m) mc.innerHTML = '<b>' + m[0] + '</b>' + m[1];
+  if (m && jm === k) later(() => se(ST[jm].clear ? 'clear' : 'pop'), 250); // おした音と重ならないよう、少しおくらせる
   $('dlg').style.visibility = S.who ? 'visible' : 'hidden';
   const ch = CH[S.who]; $('pfw').style.visibility = ch ? 'visible' : 'hidden';
   if (ch) { $('pf').style.background = ch.bg; $('nm').innerHTML = ch.name || esc(nameV); }
@@ -142,11 +195,11 @@ function go(k) {
   $('no').textContent = S.n ? 'コマ ' + S.n + '／26' : '始まり';
   ACT[S.act || 'next']();
 }
-const btn = (label, fn) => { const b = document.createElement('button'); b.innerHTML = label; b.onclick = fn; return b; };
+const btn = (label, fn, snd = 'ok') => { const b = document.createElement('button'); b.innerHTML = label; b.onclick = e => { se(snd); fn(e); }; return b; };
 const row = (...bs) => { const r = document.createElement('div'); r.className = 'row'; r.append(...bs); $('ctl').append(r); };
 function pad(fn) { // 十字ボタン
   const d = document.createElement('div'); d.className = 'pad';
-  [['▲', 0, '上へ', 2, 1], ['◀', 270, '左へ', 1, 2], ['▼', 180, '下へ', 2, 2], ['▶', 90, '右へ', 3, 2]].forEach(q => { const b = btn(q[0], () => fn(q[1])); b.setAttribute('aria-label', q[2]); b.style.gridColumn = q[3]; b.style.gridRow = q[4]; d.append(b); });
+  [['▲', 0, '上へ', 2, 1], ['◀', 270, '左へ', 1, 2], ['▼', 180, '下へ', 2, 2], ['▶', 90, '右へ', 3, 2]].forEach(q => { const b = btn(q[0], () => { step(); fn(q[1]); }, ''); b.setAttribute('aria-label', q[2]); b.style.gridColumn = q[3]; b.style.gridRow = q[4]; d.append(b); });
   $('ctl').append(d);
 }
 // コマごとの「きみがすること」
@@ -157,13 +210,13 @@ const ACT = {
   tap() { Z.want = 1; },                                           // 絵の中の光る所をおす（当たりの場所は絵をかく所が Z.hit に入れる）
   name() {
     const i = document.createElement('input'); i.maxLength = 6; i.placeholder = '名前（6字まで）'; i.setAttribute('aria-label', 'きみの 名前');
-    const ok = () => { nameV = i.value.trim() || 'きみ'; next(); }; i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) ok(); }; row(i, btn('決めた', ok));
+    const ok = () => { nameV = i.value.trim() || 'きみ'; next(); }; i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { se('ok'); ok(); } }; row(i, btn('決めた', ok));
   },
-  walk2() { pad(a => { if (!Z.walk) Z.walk = { a, t: performance.now() }; }); },      // 好きな方へ2回歩く
+  walk2() { pad(a => { if (!Z.walk) { Z.walk = { a, t: performance.now() }; later(() => se('fog'), 700); } }); },      // 好きな方へ2回歩く
   follow() { pad(a => { if (!Z.go && a === S.dir) Z.go = performance.now(); }); },   // 決まった方へ歩く
   turn() { // おしている間、班長が回る
     Z.h = PL[S.sc.p].h; Z.sum = 0;
-    const mk = (l, d) => { const b = btn(l, e => { if (!e.detail) { Z.h += d * 45; Z.sum += 45; } }); b.onpointerdown = () => { held = d; }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => { held = 0; }; b.oncontextmenu = e => e.preventDefault(); return b; };
+    const mk = (l, d) => { const b = btn(l, e => { if (!e.detail) { Z.h += d * 45; Z.sum += 45; se('turn'); } }, ''); b.onpointerdown = () => { held = d; se('turn'); }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => { held = 0; }; b.oncontextmenu = e => e.preventDefault(); return b; };
     row(mk('↺ 左へ 回す', -1), mk('右へ 回す ↻', 1));
   },
   road() { row(...Object.entries(PL[S.sc.p].tags).sort((a, b) => a[1] < b[1] ? -1 : 1).map(q => btn(q[1], () => { pick[S.key] = +q[0]; S.stay ? go(cur) : next(); }))); }, // 道の札をえらぶ
@@ -172,28 +225,29 @@ const ACT = {
     S.opts.forEach((o, k) => $('ctl').append(btn(o, () => {
       if (S.ok == null) return next();
       Z.ans = k; $('ctl').querySelectorAll('button').forEach(b => { b.disabled = true; }); later(() => go(idx(k === S.ok ? S.hit : S.miss)), 1100);
-    })));
+    }, S.ok == null ? 'ok' : k === S.ok ? 'good' : 'bad')));
   },
 };
-function tap() { if (tapFn && performance.now() - t0 > 350) tapFn(); }
+function tap() { if (tapFn && performance.now() - t0 > 350) { se('nx'); tapFn(); } }
 $('dlg').onclick = tap;
 $('stage').onclick = e => {
   if (!Z.want) return tap();
   const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
   if (!Z.hit || Math.hypot(x - Z.hit[0], y - Z.hit[1]) > Z.hit[2] + 10) return;
-  Z.want = 0; Z.got = (performance.now() - t0) / 1000;
+  Z.want = 0; Z.got = (performance.now() - t0) / 1000; se(S.hs || 'ok');
   if (S.after === 0) next(); else later(() => { tapFn = next; $('say').className = 'tap'; }, S.after || 1500);
 };
-$('pv').onclick = () => go(idx(Math.max(0, ST[cur].n - 1)));
-$('nx').onclick = () => go(idx(Math.min(26, ST[cur].n + 1)));
-$('vo').onclick = () => { voiceOn = !voiceOn; $('vo').textContent = voiceOn ? '声：あり' : '声：なし'; if (!voiceOn) speak(''); };
+$('pv').onclick = () => { se('nx'); go(idx(Math.max(0, ST[cur].n - 1))); };
+$('nx').onclick = () => { se('nx'); go(idx(Math.min(26, ST[cur].n + 1))); };
+$('vo').onclick = () => { se('nx'); voiceOn = !voiceOn; $('vo').textContent = voiceOn ? '声：あり' : '声：なし'; if (!voiceOn) speak(''); };
+$('so').onclick = () => { soundOn = !soundOn; $('so').textContent = soundOn ? '音：あり' : '音：なし'; if (out) out.gain.value = soundOn ? 1 : 0; se('nx'); };
 
 // ---- 見せ方ごとの絵
 const VIEW = {
   title(sc, Z, t) {
     g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); trees(CX, 150, [0], 6, 120); mist(0, 0, W, H, .5, t);
     spr(MEF, 78, 112, 3); spr(HANF, 126, 112, 3);
-    lab('コンパスクエスト', CX, 52, { z: 22, c: '#fcfcfc', bg: '#10141c' }); lab('動くコンテ　クエスト1「北へ 行け」', CX, 82, { z: 10, c: '#fcfcfc', bg: '#10141c' });
+    lab('コンパスクエスト', CX, 52, { z: 22, c: '#fcfcfc', bg: '#10141c' }); lab('動くコンテ　クエスト1「北へ 行け」', CX, 82, { z: 10, c: '#fcfcfc', bg: '#10141c' }); lab('効果音：OtoLogic（CC BY 4.0）', CX, 190, { z: 8, c: '#fcfcfc', bg: '#10141c' });
   },
   name(sc, Z, t) {
     g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); trees(CX, CY, [0, 180], 7, 125); disc(CX, 112, 46, '#FAEEDA'); spr(MEF, CX - 36, 62, 6);
@@ -356,40 +410,40 @@ const L10 = 'ぼくが どっちを 向いても、赤いはりは 同じ 方を
 const ST = [
   { n: 0, ms: null, sc: { v: 'title' }, act: 'btn', b: '始める' },
   { n: 1, who: 'na', t: 'きみの 名前を 教えて。', sc: { v: 'name' }, act: 'name' },
-  { n: 2, who: 'sen', ex: 'ふつう', t: '◯◯よ。ヨモの 森に きりが 出た。道が 消えたのじゃ。', sc: { v: 'forest', k: 'fade' } },
-  { n: 3, who: 'sen', ex: 'おどろき', t: '北の しるべ石に 明かりを ともせ。北へ 行け、◯◯！', sc: { v: 'forest', k: 'call' } },
+  { n: 2, who: 'sen', ex: 'ふつう', t: '◯◯よ。ヨモの 森に きりが 出た。道が 消えたのじゃ。', sc: { v: 'forest', k: 'fade' }, se: 'fade', sd: 1500 },
+  { n: 3, who: 'sen', ex: 'おどろき', t: '北の しるべ石に 明かりを ともせ。北へ 行け、◯◯！', sc: { v: 'forest', k: 'call' }, se: 'magic', sd: 500 },
   { n: 4, ms: ['ミッション：北へ 行く。', 'どこが 北か 分かるかな？'], sc: { v: 'map', p: 'A', k: 'ask' }, act: 'walk2' },
   { n: 5, who: 'me', ex: 'こまった', t: 'どっちへ 行っても 同じ 石だ。北って どっちなんだ…？', sc: { v: 'map', p: 'A', k: 'lost' } },
-  { n: 6, sc: { v: 'map', p: 'A', k: 'come' }, act: 'tap', after: 0 },
+  { n: 6, sc: { v: 'map', p: 'A', k: 'come' }, act: 'tap', after: 0, se: 'sur', sd: 1600 },
   { n: 6, who: 'han', ex: 'ふつう', t: 'ぼくは <ruby>班<rt>はん</rt></ruby>長の アカネ。北なら 分かる。見てろ。', sc: { v: 'map', p: 'A', k: 'meet' } },
-  { n: 7, who: 'han', ex: 'ふつう', t: 'これは コンパス。北を さがす 道具だ。', sc: { v: 'bird', p: 'A', zoom: 1 } },
-  { n: 8, who: 'han', ex: 'ふつう', t: '中の 赤いはりを おして みろ。', sc: { v: 'bird', p: 'A', k: 'name' }, act: 'tap' },
+  { n: 7, who: 'han', ex: 'ふつう', t: 'これは コンパス。北を さがす 道具だ。', sc: { v: 'bird', p: 'A', zoom: 1 }, se: 'item' },
+  { n: 8, who: 'han', ex: 'ふつう', t: '中の 赤いはりを おして みろ。', sc: { v: 'bird', p: 'A', k: 'name' }, act: 'tap', hs: 'pop' },
   { n: 9, who: 'han', ex: 'にっこり', t: '◯◯、ぼくを 回して みろ。', sc: { v: 'bird', p: 'A' }, act: 'turn' },
-  { n: 10, who: 'han', ex: 'にっこり', t: L10, sc: { v: 'bird', p: 'A', auto: 1, line: 1 } },
-  { n: 11, who: 'han', ex: 'ふつう', t: '赤いはりが 指す 方。そこが 北だ。', sc: { v: 'bird', p: 'A', dot: 1 } },
+  { n: 10, who: 'han', ex: 'にっこり', t: L10, sc: { v: 'bird', p: 'A', auto: 1, line: 1 }, se: 'turn', sd: 600 },
+  { n: 11, who: 'han', ex: 'ふつう', t: '赤いはりが 指す 方。そこが 北だ。', sc: { v: 'bird', p: 'A', dot: 1 }, se: 'pop', sd: 2000 },
   { n: 12, ms: ['ミッション：北へ 行く。', '赤いはりの 指す 方へ 歩こう。'], sc: { v: 'map', p: 'A', k: 'north' }, act: 'follow', dir: 270 },
   { n: 13, who: 'han', ex: 'ふつう', t: '道が 曲がった。でも はりは 北を 指したままだ。', sc: { v: 'walk', d: 270, N0: 270, N1: 135, T: 5, inset: 1, then: { v: 'bird', p: 'B', light: 1 } } },
   { n: 14, who: 'han', ex: 'にっこり', t: '分かれ道だ。◯◯、北は どっちだ？ 道を えらべ。', sc: { v: 'bird', p: 'B', tags: 1 }, act: 'road', key: 'a14' },
   { n: 15, f: () => pick.a14 == null || pick.a14 === PL.B.N
-      ? { who: 'han', ex: 'にっこり', t: LOK, sc: { v: 'bird', p: 'B', tags: 1, dot: 1, hl: 1 } }
-      : { who: 'han', ex: 'ふつう', t: '赤いはりを もう 1回 見ろ。', sc: { v: 'bird', p: 'B', tags: 1, dot: 1, ndl: 1 }, act: 'road', key: 'a14', stay: 1 } },
+      ? { who: 'han', ex: 'にっこり', t: LOK, sc: { v: 'bird', p: 'B', tags: 1, dot: 1, hl: 1 }, se: 'good' }
+      : { who: 'han', ex: 'ふつう', t: '赤いはりを もう 1回 見ろ。', sc: { v: 'bird', p: 'B', tags: 1, dot: 1, ndl: 1 }, act: 'road', key: 'a14', stay: 1, se: 'bad' } },
   { n: 16, who: 'me', ex: 'ふつう', t: '', sc: { v: 'walk', d: 135, N0: 135, N1: 135 }, act: 'ask', opts: ['赤いはりは なぜ 北を 指すの？', '北へ 行くと 何が あるの？', 'ぼくにも 持たせて！'] },
   { n: 17, f: () => ({ who: 'han', ex: 'にっこり', t: ['はりは じしゃく。地球の 北に 引かれる。', 'しるべ石だ。明かりを ともすと きりが 晴れる。', 'まだ だめだ。まず 見て おぼえろ。'][pick.q || 0], sc: { v: 'pic', k: pick.q || 0 } }) },
   { n: 18, sc: { v: 'walk', d: 135, N0: 135, N1: 180, T: 3.5 }, act: 'auto', T: 3.9 },
   { n: 18, who: 'han', ex: 'ふつう', t: 'また 分かれ道だ。コンパスを 出す 前に 言え。北は どっちだ？', sc: { v: 'map', p: 'C', k: 'fork' }, act: 'road', key: 'a18' },
   { n: 19, f: () => { // 予想が当たり／外れてから選び直して正解／外れ
-      if (pick.a18 != null && pick.a18 !== PL.C.N) { pick.w18 = 1; return { who: 'han', ex: 'ふつう', t: 'おしい。赤いはりで たしかめるぞ。', sc: { v: 'bird', p: 'C', tags: 1, zoom: 1 }, act: 'road', key: 'a18', stay: 1 }; }
-      return pick.w18 ? { who: 'han', ex: 'にっこり', t: LOK, sc: { v: 'bird', p: 'C', tags: 1, dot: 1, hl: 1 } } : { who: 'han', ex: 'おどろき', t: 'やるな。見ないで 当てたか。', sc: { v: 'bird', p: 'C', tags: 1, zoom: 1, gold: 1, hl: 1 } };
+      if (pick.a18 != null && pick.a18 !== PL.C.N) { pick.w18 = 1; return { who: 'han', ex: 'ふつう', t: 'おしい。赤いはりで たしかめるぞ。', sc: { v: 'bird', p: 'C', tags: 1, zoom: 1 }, act: 'road', key: 'a18', stay: 1, se: 'bad' }; }
+      return pick.w18 ? { who: 'han', ex: 'にっこり', t: LOK, sc: { v: 'bird', p: 'C', tags: 1, dot: 1, hl: 1 }, se: 'good' } : { who: 'han', ex: 'おどろき', t: 'やるな。見ないで 当てたか。', sc: { v: 'bird', p: 'C', tags: 1, zoom: 1, gold: 1, hl: 1 }, se: 'good' };
     } },
   { n: 20, ms: ['ミッション クリア：', '北の しるべ石に ついた！'], clear: 1, sc: { v: 'map', p: 'S', k: 'arrive' }, act: 'follow', dir: 180 },
-  { n: 21, who: 'han', ex: 'にっこり', t: '石に さわれ。◯◯が ともすんだ。', sc: { v: 'map', p: 'S', k: 'touch' }, act: 'tap', after: 2200 },
+  { n: 21, who: 'han', ex: 'にっこり', t: '石に さわれ。◯◯が ともすんだ。', sc: { v: 'map', p: 'S', k: 'touch' }, act: 'tap', after: 2200, hs: 'lit' },
   { n: 22, ms: null, who: 'sen', ex: 'おどろき', t: 'おお…！ 北の 石が ともったのじゃ！', sc: { v: 'forest', k: 'one' } },
   { n: 23, id: 'q23', who: 'han', ex: 'ふつう', t: 'おさらいだ。赤いはりは どこを 指す？', sc: { v: 'quiz' }, act: 'quiz', opts: ['ア　北', 'イ　行きたい 方', 'ウ　画面の 上'], ok: 0, hit: 'q24', miss: 'r23' },
-  { n: 23, id: 'r23', who: 'han', ex: 'にっこり', t: L10, sc: { v: 'bird', p: 'A', auto: 1, line: 1 }, to: 'q23' }, // まちがえたら10の絵をもう一度
+  { n: 23, id: 'r23', who: 'han', ex: 'にっこり', t: L10, sc: { v: 'bird', p: 'A', auto: 1, line: 1 }, to: 'q23', se: 'turn', sd: 600 }, // まちがえたら10の絵をもう一度
   { n: 24, id: 'q24', who: 'han', ex: 'ふつう', t: '地図の 上は、いつも 北か？', sc: { v: 'map', p: 'S', k: 'lit' }, act: 'quiz', opts: ['ちがう', 'そうだ'] },
-  { n: 25, who: 'han', ex: 'にっこり', t: '上が 北とは かぎらない。だから コンパスで たしかめる。', sc: { v: 'three' } },
+  { n: 25, who: 'han', ex: 'にっこり', t: '上が 北とは かぎらない。だから コンパスで たしかめる。', sc: { v: 'three' }, se: 'pop', sd: 5700 },
   { n: 26, who: 'han', ex: 'にっこり', t: 'よく 見ていたな、◯◯。次は 東・南・西だ。', sc: { v: 'forest', k: 'next' }, act: 'btn', b: 'バッジを 受け取る' },
-  { n: 26, sc: { v: 'badge' }, act: 'btn', b: '最初から 見る', to: 0 },
+  { n: 26, sc: { v: 'badge' }, act: 'btn', b: '最初から 見る', to: 0, se: 'badge' },
 ];
 
 // ---- 自分で確かめる：正解の札がコンテの通りか、北が上の場所は無いか、コマが1〜26そろうか、セリフが24字×2行に入るか
@@ -398,7 +452,8 @@ const ST = [
   ok(PL.B.tags[PL.B.N] === 'イ', '14番の正解はイ'); ok(PL.C.tags[PL.C.N] === 'ア', '18番の正解はア'); ok(PL.A.roads.includes(PL.A.N), '広場に北の道');
   Object.values(PL).forEach(P => ok(P.N !== 0, '北が上'));
   for (let n = 0; n <= 26; n++) ok(idx(n) >= 0, 'コマ' + n + 'が無い');
-  ST.forEach(s => { const q = s.f ? s.f() : s, t = (q.t || '').replace(/<rt>.*?<\/rt>|<[^>]+>/g, ''); ok(t.length <= 48, '長い：' + t); ok(VIEW[q.sc.v], '絵が無い：' + q.sc.v); ok(!q.act || ACT[q.act], 'することが無い：' + q.act); });
+  ST.forEach(s => { const q = s.f ? s.f() : s, t = (q.t || '').replace(/<rt>.*?<\/rt>|<[^>]+>/g, ''); ok(t.length <= 48, '長い：' + t); ok(VIEW[q.sc.v], '絵が無い：' + q.sc.v); ok(!q.act || ACT[q.act], 'することが無い：' + q.act); [q.se, q.hs].forEach(k => ok(!k || SND[k], '音が無い：' + k)); });
+  ['title', 'scroll', 'ok', 'nx', 'step', 'fog', 'turn', 'good', 'bad', 'pop', 'clear'].forEach(k => ok(SND[k], '音が無い：' + k));
   ST.filter(s => s.to != null || s.hit).forEach(s => [s.to, s.hit, s.miss].forEach(v => ok(v == null || idx(v) >= 0, '行き先が無い：' + v)));
   pick = {}; console.log('コンテの検査 ok');
 })();
@@ -406,7 +461,7 @@ const ST = [
 function tick(now) {
   const t = (now - t0) / 1000, dt = Math.min(.25, (now - lastT) / 1000); lastT = now;
   if (held && Z.h != null) { Z.h += held * 100 * dt; Z.sum += 100 * dt; }
-  if (Z.sum >= 360 && !Z.fin) { Z.fin = 1; held = 0; later(next, 700); } // 1周ぶん回したら次へ
+  if (Z.sum >= 360 && !Z.fin) { Z.fin = 1; held = 0; se('good'); later(next, 700); } // 1周ぶん回したら次へ
   if (Z.timer && t > Z.timer) { Z.timer = 0; next(); }
   tg.clearRect(0, 0, W, H); Z.hit = null; VIEW[S.sc.v](S.sc, Z, t);
   if (Z.want && Z.hit) { const b = Math.floor(now / 300) % 2 * 2; g.strokeStyle = '#F8C830'; g.lineWidth = 2; g.beginPath(); g.arc(Z.hit[0], Z.hit[1], Z.hit[2] + b, 0, 7); g.stroke(); const hx = Z.hit[0] + Z.hit[2] * .5, hy = Z.hit[1] + Z.hit[2] * .4 + b; [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(q => spr(HAND, hx + q[0], hy + q[1], 2, { w: '#412402' })); spr(HAND, hx, hy, 2); } // ここをおす
