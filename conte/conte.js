@@ -43,8 +43,8 @@ function lab(s, x, y, o) { // 字（上の層にかく）
 }
 function tree(x, y) { disc(x, y + 2, 7, '#3B6D11'); disc(x - 1, y, 6, '#639922'); disc(x - 2, y - 2, 2.5, '#97C459'); }
 function roads(cx, cy, list, len, wd) { g.strokeStyle = '#FAEEDA'; g.lineWidth = wd; g.lineCap = 'round'; list.forEach(a => { g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + vx(a) * len, cy + vy(a) * len); g.stroke(); }); }
-function trees(cx, cy, list, seed, R) { // 道の上には木を置かない
-  for (let k = 0; k < 26; k++) { const a = (k * 137.5 + seed * 31) % 360, r = R * (.36 + (k * 37 % 64) / 100); if (list.some(q => Math.abs((a - q + 540) % 360 - 180) < 1100 / r)) continue; tree(cx + vx(a) * r, cy + vy(a) * r); }
+function trees(cx, cy, list, seed, R, r0) { // 道の上には木を置かない。r0＝まん中から この長さより近くにも置かない
+  for (let k = 0; k < 26; k++) { const a = (k * 137.5 + seed * 31) % 360, r = R * (.36 + (k * 37 % 64) / 100); if (r < (r0 || 0) || list.some(q => Math.abs((a - q + 540) % 360 - 180) < 1100 / r)) continue; tree(cx + vx(a) * r, cy + vy(a) * r); }
 }
 function mist(x, y, w, h, a, t) { // ふちの きり
   if (a <= 0) return; const c = 'rgba(255,255,255,' + a * .8 + ')';
@@ -56,16 +56,22 @@ const SP = { han: [HANF, HANB], me: [MEF, MEB] };
 function who(kind, x, y, back, t, walk) { if (walk) step(); spr(SP[kind][back ? 1 : 0], x - 12, y - 22 - (walk && Math.floor(t * 6) % 2 ? 1 : 0), 2); } // (x,y)＝足もと
 function stone(x, y, lit, t) { if (lit) glow(x, y - 10, 11 + Math.sin(t * 4), '#F8C830', .55); spr(STONE, x - 10, y - 20, 2, lit ? { r: '#E24B4A' } : null); }
 function fpr(a) { g.fillStyle = 'rgba(133,79,11,.6)'; for (let d = 36; d < 80; d += 7) { const s = (d / 7 | 0) % 2 ? 3 : -3; g.fillRect(Math.round(CX + vx(a) * d + vy(a) * s) - 1, Math.round(CY + vy(a) * d - vx(a) * s) - 1, 2, 2); } } // 足あと
-// 上から見た人。前の印＝顔と足の先、後ろの印＝ネッカチーフの三角
-function topv(x, y, h, r, kind) {
-  const han = kind === 'han'; g.save(); g.translate(x, y); g.rotate(rad(h));
-  g.fillStyle = '#633806'; [-1, 1].forEach(s => { g.beginPath(); g.ellipse(s * r * .45, -r * .95, r * .24, r * .34, 0, 0, 7); g.fill(); });
-  g.fillStyle = han ? '#E24B4A' : '#EF9F27'; g.beginPath(); g.moveTo(-r * .7, r * .5); g.lineTo(r * .7, r * .5); g.lineTo(0, r * 1.6); g.fill();
-  disc(0, 0, r + 1, '#633806'); disc(0, 0, r, han ? '#BA7517' : '#97C459');
+// 上から見た人。前の印＝顔・足の先・前に出したうで。赤は使わない（赤は はりと北だけの色）
+function topv(x, y, h, r, kind, cd) { // cd＝体のまん中から手のコンパスまでの長さ（持っている時だけ）
+  const han = kind === 'han', O = '#633806', sh = han ? '#E8D5B0' : '#EF9F27', e = r > 12 ? 3 : 2, el = (cx, cy, a, b, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(cx, cy, a, b, 0, 0, 7); g.fill(); };
+  g.save(); g.translate(x, y); g.rotate(rad(h));
+  [-1, 1].forEach(s => el(s * r * .45, -r * .95, r * .24, r * .34, O));                    // 足の先
+  el(0, r * .2, r * 1.3 + 1, r * .72 + 1, O); el(0, r * .2, r * 1.3, r * .72, sh);         // かた
+  if (cd) [-1, 1].forEach(s => {                                                           // 前に出した うでと手
+    g.lineCap = 'round'; [[O, r * .5], [sh, r * .5 - 2]].forEach(q => { g.strokeStyle = q[0]; g.lineWidth = q[1]; g.beginPath(); g.moveTo(s * r * 1.05, r * .1); g.lineTo(s * r * .66, -cd); g.stroke(); });
+    disc(s * r * .66, -cd, r * .24 + 1, O); disc(s * r * .66, -cd, r * .24, '#FAEEDA');
+  });
+  disc(0, 0, r + 1, O); disc(0, 0, r, han ? '#BA7517' : '#97C459');
   g.fillStyle = '#FAEEDA'; g.beginPath(); g.arc(0, 0, r - .5, rad(-155), rad(-25)); g.closePath(); g.fill();
-  g.fillStyle = '#412402'; g.fillRect(-r * .42 - 1, -r * .78, 2, 2); g.fillRect(r * .42 - 1, -r * .78, 2, 2);
-  if (han) { g.fillStyle = '#854F0B'; for (let i = -1; i <= 1; i++) for (let j = 0; j <= 1; j++) g.fillRect(i * r * .45 - 1, j * r * .4 + r * .05 - 1, 2, 2); }
-  else { g.fillStyle = '#3B6D11'; [-1, 1].forEach(s => { g.beginPath(); g.ellipse(s * r * .42, r * .3, r * .4, r * .22, 0, 0, 7); g.fill(); }); g.fillStyle = '#27500A'; g.fillRect(-1, r * .3 - 1, 2, 2); }
+  g.fillStyle = '#412402'; [-1, 1].forEach(s => g.fillRect(s * r * .42 - e / 2, -r * .8, e, e));
+  if (r > 12) { g.fillStyle = '#F4C0D1'; [-1, 1].forEach(s => g.fillRect(s * r * .7 - 1, -r * .58, 2, 2)); }
+  if (han) { g.fillStyle = '#854F0B'; for (let i = -1; i <= 1; i++) for (let j = 0; j <= 1; j++) g.fillRect(i * r * .45 - e / 2, j * r * .45 + r * .02 - e / 2, e, e); disc(0, r * .25, r * .13, O); } // どんぐりのぼうしの もようと へた
+  else { [-1, 1].forEach(s => el(s * r * .42, r * .3, r * .4, r * .22, '#3B6D11')); g.fillStyle = '#27500A'; g.fillRect(-1, r * .3 - 1, 2, 2); }
   g.restore();
 }
 // コンパス。h＝入れ物の向き（ひもは体の方）、N＝赤いはりの向き、w＝はりのゆれ
@@ -195,7 +201,7 @@ function go(k) {
   if (ch) { $('pf').style.background = ch.bg; $('nm').innerHTML = ch.name || esc(nameV); }
   $('say').innerHTML = (S.t || '').replace(/◯◯/g, esc(nameV)); $('say').className = S.t && !S.act ? 'tap' : '';
   speak(S.t || (jm === k && m ? m.join(' ') : ''), S.who);
-  $('no').textContent = S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版5）'; // 版の番号：スマホが古い版を出していないか見分ける
+  $('no').textContent = S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版6）'; // 版の番号：スマホが古い版を出していないか見分ける
   ACT[S.act || 'next']();
 }
 const btn = (label, fn, snd = 'ok') => { const b = document.createElement('button'); b.innerHTML = label; b.onclick = e => { se(snd); fn(e); }; return b; };
@@ -331,19 +337,21 @@ const VIEW = {
     const P = PL[sc.p], k = sc.k, bx = 61, by = 88, cx = 181, cy = 88, N = P.N, z = sc.zoom ? sm(t / .7) : 1, R = 42 * z;
     g.fillStyle = '#243042'; g.fillRect(0, 0, W, H);
     g.save(); g.beginPath(); g.rect(0, 0, 122, 176); g.clip();
-    g.fillStyle = '#C0DD97'; g.fillRect(0, 0, 122, 176); roads(bx, by, P.roads, 120, 16); if (sc.p === 'A') disc(bx, by, 25, '#FAEEDA');
+    g.fillStyle = '#C0DD97'; g.fillRect(0, 0, 122, 176); roads(bx, by, P.roads, 120, 16); if (sc.p === 'A') disc(bx, by, 40, '#FAEEDA');
     if (sc.hl) { g.strokeStyle = 'rgba(248,200,48,' + (.6 + .3 * Math.sin(t * 6)) + ')'; g.lineWidth = 12; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + vx(N) * 120, by + vy(N) * 120); g.stroke(); } // 正解の道が光る
-    trees(bx, by, P.roads, P.seed + 10, 80);
-    const h = Z.h != null ? Z.h : sc.auto ? P.h + sm((t - .6) / 6) * 360 : P.h, mx = bx + vx(h) * 16, my = by + vy(h) * 16;
-    topv(bx - vx(P.h) * 32, by - vy(P.h) * 32, P.h, 7, 'me'); topv(bx, by, h, 11, 'han');
-    disc(mx, my, 5, '#412402'); disc(mx, my, 4, '#F1EFE8'); g.strokeStyle = '#E24B4A'; g.lineWidth = 2; g.beginPath(); g.moveTo(mx, my); g.lineTo(mx + vx(N) * 4, my + vy(N) * 4); g.stroke(); // 手のコンパス
-    const L = sc.dot ? sm((t - .7) / 1.4) * 64 : 0, e = edge(bx, by, 53, 80, N); if (L > 0) dots(mx + vx(N) * 7, my + vy(N) * 7, N, L);
+    trees(bx, by, P.roads, P.seed + 10, 80, 46);
+    const h = Z.h != null ? Z.h : sc.auto ? P.h + sm((t - .6) / 6) * 360 : P.h, HR = 16, cd = HR + 11, mx = bx + vx(h) * cd, my = by + vy(h) * cd; // 班長は大きく。コンパスは両手で むねの前に持つ
+    const bk = sc.p === 'A' ? 56 : 44; topv(bx - vx(P.h) * bk, by - vy(P.h) * bk, P.h, 11, 'me'); topv(bx, by, h, HR, 'han', cd); // きみは、回るコンパスに当たらない所まで下がって見ている
+    if (sc.p === 'A' && Z.h == null && !sc.auto) { lab('アカネ', 20, by + 6, { bg: '#fcfcfc', z: 9 }); lab('きみ', 93, by + bk + 2, { bg: '#fcfcfc', z: 9 }); } // 広場で止まっている間は名前の札（上から見た絵が だれか分かるように）
+    comp(mx, my, 9, h, N, 0);                                                                  // 手のコンパス（アップと同じ形）
+    const dx = vx(N), dy = vy(N), far = Math.min(dx > .01 ? (114 - mx) / dx : dx < -.01 ? (8 - mx) / dx : 1e9, dy > .01 ? (168 - my) / dy : dy < -.01 ? (8 - my) / dy : 1e9); // はりの先の線が、絵のふちに当たるまでの長さ
+    const L = sc.dot ? sm((t - .7) / 1.4) * far : 0, e = [mx + dx * far, my + dy * far], e0 = edge(bx, by, 53, 80, N); if (L > 11) dots(mx + dx * 11, my + dy * 11, N, L - 11);
     mist(0, 0, 122, 176, .5, t);
-    if (L > 58) glow(e[0], e[1], 5, '#E24B4A', 1);
-    if (sc.light) glow(e[0], e[1], 5, '#E24B4A', 1 - sm((t - 1.2) / 2));
+    if (L > far - 6) glow(e[0], e[1], 5, '#E24B4A', 1);
+    if (sc.light) glow(e0[0], e0[1], 5, '#E24B4A', 1 - sm((t - 1.2) / 2));
     g.restore();
-    if (L > 58) lab('北', Math.max(11, Math.min(111, e[0])), Math.max(10, e[1] - 13), { c: '#fcfcfc', bg: '#E24B4A', z: 11 });
-    if (sc.tags) Object.entries(P.tags).forEach(q => lab(q[1], bx + vx(+q[0]) * 46, by + vy(+q[0]) * 46, { bg: '#fcfcfc', z: 12 }));
+    if (L > far - 6) lab('北', Math.max(11, Math.min(111, e[0])), Math.max(10, e[1] - 13), { c: '#fcfcfc', bg: '#E24B4A', z: 11 });
+    if (sc.tags) Object.entries(P.tags).forEach(q => lab(q[1], bx + vx(+q[0]) * 52, by + vy(+q[0]) * 52, { bg: '#fcfcfc', z: 12 }));
     if (sc.zoom) { g.strokeStyle = 'rgba(252,252,252,.7)'; g.lineWidth = 1; [-1, 1].forEach(s => { g.beginPath(); g.moveTo(mx, my); g.lineTo(cx, cy + s * R); g.stroke(); }); } // 手元からアップへ
     let w = sc.zoom || sc.wob ? Math.sin(t * 9) * Math.exp(-t * 1.6) * .9 : 0, named = sc.ndl;
     if (k === 'name') { if (Z.got == null) { w = Math.sin(t * 4) * .1; Z.hit = [cx, cy, 38]; } else { const u = t - Z.got; w = Math.sin(u * 9) * Math.exp(-u * 2) * .8; named = 1; } }
