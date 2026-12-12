@@ -162,7 +162,7 @@ function audio(make) {
     if (!A) return;
     ac = new A();
     out = ac.createGain(); out.gain.value = soundOn ? 1 : 0; out.connect(ac.destination);
-    if (navigator.audioSession) navigator.audioSession.type = 'playback'; // iPhoneの消音スイッチでも鳴らす
+    if (navigator.audioSession) navigator.audioSession.type = 'ambient'; // 読み上げの声と まぜて鳴らす。'playback' は実機（iPhone）で、声が出ると曲も声も止まった。消音スイッチでは鳴らなくなる
     const w = bgmNow; bgmNow = null; bgm(w);
   }
   if (!ac) return;
@@ -192,7 +192,7 @@ function go(k) {
   if (ch) { $('pf').style.background = ch.bg; $('nm').innerHTML = ch.name || esc(nameV); }
   $('say').innerHTML = (S.t || '').replace(/◯◯/g, esc(nameV)); $('say').className = S.t && !S.act ? 'tap' : '';
   speak(S.t || (jm === k && m ? m.join(' ') : ''), S.who);
-  $('no').textContent = S.n ? 'コマ ' + S.n + '／26' : '始まり';
+  $('no').textContent = S.n ? 'コマ ' + S.n + '／26' : '始まり（版3）'; // 版の番号：スマホが古い版を出していないか見分ける
   ACT[S.act || 'next']();
 }
 const btn = (label, fn, snd = 'ok') => { const b = document.createElement('button'); b.innerHTML = label; b.onclick = e => { se(snd); fn(e); }; return b; };
