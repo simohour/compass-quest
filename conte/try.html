@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>実機の試し（声とセンサー）</title>
+<style>
+body{margin:0;padding:10px;background:#000;color:#fcfcfc;font:15px/1.55 "Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+h2{font-size:17px;margin:20px 0 2px;color:#f8c830}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
+button{display:block;width:100%;margin:5px 0;padding:10px;font:inherit;font-size:16px;color:#fcfcfc;background:#000;border:3px solid #fcfcfc;border-radius:8px;text-align:left;box-sizing:border-box}
+button:active{background:#fcfcfc;color:#000}
+#now,#deg{font-size:20px;font-weight:bold;color:#f8c830;min-height:1.6em}
+canvas{display:block;margin:6px auto;width:240px;height:240px}
+.log{white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,monospace;color:#9fe870;border-top:1px solid #555;margin-top:8px;padding-top:6px}
+</style>
+</head>
+<body>
+<b>実機の試し</b>（声と 方位センサー）<br>
+消音を 切り、音量を 上げてから ためしてください。
+
+<h2>声 A：人ごとの声（今の設定）</h2>
+4つが ちがう人に 聞こえるか。
+<div id="va" class="g"></div>
+<h2>声 B：高さだけ 変える</h2>
+5つの 高さが ちがって 聞こえるか。
+<div id="vb" class="g"></div>
+<h2>声 C：速さだけ 変える</h2>
+<div id="vc" class="g"></div>
+<h2>声 D：声の 種類</h2>
+<span id="vn"></span>
+<button id="vr">声の 一覧を 読み直す</button>
+<div id="vd"></div>
+<h2>声 E：質問 → 答えの 順</h2>
+きみの 質問の 後に、班長の 答えが 続けて 鳴るか。
+<button id="qa">E 質問して、答えを 聞く</button>
+<div id="now"></div>
+<div id="vlog" class="log"></div>
+
+<h2>方位センサー</h2>
+スマホを おへその 前で 平らに 持ち、ボタンを おす。許可の まどが 出たら「許可」。<br>
+体ごと 回って、黄色い わくを 前（上）に 合わせて 止まると「当たり」。
+<button id="ori">センサーを 使う</button>
+<div id="deg"></div>
+<div id="st"></div>
+<canvas id="cv" width="480" height="480"></canvas>
+<div id="inf"></div>
+<div id="slog" class="log"></div>
+
+<script>
+'use strict';
+// 実機でしか分からない所（声の高さ・声の順番・方位センサー）を、依頼者の iPhone で確かめるためのページ。本体（conte.js）には関係しない。
+// 声も センサーの許可も、本体と同じく ボタンをおした処理の中から直接呼ぶ（iPhone は、おした処理の外からだと動かない）
+const $ = id => document.getElementById(id), sy = window.speechSynthesis, t0 = performance.now();
+const log = (id, s) => { $(id).textContent += ((performance.now() - t0) / 1000).toFixed(1).padStart(5) + 's ' + s + '\n'; };
+const norm = a => ((a % 360) + 360) % 360, diff = (a, b) => norm(a - b + 180) - 180; // diff＝a が b より 右へ何度か（-180〜180）
+const dirName = h => '北東南西'[Math.round(norm(h) / 90) % 4];
+if (norm(-90) !== 270 || diff(350, 10) !== -20 || diff(10, 350) !== 20 || dirName(350) !== '北' || dirName(100) !== '東' || dirName(200) !== '南') throw new Error('角度の計算の検査に失敗');
+
+// ---- 声。文は本体と同じく かなで渡す
+const SAY = 'きたわ、あかい はりの さす ほうだよ。';
+function utt(text, label, pitch, rate, voice) {
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; u.pitch = pitch; u.rate = rate; if (voice) u.voice = voice;
+  u.onstart = () => { $('now').textContent = '今の声：' + label; log('vlog', label + ' 始まり'); };
+  u.onend = () => { $('now').textContent = ''; log('vlog', label + ' 終わり'); };
+  u.onerror = e => log('vlog', label + ' エラー：' + e.error);
+  return u;
+}
+function say(label, pitch, rate, voice) { // 本体の speak と同じ手順（止める → すぐ話す）
+  if (!sy) return log('vlog', '読み上げが 使えない');
+  sy.cancel(); sy.speak(utt(SAY, label + '（高さ ' + pitch + '、速さ ' + rate + '）', pitch, rate, voice));
+}
+const mk = (box, label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; $(box).append(b); };
+[['A1 仙人', .5, .85], ['A2 班長', 1, 1], ['A3 リーダー', .8, .95], ['A4 きみ', 1.5, 1.05]].forEach(v => mk('va', v[0], () => say(v[0], v[1], v[2])));
+[.1, .5, 1, 1.5, 2].forEach((p, i) => mk('vb', 'B' + (i + 1) + ' 高さ ' + p, () => say('B' + (i + 1), p, 1)));
+[.7, 1, 1.3].forEach((r, i) => mk('vc', 'C' + (i + 1) + ' 速さ ' + r, () => say('C' + (i + 1), 1, r)));
+function voices() { // iPhone は 読みこみの直後だと 0こ の事がある。ボタンで読み直せる
+  const vs = sy ? sy.getVoices().filter(v => /^ja/i.test(v.lang)) : [];
+  $('vd').innerHTML = ''; $('vn').textContent = '日本語の声：' + vs.length + ' こ';
+  vs.forEach((v, i) => mk('vd', 'D' + (i + 1) + ' ' + v.name, () => say('D' + (i + 1) + ' ' + v.name, 1, 1, v)));
+}
+voices(); if (sy) sy.onvoiceschanged = voices; $('vr').onclick = voices;
+$('qa').onclick = () => { // 2つの声を、おした処理の中で 続けて予約する（後から呼ぶと iPhone は鳴らさない）
+  if (!sy) return log('vlog', '読み上げが 使えない');
+  sy.cancel();
+  sy.speak(utt('あかい はりわ なぜ きたを さすの？', 'きみ（質問）', 1.5, 1.05));
+  sy.speak(utt('はりわ じしゃく。ちきゅうの きたに ひかれるんだよ。', '班長（答え）', 1, 1));
+};
+
+// ---- 方位センサー。式は 第1版で実機の動いた物のまま
+const ORI = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
+const TG = [90, 180, 270, 0], HALF = 25, DWELL = .4; // 的（東→南→西→北）、当たりのはば、止まる秒数。本体の「体で 北を 向く」と同じ
+const O = { h: null, acc: null, tilt: false, n: 0, kind: '', ti: 0, inT: 0, hits: 0 };
+function onOri(e) {
+  let h;
+  if (e.webkitCompassHeading != null) { // iPhone：磁北からの度数がそのまま来る
+    if (e.webkitCompassAccuracy < 0) return;
+    h = e.webkitCompassHeading; O.acc = e.webkitCompassAccuracy; O.kind = 'iPhone の 方位';
+  } else if (e.absolute && e.alpha != null) { h = 360 - e.alpha; O.kind = 'Android の 方位'; } // 水平に持っている前提の式
+  else return;
+  O.n++; O.tilt = Math.abs(e.beta) > 30 || Math.abs(e.gamma) > 30; // かたむけると式がくるう
+  O.h = O.h == null ? norm(h) : norm(O.h + diff(h, O.h) * .25); // ふるえを ならす
+}
+$('ori').onclick = () => {
+  const D = window.DeviceOrientationEvent;
+  if (!isSecureContext || !D) return log('slog', 'この 開き方では センサーが 使えない（スマホで、https の 置き場から 開く）');
+  (D.requestPermission ? D.requestPermission() : Promise.resolve('granted')).then(r => {
+    log('slog', '許可の 返事：' + r);
+    if (r === 'granted') { addEventListener(ORI, onOri); log('slog', '聞き始めた（' + ORI + '）'); }
+    else log('slog', '許可されなかった。ページを 開き直して、もう 1回 おし、「許可」を えらぶ');
+  }).catch(e => log('slog', '許可で エラー：' + e));
+};
+
+// ---- 絵：上から見た自分（いつも上が前）。北のしるしと 的のわくが 回る
+const g = $('cv').getContext('2d'); g.scale(2, 2);
+let last = performance.now(), secT = last, secN = 0;
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000), C = 120, R = 92, rad = Math.PI / 180; last = now;
+  g.clearRect(0, 0, 240, 240);
+  g.fillStyle = '#F1EFE8'; g.beginPath(); g.arc(C, C, R, 0, 7); g.fill();
+  if (O.h != null) {
+    const tg = TG[O.ti], d = diff(tg, O.h), on = Math.abs(d) <= HALF && !O.tilt;
+    g.strokeStyle = on ? '#f8c830' : '#EF9F27'; g.lineWidth = on ? 12 : 7; g.beginPath(); g.arc(C, C, R, (d - HALF - 90) * rad, (d + HALF - 90) * rad); g.stroke();
+    const nx = C + R * Math.sin(-O.h * rad), ny = C - R * Math.cos(-O.h * rad); // 赤は 北だけ
+    g.fillStyle = '#E24B4A'; g.beginPath(); g.arc(nx, ny, 14, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('北', nx, ny + 1);
+    O.inT = on ? O.inT + dt : 0;
+    if (O.inT >= DWELL) { O.hits++; O.inT = 0; O.ti = (O.ti + 1) % 4; log('slog', '当たり：' + dirName(tg) + '（' + tg + '度）で 止まれた'); }
+    $('deg').textContent = Math.round(O.h) % 360 + '度（' + dirName(O.h) + 'の 近く）';
+    $('st').textContent = (O.tilt ? '× かたむいている' : '○ 平ら') + '　次の 的：' + dirName(TG[O.ti]) + '（' + TG[O.ti] + '度）　当たり ' + O.hits + '回';
+  }
+  g.fillStyle = '#412402'; g.beginPath(); g.arc(C, C + 8, 26, 0, 7); g.fill();          // 自分
+  g.fillStyle = '#2C2C2A'; g.fillRect(C - 9, C - 44, 18, 30); g.fillStyle = '#B5D4F4'; g.fillRect(C - 7, C - 41, 14, 24); // スマホ（頭は前）
+  if (now - secT >= 1000) { if (O.n) $('inf').textContent = O.kind + '　1秒に ' + (O.n - secN) + '回' + (O.acc != null ? '　ずれの 目安 ±' + Math.round(O.acc) + '度' : ''); secN = O.n; secT = now; }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
