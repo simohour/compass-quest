@@ -3,55 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>音の試し（声と曲を同時に鳴らす）</title>
+<title>音の試し 2（声と曲を同時に鳴らす）</title>
 <style>
-body{margin:0;padding:10px;background:#000;color:#fcfcfc;font:16px/1.6 "Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+body{margin:0;padding:10px;background:#000;color:#fcfcfc;font:15px/1.55 "Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
 button,a{display:block;width:100%;margin:6px 0;padding:10px;font:inherit;font-size:17px;color:#fcfcfc;background:#000;border:3px solid #fcfcfc;border-radius:8px;text-align:left;text-decoration:none;box-sizing:border-box}
+#modes{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
 a.on{border-color:#f8c830;color:#f8c830}
+button:active{background:#fcfcfc;color:#000}
 #log{white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,monospace;color:#9fe870;border-top:1px solid #555;margin-top:10px;padding-top:6px}
 </style>
 </head>
 <body>
-<b>音の試し</b>（声と曲を同時に鳴らせるか）<br>
-1. スマホの消音を切り、音量を上げる。<br>
-2. A〜D を1つ選び、「鳴らす」をおす。曲が鳴り、2秒後に声が話す。<br>
-3. 「声の間」と「声の後」に、曲が聞こえたかを A〜D それぞれ教えてください。
+<b>音の試し 2</b>（声と曲を同時に鳴らせるか）<br>
+消音を切り、音量を上げる。A〜D を選び、①→②→（曲が止まっていたら）③の順におす。<br>
+A〜D それぞれ「声は出たか」「声の間の曲」「声の後の曲」「③でもどったか」を教えてください。
 <div id="modes"></div>
-<button id="run">▶ 鳴らす（曲 → 2秒後に 声）</button>
-<button id="tap">画面に さわる（止まった音を 起こす）</button>
+<button id="bgm">① 曲を 鳴らす</button>
+<button id="say">② 声を 出す（曲が 鳴ってから おす）</button>
+<button id="wake">③ 止まった 曲を 起こす</button>
 <div id="log"></div>
 <script>
 'use strict';
-// 声（読み上げ）と曲を同時に鳴らせる方式を、実機で聞いて確かめるためのページ。本体（conte.js）には関係しない
-const MODES = { A: 'A：今の方式（playback）', B: 'B：まぜる方式（ambient）', C: 'C：何も指定しない', D: 'D：曲を audio の部品で鳴らす' };
+// 声（読み上げ）と曲を同時に鳴らせる方式を、実機で聞いて確かめるためのページ。本体（conte.js）には関係しない。
+// 声は本体と同じく、ボタンをおした処理の中から直接呼ぶ（iPhoneは、おした処理の外から呼んだ声を鳴らさない）
+const MODES = { A: 'A 今の方式', B: 'B まぜる方式', C: 'C 指定なし', D: 'D audioの部品' };
 const m = new URLSearchParams(location.search).get('m') || 'A', $ = id => document.getElementById(id);
 $('modes').innerHTML = Object.keys(MODES).map(k => '<a class="' + (k === m ? 'on' : '') + '" href="?m=' + k + '">' + (k === m ? '● ' : '○ ') + MODES[k] + '</a>').join('');
-let ac = null, an = null, el = null, t0 = 0, timer = 0;
+let ac = null, an = null, el = null, t0 = performance.now(), timer = 0;
 const log = s => { $('log').textContent += ((performance.now() - t0) / 1000).toFixed(1).padStart(5) + 's ' + s + '\n'; };
 function level() { // 曲の信号が音の装置の中を流れているか（0＝流れていない）
   if (!an) return '-'; const d = new Uint8Array(an.fftSize); an.getByteTimeDomainData(d);
   let s = 0; for (const v of d) s += (v - 128) ** 2; return Math.sqrt(s / d.length).toFixed(1);
 }
-const snap = why => log(why + ' | 装置=' + (ac ? ac.state + ' 時計' + ac.currentTime.toFixed(1) + ' 信号' + level() : el ? (el.paused ? '止' : '鳴') + ' 時計' + el.currentTime.toFixed(1) : 'なし') + (navigator.audioSession ? ' 場=' + navigator.audioSession.type + '/' + navigator.audioSession.state : ''));
-$('run').onclick = async () => {
-  t0 = performance.now(); $('log').textContent = ''; clearInterval(timer);
-  log('方式 ' + m + '  ' + navigator.userAgent.replace(/^.*?\((.*?)\).*$/, '$1'));
+const snap = why => log(why + ' | 曲=' + (ac ? ac.state + ' 時計' + ac.currentTime.toFixed(1) + ' 信号' + level() : el ? (el.paused ? '止' : '鳴') + ' 時計' + el.currentTime.toFixed(1) : 'まだ') + (navigator.audioSession ? ' 場=' + navigator.audioSession.type + '/' + navigator.audioSession.state : ''));
+const watch = sec => { clearInterval(timer); const end = performance.now() + sec * 1000; timer = setInterval(() => { snap('　'); if (performance.now() > end) clearInterval(timer); }, 1000); };
+log('方式 ' + m + '  ' + navigator.userAgent.replace(/^.*?\((.*?)\).*$/, '$1'));
+$('bgm').onclick = async () => {
+  if (ac || el) return snap('曲は もう 鳴らした');
   if (navigator.audioSession && (m === 'A' || m === 'B')) navigator.audioSession.type = m === 'A' ? 'playback' : 'ambient';
-  if (m === 'D') { el = new Audio('../audio/bgm_title_loop.mp3'); el.loop = true; el.volume = .3; el.play().then(() => snap('曲を始めた'), e => log('曲が始まらない ' + e.name)); }
-  else {
-    ac = new (window.AudioContext || window.webkitAudioContext)(); ac.onstatechange = () => snap('状態が変わった');
-    const b = await ac.decodeAudioData(await (await fetch('../audio/bgm_title_loop.mp3')).arrayBuffer());
-    const s = ac.createBufferSource(), gn = ac.createGain(); an = ac.createAnalyser(); s.buffer = b; s.loop = true; gn.gain.value = .3;
-    s.connect(gn).connect(an).connect(ac.destination); s.start(); snap('曲を始めた');
-  }
-  timer = setInterval(() => snap('　'), 1000); setTimeout(() => clearInterval(timer), 16000);
-  setTimeout(() => {
-    const u = new SpeechSynthesisUtterance('これは 声の 試しです。声の 間も、曲は 聞こえますか。'); u.lang = 'ja-JP';
-    u.onstart = () => snap('声 始まり'); u.onend = () => snap('声 終わり'); u.onerror = e => snap('声 エラー ' + e.error);
-    speechSynthesis.cancel(); speechSynthesis.speak(u); snap('声を たのんだ');
-  }, 2000);
+  if (m === 'D') { el = new Audio('../audio/bgm_title_loop.mp3'); el.loop = true; el.volume = .3; el.onpause = () => snap('曲が 止められた'); el.play().then(() => snap('① 曲を始めた'), e => log('曲が始まらない ' + e.name)); return; }
+  ac = new (window.AudioContext || window.webkitAudioContext)(); ac.onstatechange = () => snap('状態が変わった');
+  const b = await ac.decodeAudioData(await (await fetch('../audio/bgm_title_loop.mp3')).arrayBuffer());
+  const s = ac.createBufferSource(), gn = ac.createGain(); an = ac.createAnalyser(); s.buffer = b; s.loop = true; gn.gain.value = .3;
+  s.connect(gn).connect(an).connect(ac.destination); s.start(); snap('① 曲を始めた');
 };
-$('tap').onclick = () => { if (ac && ac.state !== 'running') ac.resume().then(() => snap('起こした'), e => snap('起こせない ' + e.name)); else if (el && el.paused) el.play().then(() => snap('起こした'), e => snap('起こせない ' + e.name)); else snap('さわった'); };
+$('say').onclick = () => {
+  const u = new SpeechSynthesisUtterance('これは 声の 試しです。いま、声の 後ろで、曲は 聞こえて いますか。聞こえていたら、まる です。'); u.lang = 'ja-JP';
+  u.onstart = () => snap('声 始まり'); u.onend = () => { snap('声 終わり'); setTimeout(() => snap('声の 2秒後'), 2000); }; u.onerror = e => snap('声 エラー ' + e.error);
+  speechSynthesis.cancel(); speechSynthesis.speak(u); snap('② 声を たのんだ'); watch(12);
+};
+$('wake').onclick = () => {
+  if (ac) ac.resume().then(() => snap('③ 起こした'), e => snap('③ 起こせない ' + e.name));
+  else if (el) el.play().then(() => snap('③ 起こした'), e => snap('③ 起こせない ' + e.name));
+  watch(4);
+};
 </script>
 </body>
 </html>
