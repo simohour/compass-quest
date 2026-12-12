@@ -198,6 +198,6 @@
   ['T1', 'T2', 'T3', 'R1', 'R2', 'R3', 'R4', 'R6'].forEach(p => { const P = PL[p]; ok(P.N !== 0, '北が上：' + p); Object.keys(P.tags).forEach(a => ok(P.roads.includes(+a), '札の向きに道が無い：' + p)); });
   ok(TG[1] === '0度' && TG[3] === '90度' && TG[0] === '180度' && TG[2] === '270度', '28番の札のならび');
   ok(K3[K3.length - 1].n === 29, 'クエスト3は29番まで'); check(K3);
-  K3.filter(s => s.f).forEach(s => [0, 1, 2, 3].forEach(v => { pick = { d2: v, p7: v % 3, q: v % 3 }; const q = s.f(), t = (q.t || '').replace(/<[^>]+>/g, ''); ok(t.length <= 48, '長い：' + t); ok(VIEW[q.sc.v], '絵が無い'); ok(!q.act || ACT[q.act], 'することが無い'); })); pick = {};
+  K3.filter(s => s.f).forEach(s => [0, 1, 2, 3].forEach(v => { pick = { d2: v, p7: v % 3, q: v % 3 }; const q = s.f(), t = (q.t || '').replace(/<[^>]+>/g, ''); yk(q); ok(t.length <= 48, '長い：' + t); ok(VIEW[q.sc.v], '絵が無い'); ok(!q.act || ACT[q.act], 'することが無い'); })); pick = {};
   console.log('クエスト3の検査 ok');
 })();

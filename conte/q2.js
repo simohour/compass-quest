@@ -165,7 +165,7 @@
   'DEFG'.split('').forEach(p => { const P = PL[p]; ok(P.N !== 0, '北が上：' + p); Object.keys(P.tags).forEach(a => ok(P.roads.includes(+a), '札の道が無い：' + p)); if (p !== 'G') ok(P.roads.includes((P.h + 180) % 360) && !P.tags[(P.h + 180) % 360], '来た道が札の道と重なる：' + p); });
   ok(K2[K2.length - 1].n === 33, 'クエスト2は33番まで'); check(K2);
   K2.filter(s => s.f).forEach(s => [0, 45, 90, 135, 180, 225, 270, 315].forEach(v => { // まちがいの枝も、字数と絵と行き先を見る
-    pick = { b9: v, b18: v, b25: v, b33a: v, b33b: v, p22: v % 3, q: v % 3 }; const q = s.f(), t = (q.t || '').replace(/<[^>]+>/g, '');
+    pick = { b9: v, b18: v, b25: v, b33a: v, b33b: v, p22: v % 3, q: v % 3 }; const q = s.f(), t = (q.t || '').replace(/<[^>]+>/g, ''); yk(q);
     ok(t.length <= 48, '長い：' + t); ok(VIEW[q.sc.v] && (!q.sc.rv || RV[q.sc.rv]), '絵が無い'); ok(!q.act || ACT[q.act], 'することが無い'); ok(!/矢印/.test(t), '「矢印」は使わない');
   })); pick = {};
   console.log('クエスト2の検査 ok');
