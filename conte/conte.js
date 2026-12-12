@@ -208,7 +208,7 @@ function go(k) {
   if (ch) { $('pf').style.background = ch.bg; $('nm').innerHTML = ch.name || esc(nameV); }
   $('say').innerHTML = (S.t || '').replace(/◯◯/g, esc(nameV)); $('say').className = S.t && !S.act ? 'tap' : '';
   speak(S.t || (jm === k && m ? m.join(' ') : ''), S.who);
-  $('no').textContent = S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版7）'; // 版の番号：スマホが古い版を出していないか見分ける
+  $('no').textContent = S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版8）'; // 版の番号：スマホが古い版を出していないか見分ける
   ACT[S.act || 'next']();
 }
 const btn = (label, fn, snd = 'ok') => { const b = document.createElement('button'); b.innerHTML = label; b.onclick = e => { se(snd); fn(e); }; return b; };
@@ -222,7 +222,7 @@ function pad(fn) { // 十字ボタン
 const ACT = {
   next() { tapFn = next; },                                        // おして次へ
   btn() { $('ctl').append(btn(S.b, next)); },
-  pickq() { QUESTS.forEach(q => $('ctl').append(btn(q[0], () => { ST = q[1]; BG0 = q[2]; go(1); }))); }, // 見たいクエストをえらぶ
+  pickq() { for (let i = 0; i < QUESTS.length; i += 2) row(...QUESTS.slice(i, i + 2).map(q => { const b = btn(q[0].replace('「', '<br>「'), () => { ST = q[1]; BG0 = q[2]; go(1); }); b.style.fontSize = '16px'; return b; })); }, // 見たいクエストをえらぶ（2つずつ横にならべる。4つをたてに積むと画面からはみ出す）
   hold() { // おしている間だけ進む（早回し・回す・歩く）。S.need 秒ぶんで終わり
     Z.acc = 0; const b = btn(S.b, e => { if (!e.detail) Z.acc += .5; }, '');
     b.onpointerdown = () => { held = 1; }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => { held = 0; }; b.oncontextmenu = e => e.preventDefault(); $('ctl').append(b);
@@ -360,7 +360,7 @@ const VIEW = {
     }
   },
   // 鳥瞰図＋コンパスのアップ。足せるもの：face＝班長が北を向く（1＝今向く、2＝もう向いている）、hf＝北からの向きを時間で決める、arm＝のばす手（R・L・B）、
-  // dirs＝方位の字（北からの角度→字。時間の関数でもよい）、gd＝字は おした後に出す、side＝きみが ななめ後ろに立つ、hlo＝光らせる道（北からの角度）、axis＝北と反対を結ぶ線、cw＝回る向きの矢印、ring＝4つをかこむ輪、solo＝きみ1人、rv＝右の絵をかえる
+  // dirs＝方位の字（北からの角度→字。時間の関数でもよい）、gd＝字は おした後に出す、side＝きみが ななめ後ろに立つ（-1 で反対がわ）、hlo＝光らせる道（北からの角度）、axis＝北と反対を結ぶ線、cw＝回る向きの矢印、ring＝4つをかこむ輪、solo＝きみ1人、rv＝右の絵をかえる
   bird(sc, Z, t) {
     const P = PL[sc.p], k = sc.k, bx = 61, by = 88, cx = 181, cy = 88, N = P.N, z = sc.zoom ? sm(t / .7) : 1, R = 42 * z, tn = (N - P.h + 540) % 360 - 180; // tn＝北を向くまでに回る角度（近い方へ）
     g.fillStyle = '#243042'; g.fillRect(0, 0, W, H);
@@ -374,7 +374,7 @@ const VIEW = {
     const HR = 16, cd = sc.solo ? 0 : HR + 11, mx = bx + vx(h) * cd, my = by + vy(h) * cd; // 班長は大きく。コンパスは両手で むねの前に持つ
     const al = !sc.arm ? 0 : sc.face === 1 ? sm((t - 1.5) / .5) : sc.armin ? sm(t / .6) : 1, hl = sc.arm === 'B' ? [HR * .55, HR * 1.25] : [(sc.arm === 'L' ? -1 : 1) * (HR * 1.25 + 14), HR * .1]; // のばした手の場所（体から見て右・後ろ）
     const hp = [bx + vx(h + 90) * hl[0] + vx(h + 180) * hl[1], by + vy(h + 90) * hl[0] + vy(h + 180) * hl[1]], bk = sc.side ? 50 : sc.p === 'A' ? 56 : 44;
-    const ma = P.h + 180 + (sc.side ? 45 : 0), px = bx + vx(ma) * bk, py = by + vy(ma) * bk; // きみの立つ所。side＝ななめ後ろ（方位の字が きみに重ならないように）
+    const ma = P.h + 180 + (sc.side ? 45 * sc.side : 0), px = bx + vx(ma) * bk, py = by + vy(ma) * bk; // きみの立つ所。side＝ななめ後ろ（方位の字が きみに重ならないように）
     if (sc.solo) topv(bx, by, P.h, 13, 'me');
     else {
       if (sc.face === 1 && t < 2.4) { g.globalAlpha = .3 * (1 - sm((t - 1.6) / .8)); topv(bx, by, P.h, HR, 'han', cd); g.globalAlpha = 1; } // 向く前の姿が うすく残り、向き終わると消える

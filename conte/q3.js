@@ -1,0 +1,203 @@
+// コンパスクエスト 第2版 動くコンテ：クエスト3「方位の 数字」（コンテ＝Obsidian「第2版_関門3_クエスト2・3のコンテ.md」）
+// コマを動かす仕組みと絵の部品は conte.js のものを使う。ここは クエスト3だけの場所・絵・コマ。
+// shortcut: とびらや石を指でおす所は、札（ア・イ…）のボタンで代用。広場のまん中まで歩く所はボタン1つ。本番（関門6）で入れる。
+(() => {
+  const YEL = '#F8C830', RED = '#E24B4A', WH = { c: '#fcfcfc', z: 8 };
+
+  // ---- 場所（N＝画面の上で北の向き。roads＝とびら／道の向き。tags＝札）
+  Object.assign(PL, {
+    T1: { N: 225, roads: [45, 135, 225, 315], tags: { 45: 'ア', 135: 'イ', 225: 'ウ', 315: 'エ' }, h: 0, seed: 11 }, // とびら1（90＝東＝左上）
+    T2: { N: 90, roads: [0, 90, 180, 270], tags: { 180: 'ア', 270: 'イ', 0: 'ウ', 90: 'エ' }, h: 0, seed: 12 },      // とびら2（180＝南＝左）
+    T3: { N: 180, roads: [0, 90, 180, 270], tags: { 270: 'ア', 0: 'イ', 90: 'ウ', 180: 'エ' }, h: 0, seed: 13 },     // とびら3（270＝西＝右）
+    R1: { N: 45, roads: [45, 135, 225, 315], tags: { 225: 'ア', 315: 'イ', 45: 'ウ', 135: 'エ' }, h: 0, seed: 14 },  // しれん1（180度＝左下）
+    R2: { N: 315, roads: [], tags: {}, h: 0, seed: 15 },                                                           // しれん2と、数字の札の広場
+    R3: { N: 270, roads: [90, 180, 0, 270], tags: { 90: 'ア', 180: 'イ', 0: 'ウ' }, h: 90, seed: 16 },             // しれん3（90度＝上）
+    R4: { N: 135, roads: [0, 135, 270, 180], tags: { 0: 'ア', 135: 'イ', 270: 'ウ' }, h: 0, seed: 17 },            // しれん4・5（0度＝右下）
+    R6: { N: 135, roads: [45, 225, 315, 135], tags: { 45: 'ア', 225: 'イ', 315: 'ウ' }, h: 315, seed: 18 },        // しれん6（270度＝右上）
+  });
+  const at = (p, o) => (PL[p].N + o) % 360;                                                    // その場所で、北から o 度の向き
+  const tg4 = p => Object.entries(PL[p].tags).sort((a, b) => a[1] < b[1] ? -1 : 1);            // 札の順に [向き, 札]
+  const opt = p => tg4(p).map(q => q[1]), oki = (p, o) => tg4(p).findIndex(q => +q[0] === at(p, o));
+
+  // ---- 「回す」ボタン：おしている間、班長が時計と同じ向きに回る。目当ての±10度で指をはなすと合う。行きすぎたら0からやり直し
+  const SPD = 36; // 1秒に回る角度
+  const spinA = sp => Z.snap != null ? Z.snap : Math.min(360, sp[0] + (Z.acc || 0) * SPD);
+  const done = v => { Z.fin = 1; Z.snap = v; held = 0; se('good'); $('ctl').innerHTML = ''; later(next, 1400); };
+  ACT.spin = () => {
+    Z.acc = 0; const sp = S.sc.spin;
+    const rel = () => { held = 0; if (Z.fin) return; const a = spinA(sp); if (Math.abs(a - sp[1]) <= 10) done(sp[1]); else if (a > sp[1]) { Z.acc = 0; Z.over = (performance.now() - t0) / 1000; se('bad'); } };
+    const b = btn('回す ↻', e => { if (!e.detail) { Z.acc += .5; rel(); } }, ''); // キーボードでは1回おすごとに18度
+    b.onpointerdown = () => { held = 1; se('turn'); }; b.onpointerup = b.onpointerleave = b.onpointercancel = rel; b.oncontextmenu = e => e.preventDefault(); $('ctl').append(b);
+  };
+  // 横1列の札からえらぶ。ok が無ければ どれでも次へ。当たり＝hit、外れ＝miss のコマへ
+  ACT.rq = () => row(...S.opts.map((o, k) => btn(o, () => {
+    if (S.key) pick[S.key] = k; if (S.ok == null) return next();
+    $('ctl').querySelectorAll('button').forEach(b => { b.disabled = true; }); later(() => go(idx(k === S.ok ? S.hit : S.miss)), 600);
+  }, S.ok == null ? 'ok' : k === S.ok ? 'good' : 'bad')));
+
+  Object.assign(VIEW, {
+    // 文字ばんの広場を上から見た図。a＝班長が北から回った角度。右に 大きな数字・コンパスのアップ・時計
+    dial(sc, Z, t) {
+      const P = PL[sc.p], N = P.N, bx = 76, by = 88, R = 56, sp = sc.spin, cx = 196, man = sc.han !== 0 && sc.han !== 'e';
+      let a = sc.a || 0;
+      if (sp) {
+        a = spinA(sp);
+        if (!Z.fin && sp[2] && a >= sp[1]) done(sp[1]);                                   // 決まった数字で ひとりでに止まる
+        else if (!Z.fin && a >= 360) { Z.acc = 0; Z.over = t; held = 0; se('bad'); }      // 1周してしまった
+        if (Z.snap != null && Z.st == null) Z.st = t;
+      }
+      if (sc.demo != null) a = sc.demo * sm((t - .8) / (sc.demo / 70 + .3));              // 班長が0から回って見せる
+      if (sc.ccw) a = 360 - 90 * sm((t - .8) / 2.5);                                      // 左回り：360から へっていく
+      const tn = (N - sc.h + 540) % 360 - 180, h = sc.h == null ? N + a : sc.faceN ? sc.h + tn * sm((t - .3) / 1.2) : sc.h;
+      const fl = sc.flip && t < 4.8 && t % 2.4 < 1.2 ? '360' : '0', dp = A => [bx + vx(A) * (R + 12), by + vy(A) * (R + 12)];
+      const wedge = (a0, a1, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(bx, by); g.arc(bx, by, R - 1, rad(a0 - 90), rad(a1 - 90)); g.fill(); };
+      g.fillStyle = '#243042'; g.fillRect(0, 0, W, H);
+      g.save(); g.beginPath(); g.rect(0, 0, 152, 176); g.clip();
+      g.fillStyle = '#C0DD97'; g.fillRect(0, 0, 152, 176); trees(bx, by, P.roads, P.seed, 112, R + 22);
+      disc(bx, by, R + 4, '#B4B2A9'); disc(bx, by, R + 1, '#FAEEDA');
+      if (sc.ccw) wedge(N + a, N + 360, 'rgba(55,138,221,.4)');
+      else if (sc.flip) disc(bx, by, R - 1, 'rgba(239,159,39,' + .5 * (1 - sm(t / 2.5)) + ')');
+      else if (a >= 360) disc(bx, by, R - 1, 'rgba(239,159,39,.5)');
+      else if (a > 0 && sc.st == null) wedge(N, N + a, 'rgba(239,159,39,.5)');                             // 北から回った分の おうぎ形
+      if (sc.axis) { g.strokeStyle = '#EF9F27'; g.lineWidth = 3; g.beginPath(); g.moveTo(bx - vx(N) * (R - 2), by - vy(N) * (R - 2)); g.lineTo(bx + vx(N) * (R - 2), by + vy(N) * (R - 2)); g.stroke(); }
+      for (let d = 0; d < 360; d += 10) { const big = d % 90 === 0, r0 = R - (big ? 8 : 4), A = N + d; g.strokeStyle = '#412402'; g.lineWidth = big ? 2 : 1; g.beginPath(); g.moveTo(bx + vx(A) * r0, by + vy(A) * r0); g.lineTo(bx + vx(A) * R, by + vy(A) * R); g.stroke(); } // 目もり
+      if (sc.tglow) { g.strokeStyle = 'rgba(248,200,48,' + (.5 + .4 * Math.sin(t * 5)) + ')'; g.lineWidth = 5; g.beginPath(); g.arc(bx, by, R - 3, 0, 7); g.stroke(); }
+      if (sc.gold && Z.fin && pick[sc.gold] === 2) { g.strokeStyle = YEL; g.lineWidth = 3; g.beginPath(); g.arc(bx, by, R + 3 + Math.sin(t * 6), 0, 7); g.stroke(); } // 予想が当たっていた
+      if (sc.doors) P.roads.forEach(A => { // とびら
+        const p = dp(A), op = sc.open != null && A === at(sc.p, sc.open), sh = sc.shake === A && t < 1.4 ? Math.sin(t * 40) * 1.5 : 0;
+        g.save(); g.translate(p[0] + sh, p[1]); g.rotate(rad(A)); if (op) glow(0, 0, 8 + Math.sin(t * 5), YEL, .8);
+        g.fillStyle = '#412402'; g.fillRect(-12, -5, 24, 10); g.fillStyle = op ? YEL : '#854F0B'; g.fillRect(-11, -4, 22, 8); if (!op) { g.fillStyle = '#412402'; g.fillRect(-1, -4, 2, 8); } g.restore();
+      });
+      if (sc.st != null) [0, 1, 2, 3].forEach(i => { const p = dp(N + i * 90), on = i === sc.st; if (on) glow(p[0], p[1], 7 + Math.sin(t * 5), YEL, .9); spr(STONE, p[0] - 10, p[1] - 12, 2, i <= sc.st ? { r: i ? YEL : RED } : null); }); // 4つの石（光っているのが今の石）
+      if (sc.stone) { disc(bx, by, 13, '#5F5E5A'); disc(bx, by, 11, '#B4B2A9'); }           // まん中の石
+      const pa = N + 135, px = bx + vx(pa) * 40, py = by + vy(pa) * 40, HR = 12, cd = HR + 8, mx = bx + vx(h) * cd, my = by + vy(h) * cd;
+      topv(px, py, pa + 180, 9, 'me');                                                    // きみは、字の無い ななめの所から見ている
+      if (sc.han === 'e') topv(bx + vx(pa + 42) * 40, by + vy(pa + 42) * 40, pa + 222, 10, 'han');
+      if (man) { topv(bx, by, h, HR, 'han', cd); comp(mx, my, 7, h, N, 0); }
+      const far = R - cd - 8, L = sc.dot ? sm((t - 1.5) / 1) * far : 0; if (L > 0) dots(mx + vx(N) * 8, my + vy(N) * 8, N, L);
+      if (sc.zero && L >= far) { glow(bx + vx(N) * R, by + vy(N) * R, 5, RED, 1); if (Z.got == null) Z.hit = [bx + vx(N) * R, by + vy(N) * R, 8]; }
+      mist(0, 0, 152, 176, .3, t); g.restore();
+      const nums = Object.assign({}, sc.nums, sc.zero && Z.got != null ? { 0: '0' } : null, Z.fin ? sc.fnum : null);
+      Object.keys(nums).forEach(o => { // 地面の数字と方位の字。通る時と、止まった所は光る
+        const A = N + +o, hi = sp && (Z.fin ? +o === sp[1] % 360 : Math.abs(a - o) < 12);
+        const s = sc.flip && +o === 0 ? fl : nums[o], x = bx + vx(A) * (R - 11), y = by + vy(A) * (R - 11), st = +o === 0 ? { c: '#fcfcfc', bg: RED, z: 9 } : { bg: hi ? YEL : '#fcfcfc', z: 9 };
+        if (Math.abs(vx(A)) > .9 && s.includes(' ')) s.split(' ').forEach((w, i) => lab(w, x, y - 6 + i * 12, st)); else lab(s, x, y, st); // 左右の字は2行に（札やコンパスに重なるため）
+      });
+      if (sc.tags) tg4(sc.p).forEach(q => { const p = dp(+q[0]); lab(q[1], p[0], p[1], { bg: sc.open != null && +q[0] === at(sc.p, sc.open) ? YEL : '#fcfcfc', z: 11 }); });
+      if (sc.stone) lab(sc.stone, bx, by, { z: 9 });
+      if (sc.q) lab('？', px, py - 16, { z: 12, c: '#fcfcfc', bg: '#378ADD' });
+      if (Z.over != null && t - Z.over < 1.8) lab('行きすぎた。0から もう一度', bx, 12, { bg: '#fcfcfc', z: 9 });
+      lab('上から 見た 広場', bx, 188, { c: '#fcfcfc', z: 9 });
+      if (sc.stone) { spr(STONE, cx - 25, 44, 5); lab(sc.stone, cx, 70, { z: 15, bg: '#F1EFE8' }); lab('まん中の 石', cx, 118, WH); return; }
+      if (sc.num) { const v = Z.snap === 360 ? (t - Z.st < .6 ? 360 : 0) : sc.flip ? fl : sp || sc.demo != null || sc.ccw ? Math.floor(a / 10 + .001) * 10 : Math.round(a); lab(v + (sc.deg ? '度' : ''), cx, 20, { c: YEL, z: 22 }); } // 大きな数字
+      if (man) {
+        const z = sc.zoom ? sm(t / .7) : 1, w = sc.zoom ? Math.sin(t * 9) * Math.exp(-t * 1.6) * .9 : 0;
+        if (sc.zoom) { g.strokeStyle = 'rgba(252,252,252,.7)'; g.lineWidth = 1; [-1, 1].forEach(s => { g.beginPath(); g.moveTo(mx, my); g.lineTo(cx, 76 + s * 24 * z); g.stroke(); }); }
+        comp(cx, 76, 24 * z, h, N, w); lab('コンパスの アップ', cx, 111, WH);
+      }
+      if (sc.clock) { // 時計（はりが班長と同じ向きに回る）
+        disc(cx, 146, 15, '#412402'); disc(cx, 146, 13, '#F1EFE8'); g.fillStyle = '#412402'; for (let i = 0; i < 12; i++) g.fillRect(Math.round(cx + vx(i * 30) * 10.5) - 1, Math.round(146 + vy(i * 30) * 10.5) - 1, 2, 2);
+        g.strokeStyle = '#412402'; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx, 146); g.lineTo(cx + vx(a) * 9, 146 + vy(a) * 9); g.stroke(); lab('時計', cx, 169, WH);
+      }
+      if (sc.inset) { // 北を向いて右手をのばした班長（クエスト2の6番）
+        topv(cx, 148, N, 8, 'han', 0, 'R', 1); glow(cx + vx(N) * 20, 148 + vy(N) * 20, 3, RED, 1);
+        lab('北', cx + vx(N) * 31, 148 + vy(N) * 31, { c: '#fcfcfc', bg: RED, z: 8 }); lab('東', cx + vx(N + 90) * 33, 148 + vy(N + 90) * 33, { bg: YEL, z: 8 });
+      }
+    },
+    // 森の地図：広場から光の道が1本のび、先に とびらの広場（1番）
+    f3(sc, Z, t) {
+      VIEW.forest({ k: 'four' }, Z, t); const a = 22, L = sm((t - .5) / 1.5) * 50, x = CX + vx(a) * 68, y = CY + vy(a) * 68;
+      dots(CX + vx(a) * 13, CY + vy(a) * 13, a, L, YEL);
+      if (L >= 50) { glow(x, y, 6 + Math.sin(t * 4), YEL, .8); disc(x, y, 8, '#FAEEDA'); g.fillStyle = '#412402'; g.fillRect(x - 6, y - 12, 12, 5); g.fillStyle = '#854F0B'; g.fillRect(x - 5, y - 11, 10, 3); }
+    },
+    // 丸を2つと4つに切る（21番の答え）
+    cake(sc, Z, t) {
+      g.fillStyle = '#243042'; g.fillRect(0, 0, W, H); const u = sm((t - .5) / 1.2) * 38;
+      [[66, [0]], [174, [0, 90]]].forEach((q, i) => {
+        disc(q[0], 96, 40, '#412402'); disc(q[0], 96, 38, '#FAEEDA'); g.strokeStyle = '#EF9F27'; g.lineWidth = 3;
+        q[1].forEach(A => { g.beginPath(); g.moveTo(q[0] - vx(A) * u, 96 - vy(A) * u); g.lineTo(q[0] + vx(A) * u, 96 + vy(A) * u); g.stroke(); });
+        if (u >= 38) (i ? [[18, -18], [18, 18], [-18, 18], [-18, -18]] : [[19, 0], [-19, 0]]).forEach(d => lab(i ? '90' : '180', q[0] + d[0], 96 + d[1], { z: 11 }));
+        lab('360', q[0], 44, { c: YEL, z: 13 }); lab(i ? '4つに 分ける' : '半分に 分ける', q[0], 152, { c: '#fcfcfc', z: 9 });
+      });
+    },
+    // とびらが6まい ならぶ道（22番）
+    gates(sc, Z, t) {
+      g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); roads(CX, 200, [0], 210, 22); trees(CX, CY, [0, 180], 9, 128);
+      for (let i = 0; i < 6; i++) { const y = 146 - i * 24; g.fillStyle = '#412402'; g.fillRect(CX - 18, y - 5, 36, 10); g.fillStyle = '#854F0B'; g.fillRect(CX - 17, y - 4, 34, 8); lab(String(i + 1), CX - 30, y, { bg: '#fcfcfc', z: 9 }); }
+      who('me', CX - 13, 196, 1, t); who('han', CX + 13, 196, 1, t); mist(0, 0, W, H, .45, t);
+    },
+  });
+
+  // ---- コマ（n＝コンテの番号）
+  const B = (ex, t, sc, o) => Object.assign({ who: 'han', ex, t, sc }, o), dl = (p, o) => Object.assign({ v: 'dial', p }, o), b3 = (p, o) => Object.assign({ v: 'bird', p, tags: 1 }, o);
+  const MS = (a, b) => ['ミッション：' + a, b];
+  const N0 = { 0: '0' }, N1 = { 0: '0', 90: '90 東' }, N2 = { 0: '0', 90: '90 東', 180: '180 南' }, N3 = { 0: '0 北', 90: '90 東', 180: '180 南', 270: '270 西' };
+  const ND = { 0: '0度', 90: '90度', 180: '180度', 270: '270度' }, NM = { 0: '北', 90: '東', 180: '南', 270: '西' }, EW = ['東', '南', '西'], D3 = ['90度', '180度', '270度'], TG = ['180度', '0度', '270度', '90度'];
+  // とびらをえらぶ。xt があれば外れたその場で言い直し、無ければ 27番（班長が回って見せる）へ
+  const door = (n, id, p, off, base, head, xt) => {
+    const sc = dl(p, Object.assign({ doors: 1, tags: 1 }, base)), q = { n, sc, act: 'rq', opts: opt(p), ok: oki(p, off), hit: 'o' + id, miss: (xt ? 'x' : 'h') + id };
+    return [Object.assign({ id: 'q' + id }, q, head)].concat(xt ? [Object.assign({ id: 'x' + id, who: 'han', ex: 'ふつう', t: xt }, q)] : [], [{ n, id: 'o' + id, sc: Object.assign({}, sc, { open: off }), act: 'auto', T: 2, se: 'lit' }]);
+  };
+  // 道をえらぶ（鳥瞰図）。当たると道が光り、札に数字が書き足される
+  const road = (n, id, p, off, base, ex, t) => [
+    B(ex, t, b3(p, base), { n, id: 'q' + id, act: 'rq', opts: opt(p), ok: oki(p, off), hit: 'o' + id, miss: 'h' + id }),
+    { n, id: 'o' + id, sc: b3(p, Object.assign({}, base, { wob: 0, dirs: { [off]: off + '度' }, hlo: off })), act: 'auto', T: 2 }];
+  const hint = (id, p, d, o) => B('ふつう', 'ぼくが 回る。数字を 見てろ。', dl(p, Object.assign({ demo: d, nums: N3, num: 1, deg: 1 }, o)), { n: 27, id: 'h' + id, to: 'q' + id, se: 'turn', sd: 800 });
+  const st28 = (i, t, ok, hit) => B(i ? 'ふつう' : 'にっこり', t, dl('R2', { a: i * 90, st: i, nums: Object.fromEntries([0, 90, 180, 270].slice(0, i).map(o => [o, ND[o]])) }), { n: 28, id: 'q28' + 'abcd'[i], act: 'rq', opts: TG, ok, hit, miss: 'q28' + 'abcd'[i] });
+  const last = road(26, '26b', 'R6', 270, { solo: 1, wob: 1 }, 'ふつう', 'さいごの 1まい。「270度」の 道は どれだ？'); last[1].to = 'q28a'; // 27番（外れた時のコマ）を とばす
+  const K3 = [
+    Q1[0],
+    { n: 0, who: 'na', t: 'きみの 名前を 教えて。', sc: { v: 'name' }, act: 'name' },
+    // 場面1：数字のとびら
+    { n: 1, who: 'sen', ex: 'ふつう', t: '4つの 明かりで 道が 1本 見えた。先に とびらが あるのじゃ。', sc: { v: 'f3' } },
+    { n: 2, ms: MS('数字の とびらを 開ける。', '「90」は どっちかな？'), sc: dl('T1', { stone: '90', doors: 1, tags: 1, han: 0 }), act: 'rq', opts: opt('T1'), key: 'd2' },
+    { n: 3, f: () => ({ who: 'me', ex: 'こまった', t: '開かない。90って 何の 数字だ…？', sc: dl('T1', { stone: '90', doors: 1, tags: 1, han: 0, q: 1, shake: +tg4('T1')[pick.d2 || 0][0] }), act: 'btn', b: 'コンパス', se: 'bad' }) },
+    // 場面2：北が0。回ると数字がふえる
+    B('ふつう', '方位には 数字の 名前も ある。足もとを 見ろ。', dl('T1', { h: 0, zoom: 1, tglow: 1, doors: 1 }), { n: 4, se: 'item' }),
+    B('ふつう', '数え始めは 北。北が 0だ。', dl('T1', { h: 0, faceN: 1, dot: 1, zero: 1, doors: 1 }), { n: 5, act: 'tap', hs: 'pop', se: 'turn', sd: 400 }),
+    B('にっこり', '◯◯、「回す」を おして ぼくを 回せ。数字を 見てろ。', dl('T1', { spin: [0, 90, 1], nums: N0, num: 1, clock: 1, doors: 1 }), { n: 6, act: 'spin' }),
+    B('ふつう', '止まれ。ここが 90。ぼくは 今 どっちを 向いている？', dl('T1', { a: 90, nums: { 0: '0', 90: '90' }, num: 1, clock: 1, doors: 1 }), { n: 7, act: 'quiz', key: 'p7', opts: EW }),
+    { n: 8, f: () => B(pick.p7 ? 'ふつう' : 'にっこり', (pick.p7 ? '北を 向いて 右手の 方だったな。' : 'そうだ。') + '東は 90だ。', dl('T1', { a: 90, nums: N1, num: 1, inset: 1, doors: 1 }), { se: 'pop', sd: 600 }) },
+    ...door(9, '9', 'T1', 90, { a: 90, nums: N1 }, { ms: MS('数字の とびらを 開ける。', '90は 東。東の とびらを 開けよう。') }, 'そっちは 90じゃ ない。'),
+    // 場面3：180 と 270
+    { n: 10, ms: MS('次の とびらは「180」。', 'どっちかな？'), sc: dl('T2', { stone: '180', doors: 1, tags: 1, han: 'e' }), act: 'btn', b: 'まん中へ 行く' },
+    B('ふつう', '北の 0から 回せ。180で 止めろ。', dl('T2', { spin: [0, 180], nums: N1, fnum: { 180: '180' }, num: 1, clock: 1, doors: 1 }), { n: 11, act: 'spin' }),
+    ...door(12, '12', 'T2', 180, { a: 180, nums: N2, num: 1, axis: 1 }, { who: 'han', ex: 'にっこり', t: '180は 南だ。', se: 'pop' }, 'そっちは 180じゃ ない。'),
+    { n: 13, ms: MS('次の とびらは「270」。', '回す 前に 当てて みよう。'), sc: dl('T3', { stone: '270', doors: 1, tags: 1, han: 'e' }), act: 'btn', b: 'まん中へ 行く' },
+    B('にっこり', '270は 東・南・西の どれだ？ 先に 言え。', dl('T3', { a: 0, nums: N2, doors: 1 }), { n: 14, act: 'quiz', key: 'p14', opts: EW }),
+    B('ふつう', '回して たしかめろ。270で 止めろ。', dl('T3', { spin: [0, 270], nums: N2, fnum: { 270: '270 西' }, num: 1, clock: 1, doors: 1, gold: 'p14' }), { n: 15, act: 'spin' }),
+    ...door(16, '16', 'T3', 270, { a: 270, nums: N3, num: 1 }, { who: 'han', ex: 'にっこり', t: '270は 西だ。' }, 'そっちは 270じゃ ない。'),
+    // 場面4：1周は360。名前は「度」
+    B('ふつう', 'そのまま 北まで 回せ。数字は いくつに なる？', dl('T3', { spin: [270, 360, 1], nums: N3, num: 1, clock: 1, doors: 1, open: 270 }), { n: 17, act: 'spin' }),
+    B('にっこり', '1周で 360。北に もどると、また 0だ。', dl('T3', { a: 0, flip: 1, nums: N3, num: 1, doors: 1, open: 270 }), { n: 18, se: 'pop', sd: 600 }),
+    B('ふつう', 'この 数字を「度」と よぶ。東は 90度だ。', dl('T3', { a: 90, nums: ND, num: 1, deg: 1, doors: 1, open: 270 }), { n: 19, se: 'pop', sd: 500 }),
+    { n: 20, who: 'me', ex: 'ふつう', t: '', sc: dl('T3', { a: 0, nums: ND, doors: 1, open: 270 }), act: 'ask', opts: ['なぜ 1周が 360なの？', '数字は 何の 役に 立つの？', '左へ 回ったら どうなるの？'] },
+    { n: 21, f: () => B('にっこり', ['大昔の 人が 決めた。半分にも 4つにも 分けやすい 数だ。', '東と 南の 間も、数字なら ぴたりと 言える。', '360から へって いく。西へは 左回りの 方が 近いぞ。'][pick.q || 0],
+        [{ v: 'cake' }, dl('T3', { a: 135, nums: N3, num: 1, deg: 1 }), dl('T3', { ccw: 1, nums: N3, num: 1, deg: 1 })][pick.q || 0]) },
+    // 場面5：数字のしれん（数字 ⇄ 方位）
+    { n: 22, ms: MS('数字の しれんを こえる。', '4つの 数字を おぼえたかな？'), sc: { v: 'gates' }, act: 'btn', b: '最初の とびらへ' },
+    ...door(23, '23', 'R1', 180, { a: 0 }, { who: 'han', ex: 'ふつう', t: '1まいめ。「180度」の とびらは どれだ？' }),
+    B('ふつう', '2まいめ。西は 何度だ？', dl('R2', { a: 0, nums: NM }), { n: 24, id: 'q24', act: 'quiz', opts: D3, ok: 2, hit: 'q25', miss: 'h24' }),
+    ...road(25, '25', 'R3', 90, { face: 2, side: -1 }, 'ふつう', '3まいめ。「90度」の 道は どれだ？'),
+    ...road(26, '26', 'R4', 0, { wob: 1 }, 'にっこり', '4まいめ。「0度」は どっちだ？'),
+    B('ふつう', '5まいめ。南は 何度だ？', dl('R4', { a: 0, nums: NM }), { n: 26, id: 'q26e', act: 'quiz', opts: D3, ok: 1, hit: 'q26b', miss: 'h26e' }),
+    ...last,
+    // 27番：23〜26bで外れた時。班長が0から回って見せる → 同じ問いをもう一度
+    hint('23', 'R1', 180, { doors: 1, tags: 1 }), hint('24', 'R2', 270), hint('25', 'R3', 90),
+    B('ふつう', '0度は 北だ。赤いはりの 指す 方を 見ろ。', b3('R4', { face: 1, dot: 1 }), { n: 27, id: 'h26', to: 'q26', se: 'turn', sd: 400 }),
+    hint('26e', 'R4', 180), hint('26b', 'R6', 270),
+    st28(0, '北、東、南、西。数字の 札を 石に はめろ。', 1, 'q28b'), st28(1, '次は となりの 石だ。', 3, 'q28c'), st28(2, 'その 次の 石。', 0, 'q28d'), st28(3, '最後の 石だ。', 2, 'k29'),
+    { n: 29, id: 'k29', who: 'sen', ex: 'おどろき', t: '数字の とびらが 開いたのじゃ！ じゃが、きりは まだ こい…。', ms: ['ミッション クリア：', '数字の しれんを こえた！'], clear: 1, sc: { v: 'forest', k: 'four' } },
+    B('にっこり', '日が くれる。今夜は 広場で たき火だ、◯◯。', { v: 'forest', k: 'four' }, { n: 29, act: 'btn', b: 'バッジを 受け取る' }),
+    { n: 29, sc: { v: 'badge', t1: 'クエスト3 クリア！', t2: '方位の 数字の バッジ' }, act: 'btn', b: '最初から 見る', to: 0, se: 'badge' },
+  ];
+  QUESTS.push(['クエスト3「方位の 数字」', K3, 2]);
+
+  // ---- 自分で確かめる：正解の札がコンテの通りか、北が上の場所は無いか、札の向きに とびら／道があるか、枝のセリフの長さ
+  [['T1', 90, 'エ'], ['T2', 180, 'イ'], ['T3', 270, 'ウ'], ['R1', 180, 'ア'], ['R3', 90, 'ウ'], ['R4', 0, 'イ'], ['R6', 270, 'ア']].forEach(q => ok(PL[q[0]].tags[at(q[0], q[1])] === q[2] && oki(q[0], q[1]) >= 0, q[0] + ' の ' + q[1] + '度の正解は ' + q[2]));
+  ['T1', 'T2', 'T3', 'R1', 'R2', 'R3', 'R4', 'R6'].forEach(p => { const P = PL[p]; ok(P.N !== 0, '北が上：' + p); Object.keys(P.tags).forEach(a => ok(P.roads.includes(+a), '札の向きに道が無い：' + p)); });
+  ok(TG[1] === '0度' && TG[3] === '90度' && TG[0] === '180度' && TG[2] === '270度', '28番の札のならび');
+  ok(K3[K3.length - 1].n === 29, 'クエスト3は29番まで'); check(K3);
+  K3.filter(s => s.f).forEach(s => [0, 1, 2, 3].forEach(v => { pick = { d2: v, p7: v % 3, q: v % 3 }; const q = s.f(), t = (q.t || '').replace(/<[^>]+>/g, ''); ok(t.length <= 48, '長い：' + t); ok(VIEW[q.sc.v], '絵が無い'); ok(!q.act || ACT[q.act], 'することが無い'); })); pick = {};
+  console.log('クエスト3の検査 ok');
+})();
