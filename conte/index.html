@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>コンパスクエスト 第2版 動くコンテ：クエスト1</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:#fcfcfc;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;-webkit-text-size-adjust:100%}
+#app{display:flex;flex-direction:column;height:100dvh;max-width:520px;margin:0 auto;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom);gap:6px;user-select:none;-webkit-user-select:none}
+#bar{display:flex;align-items:center;gap:6px;font-size:12px;color:#9098a0;min-height:30px}
+#bar span{flex:1;text-align:center}
+#bar button{min-height:28px;padding:0 10px;font-size:12px;border-width:1px;color:#9098a0;border-color:#9098a0}
+#ms{border:3px solid #f8c830;border-radius:8px;padding:4px 10px;font-size:16px;line-height:1.45;color:#f8c830;min-height:3.5em}
+#ms b{display:block}
+#ms.clear{background:#f8c830;color:#000}
+#stage{position:relative;flex:none;margin:0 auto;height:min(40dvh,calc((100vw - 16px)*200/240));aspect-ratio:240/200;touch-action:manipulation}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:6px}
+#cv{image-rendering:pixelated}
+#dlg{display:flex;gap:8px;align-items:flex-start;border:3px solid #fcfcfc;border-radius:8px;padding:6px 8px;min-height:6.4em}
+#pfw{flex:none;width:76px;text-align:center;font-size:10px;line-height:1.7;white-space:nowrap}
+#pf{width:64px;height:64px;margin:0 auto;image-rendering:pixelated;border-radius:6px;display:block}
+#say{flex:1;font-size:18px;line-height:1.7;letter-spacing:.03em;word-break:keep-all;overflow-wrap:anywhere}
+#say.tap::after{content:"▼";float:right;font-size:12px;color:#f8c830;animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:0}}
+rt{font-size:9px}
+#ctl{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;overflow-y:auto}
+.row{display:flex;gap:6px}
+.row>*{flex:1;min-width:0}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:260px;width:100%;margin:0 auto}
+button,input{font:inherit;font-size:18px;color:#fcfcfc;background:#000;border:3px solid #fcfcfc;border-radius:8px;padding:8px;min-height:48px;touch-action:manipulation;-webkit-appearance:none;appearance:none}
+input{user-select:text;-webkit-user-select:text}
+button:active{background:#fcfcfc;color:#000}
+button:disabled{opacity:.4}
+button:focus-visible,input:focus-visible{outline:3px solid #f8c830}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bar"><button id="pv" aria-label="前の コマ">◀</button><span id="no"></span><button id="nx" aria-label="次の コマ">▶</button><button id="vo">声：あり</button></div>
+  <div id="ms"></div>
+  <div id="stage"><canvas id="cv" width="240" height="200" aria-label="コンテの 絵"></canvas><canvas id="tx" width="720" height="600" aria-hidden="true"></canvas></div>
+  <div id="dlg"><div id="pfw"><canvas id="pf" width="16" height="16" aria-hidden="true"></canvas><div id="nm"></div></div><div id="say" aria-live="polite"></div></div>
+  <div id="ctl"></div>
+</div>
+<script src="conte.js"></script>
+</body>
+</html>
