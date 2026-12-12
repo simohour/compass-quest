@@ -54,17 +54,20 @@ function veil(a) { if (a > 0) { g.fillStyle = 'rgba(255,255,255,' + Math.min(1, 
 function edge(cx, cy, hw, hh, a) { const dx = vx(a), dy = vy(a), s = Math.min(hw / Math.abs(dx || 1e-9), hh / Math.abs(dy || 1e-9)); return [cx + dx * s, cy + dy * s]; } // 画面のふちの、その向きの点
 const SP = { han: [HANF, HANB], me: [MEF, MEB] };
 function who(kind, x, y, back, t, walk) { if (walk) step(); spr(SP[kind][back ? 1 : 0], x - 12, y - 22 - (walk && Math.floor(t * 6) % 2 ? 1 : 0), 2); } // (x,y)＝足もと
-function stone(x, y, lit, t) { if (lit) glow(x, y - 10, 11 + Math.sin(t * 4), '#F8C830', .55); spr(STONE, x - 10, y - 20, 2, lit ? { r: '#E24B4A' } : null); }
+function stone(x, y, lit, t, c) { if (lit) glow(x, y - 10, 11 + Math.sin(t * 4), '#F8C830', .55); spr(STONE, x - 10, y - 20, 2, lit ? { r: c || '#E24B4A' } : null); } // c＝明かりの色（北は赤）
 function fpr(a) { g.fillStyle = 'rgba(133,79,11,.6)'; for (let d = 36; d < 80; d += 7) { const s = (d / 7 | 0) % 2 ? 3 : -3; g.fillRect(Math.round(CX + vx(a) * d + vy(a) * s) - 1, Math.round(CY + vy(a) * d - vx(a) * s) - 1, 2, 2); } } // 足あと
 // 上から見た人。前の印＝顔・足の先・前に出したうで。赤は使わない（赤は はりと北だけの色）
-function topv(x, y, h, r, kind, cd) { // cd＝体のまん中から手のコンパスまでの長さ（持っている時だけ）
+function topv(x, y, h, r, kind, cd, arm, al) { // cd＝体のまん中から手のコンパスまでの長さ（持っている時だけ）。arm＝横へのばす手（R・L）か後ろを指す手（B）、al＝のばし具合 0〜1
   const han = kind === 'han', O = '#633806', sh = han ? '#E8D5B0' : '#EF9F27', e = r > 12 ? 3 : 2, el = (cx, cy, a, b, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(cx, cy, a, b, 0, 0, 7); g.fill(); };
+  const limb = (x0, y0, x1, y1) => { g.lineCap = 'round'; [[O, r * .5], [sh, r * .5 - 2]].forEach(q => { g.strokeStyle = q[0]; g.lineWidth = q[1]; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }); disc(x1, y1, r * .24 + 1, O); disc(x1, y1, r * .24, '#FAEEDA'); }; // うでと手
   g.save(); g.translate(x, y); g.rotate(rad(h));
   [-1, 1].forEach(s => el(s * r * .45, -r * .95, r * .24, r * .34, O));                    // 足の先
   el(0, r * .2, r * 1.3 + 1, r * .72 + 1, O); el(0, r * .2, r * 1.3, r * .72, sh);         // かた
-  if (cd) [-1, 1].forEach(s => {                                                           // 前に出した うでと手
-    g.lineCap = 'round'; [[O, r * .5], [sh, r * .5 - 2]].forEach(q => { g.strokeStyle = q[0]; g.lineWidth = q[1]; g.beginPath(); g.moveTo(s * r * 1.05, r * .1); g.lineTo(s * r * .66, -cd); g.stroke(); });
-    disc(s * r * .66, -cd, r * .24 + 1, O); disc(s * r * .66, -cd, r * .24, '#FAEEDA');
+  [-1, 1].forEach(s => {
+    const out = arm && al > 0 && (arm === 'L' ? s < 0 : s > 0);
+    if (out && arm === 'B') limb(s * r * 1.05, r * .3, s * r * .55, r * (.3 + .95 * al));  // 後ろを指す
+    else if (out) limb(s * r * 1.05, r * .15, s * (r * 1.05 + (r * .2 + 14) * al), r * .1); // 横へのばす
+    else if (cd) limb(s * r * 1.05, r * .1, s * r * .66, -cd);                             // 前でコンパスを持つ
   });
   disc(0, 0, r + 1, O); disc(0, 0, r, han ? '#BA7517' : '#97C459');
   g.fillStyle = '#FAEEDA'; g.beginPath(); g.arc(0, 0, r - .5, rad(-155), rad(-25)); g.closePath(); g.fill();
@@ -73,6 +76,10 @@ function topv(x, y, h, r, kind, cd) { // cd＝体のまん中から手のコン�
   if (han) { g.fillStyle = '#854F0B'; for (let i = -1; i <= 1; i++) for (let j = 0; j <= 1; j++) g.fillRect(i * r * .45 - e / 2, j * r * .45 + r * .02 - e / 2, e, e); disc(0, r * .25, r * .13, O); } // どんぐりのぼうしの もようと へた
   else { [-1, 1].forEach(s => el(s * r * .42, r * .3, r * .4, r * .22, '#3B6D11')); g.fillStyle = '#27500A'; g.fillRect(-1, r * .3 - 1, 2, 2); }
   g.restore();
+}
+function carrow(x, y, r, a0, a1) { // 丸い矢印。a0 から a1 へ時計と同じ向きに
+  if (a1 - a0 < 8) return; g.strokeStyle = g.fillStyle = '#F8C830'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.arc(x, y, r, rad(a0 - 90), rad(a1 - 90)); g.stroke();
+  g.save(); g.translate(x + vx(a1) * r, y + vy(a1) * r); g.rotate(rad(a1 + 90)); g.beginPath(); g.moveTo(0, -8); g.lineTo(6, 2); g.lineTo(-6, 2); g.fill(); g.restore();
 }
 // コンパス。h＝入れ物の向き（ひもは体の方）、N＝赤いはりの向き、w＝はりのゆれ
 function comp(cx, cy, R, h, N, w, o) {
@@ -194,14 +201,14 @@ function go(k) {
   Z = {}; t0 = performance.now(); tapFn = null; held = 0; $('ctl').innerHTML = '';
   let jm = k; while (jm > 0 && ST[jm].ms === undefined) jm--; // 今のミッション（前のコマから引きつぐ）
   const m = ST[jm].ms, mc = $('ms'); mc.style.visibility = m ? 'visible' : 'hidden'; mc.className = ST[jm].clear ? 'clear' : '';
-  if (m) mc.innerHTML = '<b>' + m[0] + '</b>' + m[1];
+  if (m) mc.innerHTML = '<b>' + m[0] + '</b>' + m[1].replace(/◯◯/g, esc(nameV));
   if (m && jm === k) later(() => se(ST[jm].clear ? 'clear' : 'pop'), 250); // おした音と重ならないよう、少しおくらせる
   $('dlg').style.visibility = S.who ? 'visible' : 'hidden';
   const ch = CH[S.who]; $('pfw').style.visibility = ch ? 'visible' : 'hidden';
   if (ch) { $('pf').style.background = ch.bg; $('nm').innerHTML = ch.name || esc(nameV); }
   $('say').innerHTML = (S.t || '').replace(/◯◯/g, esc(nameV)); $('say').className = S.t && !S.act ? 'tap' : '';
   speak(S.t || (jm === k && m ? m.join(' ') : ''), S.who);
-  $('no').textContent = S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版6）'; // 版の番号：スマホが古い版を出していないか見分ける
+  $('no').textContent = S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版7）'; // 版の番号：スマホが古い版を出していないか見分ける
   ACT[S.act || 'next']();
 }
 const btn = (label, fn, snd = 'ok') => { const b = document.createElement('button'); b.innerHTML = label; b.onclick = e => { se(snd); fn(e); }; return b; };
@@ -253,7 +260,7 @@ $('stage').onclick = e => {
   if (!near(Z.hit)) { if (S.quiet) { Z.miss = performance.now(); se('bad'); } return; }   // quiet＝当たりの場所を光らせない（さがさせる）
   if (S.taps && (Z.cnt = (Z.cnt || 0) + 1) < S.taps) return se(S.hs || 'ok');             // 2か所を順におす
   Z.want = 0; Z.got = (performance.now() - t0) / 1000; se(S.hs || 'ok');
-  if (S.after === 0) next(); else later(() => { tapFn = next; $('say').className = 'tap'; }, S.after || 1500);
+  if (S.after === 0) next(); else later(S.then === 'next' ? next : () => { tapFn = next; $('say').className = 'tap'; }, S.after || 1500); // then:'next'＝セリフの無いコマは、少し見せてから自動で次へ
 };
 $('pv').onclick = () => { se('nx'); go(idx(Math.max(0, ST[cur].n - 1))); };
 $('nx').onclick = () => { se('nx'); go(idx(Math.min(ST[ST.length - 1].n, ST[cur].n + 1))); };
@@ -261,6 +268,7 @@ $('vo').onclick = () => { se('nx'); voiceOn = !voiceOn; $('vo').textContent = vo
 $('so').onclick = () => { soundOn = !soundOn; $('so').textContent = soundOn ? '音：あり' : '音：なし'; if (out) out.gain.value = soundOn ? 1 : 0; se('nx'); };
 
 // ---- 見せ方ごとの絵
+const RV = {}; // 鳥瞰図の右がわを、コンパスのアップ以外にする絵（クエストごとのファイルが足す）
 const VIEW = {
   title(sc, Z, t) {
     g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); trees(CX, 150, [0], 6, 120); mist(0, 0, W, H, .5, t);
@@ -283,6 +291,7 @@ const VIEW = {
     for (let i = 0; i < 8; i++) { const p = st(i); spr(STONE, p[0] - 5, p[1] - 6, 1, k === 'fade' ? { r: '#F8C830' } : dark); }
     veil(k === 'fade' ? .1 + .5 * sm((t - 1.5) / 4.5) : k === 'call' ? .6 : .28); mist(0, 0, W, H, .5, t);
     if (k === 'one' || k === 'next') { glow(n[0], n[1], 3.5 + Math.sin(t * 4) * .6, '#F8C830', 1); spr(STONE, n[0] - 5, n[1] - 6, 1, { r: '#E24B4A' }); }
+    if (k === 'four') [0, 2, 4, 6].forEach(i => { const p = st(i); glow(p[0], p[1], 3.5 + Math.sin(t * 4 + i) * .6, '#F8C830', 1); spr(STONE, p[0] - 5, p[1] - 6, 1, { r: i ? '#F8C830' : '#E24B4A' }); });
     if (k === 'next') [2, 4, 6].forEach((i, j) => dots(CX, CY, 270 + i * 45, sm((t - .4 - j * .5) / 1) * ((i === 4 ? 94 : 72) - 9), '#fcfcfc'));
   },
   // 見下ろしのマップ
@@ -306,6 +315,24 @@ const VIEW = {
         if (t > 1.6) { lab('！', bx, by - 31, { z: 12, c: '#fcfcfc', bg: '#E24B4A' }); Z.hit = [bx, by - 10, 14]; }
       }
       if (k === 'meet') { who('me', hx, hy, 0, t); who('han', bx, by, 0, t); }
+      if (k === 'self') { // 自分で道をえらぶ。sc.d の道なら進める。ほかは きりでもどる（sc.d が無ければ、どの道でも もどる）
+        let walk = 0;
+        if (Z.walk) {
+          const u = (now - Z.walk.t) / 1000, a = Z.walk.a, q = sm(u / 1.3), good = a === sc.d; walk = 1;
+          if (good || u < 1.7) { hx = mix(98, CX + vx(a) * 84, q); hy = mix(132, CY + vy(a) * 70 + 10, q); }
+          if (good) { if (u > 1.4 && !Z.fin) { Z.fin = 1; next(); } }
+          else { fog = u < 1.5 ? sm((u - .5) / .8) : 1 - sm((u - 1.7) / .7); if (u > 2.4) { Z.walk = null; walk = 0; if (!Z.fin) { Z.fin = 1; S.miss ? go(idx(S.miss)) : next(); } } }
+        }
+        who('me', hx, hy, walk && vy(Z.walk.a) < 0, t, walk); who('han', bx, by, 0, t);
+      }
+      if (k === 'lead') { // 班長が sc.d の道へ先に歩き、きみが後ろをついていく
+        const a = sc.d, v = Z.go ? (now - Z.go) / 1000 : 0, u = sm(t / 1.2), up = vy(a) < 0;
+        dots(CX, CY + 4, a, sm(t / 1) * 104, '#EF9F27');
+        bx = mix(142, CX + vx(a) * 30, u) + vx(a) * v * 46; by = mix(132, CY + 10 + vy(a) * 26, u) + vy(a) * v * 46;
+        if (v) { const q = sm(v / .6), w = Math.max(0, v - .6) * 46; hx = mix(98, CX + vx(a) * 6, q) + vx(a) * w; hy = mix(132, CY + 10 + vy(a) * 6, q) + vy(a) * w; }
+        who('me', hx, hy, up && v, t, v); who('han', bx, by, up, t, t < 1.2 || v);
+        if (v > 1.7 && !Z.fin) { Z.fin = 1; next(); }
+      }
       if (k === 'north') { // 赤いはりの指す方へ。班長が先に歩き、きみが後ろをついていく
         dots(CX, CY + 4, 270, sm(t / 1) * 104);
         const u = t < .8 ? sm(t / .8) : 1, w = sm((t - .8) / .9), v = Z.go ? (now - Z.go) / 1000 : 0;
@@ -319,7 +346,7 @@ const VIEW = {
     if (sc.p === 'S') { // 北の石の前（北＝下）
       lit = k === 'lit' || Z.got != null; hx = 100; hy = 144; bx = 142; by = 144;
       if (k === 'arrive') { const v = Z.go ? sm((now - Z.go) / 1300) : 0; hx = mix(116, 100, v); hy = mix(62, 144, v); bx = mix(124, 142, v); by = mix(94, 144, v); fog = 1 - sm(t / .8); if (v >= 1 && !Z.fin) { Z.fin = 1; later(next, 300); } }
-      stone(CX, 170, lit, t);
+      stone(CX, 170, lit, t, sc.lc);
       if (k === 'arrive') disc(CX, 160, 26, 'rgba(255,255,255,' + (1 - sm((t - .8) / 1.6)) * .9 + ')'); // きりの中から石が見えてくる
       who('me', hx, hy, 0, t, k === 'arrive' && Z.go); who('han', bx, by, 0, t, k === 'arrive' && Z.go);
       if (k === 'touch' && Z.got == null) Z.hit = [CX, 158, 14];
@@ -332,18 +359,34 @@ const VIEW = {
       Object.entries(P.tags).forEach(q => lab(q[1], CX + vx(+q[0]) * 70, CY + vy(+q[0]) * 64, { bg: '#fcfcfc', z: 12 }));
     }
   },
-  // 鳥瞰図＋コンパスのアップ
+  // 鳥瞰図＋コンパスのアップ。足せるもの：face＝班長が北を向く（1＝今向く、2＝もう向いている）、hf＝北からの向きを時間で決める、arm＝のばす手（R・L・B）、
+  // dirs＝方位の字（北からの角度→字。時間の関数でもよい）、gd＝字は おした後に出す、side＝きみが ななめ後ろに立つ、hlo＝光らせる道（北からの角度）、axis＝北と反対を結ぶ線、cw＝回る向きの矢印、ring＝4つをかこむ輪、solo＝きみ1人、rv＝右の絵をかえる
   bird(sc, Z, t) {
-    const P = PL[sc.p], k = sc.k, bx = 61, by = 88, cx = 181, cy = 88, N = P.N, z = sc.zoom ? sm(t / .7) : 1, R = 42 * z;
+    const P = PL[sc.p], k = sc.k, bx = 61, by = 88, cx = 181, cy = 88, N = P.N, z = sc.zoom ? sm(t / .7) : 1, R = 42 * z, tn = (N - P.h + 540) % 360 - 180; // tn＝北を向くまでに回る角度（近い方へ）
     g.fillStyle = '#243042'; g.fillRect(0, 0, W, H);
     g.save(); g.beginPath(); g.rect(0, 0, 122, 176); g.clip();
     g.fillStyle = '#C0DD97'; g.fillRect(0, 0, 122, 176); roads(bx, by, P.roads, 120, 16); if (sc.p === 'A') disc(bx, by, 40, '#FAEEDA');
-    if (sc.hl) { g.strokeStyle = 'rgba(248,200,48,' + (.6 + .3 * Math.sin(t * 6)) + ')'; g.lineWidth = 12; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + vx(N) * 120, by + vy(N) * 120); g.stroke(); } // 正解の道が光る
+    const hr = sc.hlo != null ? N + sc.hlo : sc.hl ? N : null;
+    if (hr != null) { g.strokeStyle = 'rgba(248,200,48,' + (.6 + .3 * Math.sin(t * 6)) + ')'; g.lineWidth = 12; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + vx(hr) * 120, by + vy(hr) * 120); g.stroke(); } // 正解の道が光る
     trees(bx, by, P.roads, P.seed + 10, 80, 46);
-    const h = Z.h != null ? Z.h : sc.auto ? P.h + sm((t - .6) / 6) * 360 : P.h, HR = 16, cd = HR + 11, mx = bx + vx(h) * cd, my = by + vy(h) * cd; // 班長は大きく。コンパスは両手で むねの前に持つ
-    const bk = sc.p === 'A' ? 56 : 44; topv(bx - vx(P.h) * bk, by - vy(P.h) * bk, P.h, 11, 'me'); topv(bx, by, h, HR, 'han', cd); // きみは、回るコンパスに当たらない所まで下がって見ている
-    if (sc.p === 'A' && Z.h == null && !sc.auto) { lab('アカネ', 20, by + 6, { bg: '#fcfcfc', z: 9 }); lab('きみ', 93, by + bk + 2, { bg: '#fcfcfc', z: 9 }); } // 広場で止まっている間は名前の札（上から見た絵が だれか分かるように）
-    comp(mx, my, 9, h, N, 0);                                                                  // 手のコンパス（アップと同じ形）
+    if (sc.axis) { g.strokeStyle = '#EF9F27'; g.lineWidth = 3; g.beginPath(); g.moveTo(bx - vx(N) * 90, by - vy(N) * 90); g.lineTo(bx + vx(N) * 90, by + vy(N) * 90); g.stroke(); } // 北と反対を結ぶ線
+    const h = Z.h != null ? Z.h : sc.auto ? P.h + sm((t - .6) / 6) * 360 : sc.hf ? N + sc.hf(t) : sc.face === 1 ? P.h + tn * sm((t - .3) / 1.2) : sc.face ? N : P.h;
+    const HR = 16, cd = sc.solo ? 0 : HR + 11, mx = bx + vx(h) * cd, my = by + vy(h) * cd; // 班長は大きく。コンパスは両手で むねの前に持つ
+    const al = !sc.arm ? 0 : sc.face === 1 ? sm((t - 1.5) / .5) : sc.armin ? sm(t / .6) : 1, hl = sc.arm === 'B' ? [HR * .55, HR * 1.25] : [(sc.arm === 'L' ? -1 : 1) * (HR * 1.25 + 14), HR * .1]; // のばした手の場所（体から見て右・後ろ）
+    const hp = [bx + vx(h + 90) * hl[0] + vx(h + 180) * hl[1], by + vy(h + 90) * hl[0] + vy(h + 180) * hl[1]], bk = sc.side ? 50 : sc.p === 'A' ? 56 : 44;
+    const ma = P.h + 180 + (sc.side ? 45 : 0), px = bx + vx(ma) * bk, py = by + vy(ma) * bk; // きみの立つ所。side＝ななめ後ろ（方位の字が きみに重ならないように）
+    if (sc.solo) topv(bx, by, P.h, 13, 'me');
+    else {
+      if (sc.face === 1 && t < 2.4) { g.globalAlpha = .3 * (1 - sm((t - 1.6) / .8)); topv(bx, by, P.h, HR, 'han', cd); g.globalAlpha = 1; } // 向く前の姿が うすく残り、向き終わると消える
+      topv(px, py, P.h, 11, 'me'); topv(bx, by, h, HR, 'han', cd, sc.arm, al); // きみは、回るコンパスに当たらない所まで下がって見ている
+      if (sc.p === 'A' && Z.h == null && !sc.auto && !sc.face && !sc.hf) { lab('アカネ', sc.side ? 102 : 20, by + 6, { bg: '#fcfcfc', z: 9 }); lab('きみ', sc.side ? px + 4 : 93, sc.side ? py + 18 : by + bk + 2, { bg: '#fcfcfc', z: 9 }); } // 広場で止まっている間は名前の札（上から見た絵が だれか分かるように）
+      comp(mx, my, 9, h, N, 0);                                                                  // 手のコンパス（アップと同じ形）
+      if (sc.armg && al >= 1 && !Z.want) { g.strokeStyle = '#F8C830'; g.lineWidth = 2; g.beginPath(); g.arc(hp[0], hp[1], 7 + Math.sin(t * 6), 0, 7); g.stroke(); } // 見てほしい手（おす所が右の絵にある間は、右だけ光らせる）
+    }
+    const dirs = typeof sc.dirs === 'function' ? sc.dirs(t) : sc.dirs || {}, shown = o => (+o === 0 || !(sc.gd && Z.got == null)) && t >= (sc.face === 1 ? 1.7 : 0), cl = (v, a, b) => Math.max(a, Math.min(b, v));
+    Object.keys(dirs).filter(shown).forEach(o => { const a = N + +o; dots(bx + vx(a) * 38, by + vy(a) * 38, a, sc.tags ? 90 : 14, +o ? '#EF9F27' : '#E24B4A'); }); // 方位の線（北は赤、ほかは だいだい）
+    if (sc.cw) carrow(bx, by, 47, N + 15, N + 15 + 250 * sm(t / 2.2)); // 北から西まで
+    if (sc.ring) { g.strokeStyle = '#F8C830'; g.lineWidth = 2; g.beginPath(); g.arc(bx, by, 55, 0, 7 * sm(t / 1)); g.stroke(); }
     const dx = vx(N), dy = vy(N), far = Math.min(dx > .01 ? (114 - mx) / dx : dx < -.01 ? (8 - mx) / dx : 1e9, dy > .01 ? (168 - my) / dy : dy < -.01 ? (8 - my) / dy : 1e9); // はりの先の線が、絵のふちに当たるまでの長さ
     const L = sc.dot ? sm((t - .7) / 1.4) * far : 0, e = [mx + dx * far, my + dy * far], e0 = edge(bx, by, 53, 80, N); if (L > 11) dots(mx + dx * 11, my + dy * 11, N, L - 11);
     mist(0, 0, 122, 176, .5, t);
@@ -351,12 +394,15 @@ const VIEW = {
     if (sc.light) glow(e0[0], e0[1], 5, '#E24B4A', 1 - sm((t - 1.2) / 2));
     g.restore();
     if (L > far - 6) lab('北', Math.max(11, Math.min(111, e[0])), Math.max(10, e[1] - 13), { c: '#fcfcfc', bg: '#E24B4A', z: 11 });
-    if (sc.tags) Object.entries(P.tags).forEach(q => lab(q[1], bx + vx(+q[0]) * 52, by + vy(+q[0]) * 52, { bg: '#fcfcfc', z: 12 }));
+    if (!sc.tags) Object.keys(dirs).filter(shown).forEach(o => { const a = N + +o; lab(dirs[o], cl(bx + vx(a) * 62, 12, 110), cl(by + vy(a) * 62, 10, 166), +o ? { bg: '#F8C830', z: 11 } : { c: '#fcfcfc', bg: '#E24B4A', z: 11 }); });
+    if (sc.ring && t > 1) lab('方位', bx + 36, by - 46, { bg: '#fcfcfc', z: 12 });
+    if (sc.tags) Object.entries(P.tags).forEach(q => { const nm = dirs[((+q[0] - N) % 360 + 360) % 360], on = nm && shown(1); lab(q[1] + (on ? '＝' + nm : ''), cl(bx + vx(+q[0]) * 52, on ? 23 : 9, on ? 99 : 113), by + vy(+q[0]) * 52, { bg: on ? '#F8C830' : '#fcfcfc', z: 12 }); }); // 道の札。分かった方位は札に書き足す
+    if (sc.rv) { RV[sc.rv](sc, Z, t, { dirs, shown, al }); lab('上から 見た 森', 61, 188, { c: '#fcfcfc', z: 9 }); return; }
     if (sc.zoom) { g.strokeStyle = 'rgba(252,252,252,.7)'; g.lineWidth = 1; [-1, 1].forEach(s => { g.beginPath(); g.moveTo(mx, my); g.lineTo(cx, cy + s * R); g.stroke(); }); } // 手元からアップへ
     let w = sc.zoom || sc.wob ? Math.sin(t * 9) * Math.exp(-t * 1.6) * .9 : 0, named = sc.ndl;
     if (k === 'name') { if (Z.got == null) { w = Math.sin(t * 4) * .1; Z.hit = [cx, cy, 38]; } else { const u = t - Z.got; w = Math.sin(u * 9) * Math.exp(-u * 2) * .8; named = 1; } }
     if (sc.gold) { g.strokeStyle = '#F8C830'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, R + 5 + Math.sin(t * 6), 0, 7); g.stroke(); }
-    comp(cx, cy, R, h, N, w, { glow: named && (sc.ndl || t - Z.got < 1.6) });
+    comp(cx, cy, R, sc.solo ? P.h : h, N, w, { glow: named && (sc.ndl || t - Z.got < 1.6) });
     if (k === 'q') lab('？', cx + vx(N) * (R + 12), cy + vy(N) * (R + 12), { z: 14, c: '#fcfcfc', bg: '#378ADD' }); // 「二つの 北」のたね
     if (sc.line) { g.strokeStyle = '#E24B4A'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx + vx(N) * R * .8, cy + vy(N) * R * .8); g.lineTo(cx + vx(N) * (R + 14), cy + vy(N) * (R + 14)); g.stroke(); } // 動かない赤い線
     if (sc.dot) dots(cx + vx(N) * R * .8, cy + vy(N) * R * .8, N, sm(t / .6) * (R * .2 + 15));
