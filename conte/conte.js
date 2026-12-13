@@ -122,6 +122,7 @@ function face(ch, ex, open, t) {
 
 // ---- 進行
 let cur = 0, S = null, Z = {}, t0 = 0, gen = 0, nameV = 'きみ', pick = {}, tapFn = null, held = 0, lastT = 0;
+let askQ = null, dk = 0, sfx = 'さん'; // askQ＝きみが今えらんだ質問（次のコマで先に読む）。dk＝「わからない」をえらんだ直後。sfx＝よび方
 const later = (fn, ms) => { const c = gen; setTimeout(() => { if (c === gen) fn(); }, ms); }; // コマが変わったら やめる
 const idx = v => ST.findIndex(s => typeof v === 'number' ? s.n === v : s.id === v);
 const next = () => go(S.to != null ? idx(S.to) : Math.min(ST.length - 1, cur + 1));
@@ -136,6 +137,12 @@ const YOMI = {
   '北': 'きた', '東': 'ひがし', '南': 'みなみ', '西': 'にし', '右': 'みぎ', '左': 'ひだり', '上': 'うえ', '中': 'なか', '前': 'まえ', '先': 'さき', '横': 'よこ', '外': 'そと', '間': 'あいだ', '方': 'ほう', '次': 'つぎ', '所': 'ところ', '時': 'とき', '今': 'いま', '昔': 'むかし', '日': 'ひ', '夜': 'よる', '度': 'ど', '数': 'かず',
   '森': 'もり', '道': 'みち', '石': 'いし', '山': 'やま', '空': 'そら', '星': 'ほし', '人': 'ひと', '王': 'おう', '体': 'からだ', '頭': 'あたま', '指': 'ゆび', '足': 'あし', '気': 'き', '力': 'ちから', '形': 'かたち', '札': 'ふだ', '紙': 'かみ', '絵': 'え', '線': 'せん', '鉄': 'てつ', '赤': 'あか', '光': 'ひかり', '顔': 'かお', '物': 'もの', '者': 'もの', '話': 'はなし',
   '分か': 'わか', '分け': 'わけ', '出た': 'でた', '出': 'だ', '指す': 'さす', '指し': 'さし', '開け': 'あけ', '開か': 'あか', '開い': 'あい', '大き': 'おおき', '正': 'ただ',
+  // 版11で足した読み（人物の見直しの新しいセリフ）
+  '真北': 'しんぽく', '磁北線': 'じほくせん', '磁北': 'じほく', '北極星': 'ほっきょくせい', '北極点': 'ほっきょくてん', '那覇': 'なは', '札幌': 'さっぽろ', '指南魚': 'しなんぎょ', '飛行場': 'ひこうじょう', '作戦': 'さくせん', '季節': 'きせつ', '学者': 'がくしゃ', '船長': 'せんちょう', '船乗り': 'ふなのり', '中国': 'ちゅうごく', '千葉': 'ちば', '最初': 'さいしょ', '昔話': 'むかしばなし', '日数': 'にっすう', '半日': 'はんにち', '真東': 'まひがし',
+  '365日': 'さんびゃくろくじゅうごにち', '360日': 'さんびゃくろくじゅうにち', '1年': 'いちねん', '10人': 'じゅうにん', '3人': 'さんにん', '500年前': 'ごひゃくねんまえ', '77万年前': 'ななじゅうななまんねんまえ', '1000年': 'せんねん', '09': 'ゼロきゅう',
+  'わたり鳥': 'わたりどり', 'さがし方': 'さがしかた', '話す': 'はなす', '教わ': 'おそわ', '外れ': 'はずれ', '決め方': 'きめかた', '目かくし': 'めかくし', '初め': 'はじめ',
+  '事': 'こと', '説': 'せつ', '海': 'うみ', '鳥': 'とり', '魚': 'さかな', '車': 'くるま', '船': 'ふね', '水': 'みず', '木': 'き', '朝': 'あさ', '昼': 'ひる', '春': 'はる', '夏': 'なつ', '秋': 'あき', '冬': 'ふゆ', '円': 'えん', '年': 'ねん', '役': 'やく', '楽': 'らく', '何': 'なに', '後': 'あと', '目': 'め',
+  '取': 'と', '切': 'き', '無': 'な', '感': 'かん', '多': 'おお', '進': 'すす', '置': 'お', '続': 'つづ', '残': 'のこ', '書': 'か', '広': 'ひろ', '伝': 'つた',
   '教': 'おし', '消': 'き', '明': 'あ', '行': 'い', '見': 'み', '回': 'まわ', '向': 'む', '歩': 'ある', '曲': 'ま', '引': 'ひ', '晴': 'は', '言': 'い', '当': 'あ', '思': 'おも', '止': 'と', '決': 'き', '近': 'ちか', '動': 'うご', '早': 'はや', '考': 'かんが', '問': 'と', '知': 'し', '使': 'つか', '作': 'つく', '通': 'とお', '聞': 'き', '変': 'か', '流': 'なが', '直': 'なお', '学': 'まな', '立': 'た', '持': 'も', '強': 'つよ',
 };
 const DG = ['', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう'];
@@ -155,17 +162,20 @@ function yomi(html) { // 画面の文 → 声にする かなの文
 // ---- 読み上げ（声は、字の文を かなに直したもの）。声の高さと速さを人物ごとに変える
 const VO = { sen: [.5, .85], han: [1, 1], me: [1.5, 1.05], ms: [1.15, .95] };
 let talkEnd = 0, spk = 0, voiceOn = true;
-function speak(html, whoKey) {
+function speak(html, whoKey, pre) { // pre＝先に きみの声で読む質問 [文, 読み終わった時にすること]
   const sy = window.speechSynthesis, id = ++spk;
-  const y = yomi(html), s = y.replace(/◯◯/g, nameV); // 名前は 入れた字のまま（読みが分からない）
-  if (KJ.test(y)) console.error('声の読みが無い：' + y); // 読みこみの時の検査が通らない枝のセリフのため
-  talkEnd = s && voiceOn ? performance.now() + 500 + s.length * 150 : 0; // 声が出ない機種では、文の長さで口を動かす
-  if (!sy) return; sy.cancel(); if (!s || !voiceOn) return;
-  const u = new SpeechSynthesisUtterance(s), v = VO[whoKey] || VO.ms;
-  u.lang = 'ja-JP'; u.pitch = v[0]; u.rate = v[1];
-  u.onstart = () => { if (id === spk) talkEnd = performance.now() + 1500 + s.length * 260; };
-  u.onend = u.onerror = () => { if (id === spk) talkEnd = 0; };
-  sy.speak(u);
+  const fix = h => { const y = yomi(h || ''); if (KJ.test(y)) console.error('声の読みが無い：' + y); return y.replace(/◯◯/g, nameV); }; // 名前は 入れた字のまま（読みが分からない）。漢字が残るのは、読みこみの時の検査が通らない枝のセリフ
+  const s = fix(html), q = pre ? fix(pre[0]) : '', all = q + s;
+  talkEnd = all && voiceOn ? performance.now() + 500 + (q || s).length * 150 : 0; // 声が出ない機種では、文の長さで口を動かす
+  if (!sy) return; sy.cancel(); if (!all || !voiceOn) return;
+  const mk = (x, k, end) => {
+    const u = new SpeechSynthesisUtterance(x), v = VO[k] || VO.ms; u.lang = 'ja-JP'; u.pitch = v[0]; u.rate = v[1];
+    u.onstart = () => { if (id === spk) talkEnd = performance.now() + 1500 + x.length * 260; };
+    u.onend = u.onerror = () => { if (id === spk) { talkEnd = 0; if (end) end(); } };
+    return u;
+  };
+  if (q) sy.speak(mk(q, 'me', pre[1])); // iPhone は、おした処理の中で予約した声しか出ない。質問と答えを ここで続けて予約する（実機の試しページ try.html の E と同じ形）
+  if (s) sy.speak(mk(s, whoKey));
 }
 
 // ---- 音（BGMと効果音）。第1版で実機の動いた方式のまま：音の装置は、画面をおした時に作る
@@ -222,7 +232,8 @@ function go(k) {
   if (k === 0) pick = {};
   cur = k; gen++; const raw = ST[k]; S = raw.f ? Object.assign({ n: raw.n }, raw.f()) : raw;
   bgm(S.n >= BG0 ? 'scroll' : 'title'); // クエストの前（始まり〜）と、クエストの中（最初のミッションから）
-  if (S.se) later(() => se(S.se), S.sd || 250);
+  const q = askQ, soft = dk; askQ = null; dk = 0;
+  if (S.se && !(soft && S.se === 'bad')) later(() => se(S.se), S.sd || 250); // 「わからない」の後は、外れの音を鳴らさない
   Z = {}; t0 = performance.now(); tapFn = null; held = 0; $('ctl').innerHTML = '';
   let jm = k; while (jm > 0 && ST[jm].ms === undefined) jm--; // 今のミッション（前のコマから引きつぐ）
   const m = ST[jm].ms, mc = $('ms'); mc.style.visibility = m ? 'visible' : 'hidden'; mc.className = ST[jm].clear ? 'clear' : '';
@@ -230,12 +241,27 @@ function go(k) {
   if (m && jm === k) later(() => se(ST[jm].clear ? 'clear' : 'pop'), 250); // おした音と重ならないよう、少しおくらせる
   $('dlg').style.visibility = S.who ? 'visible' : 'hidden';
   $('dlg').style.display = S.act === 'pickq' ? 'none' : ''; // 始まりの画面は、セリフのわくを たたんで ボタンの場所を空ける（クエストが5つで3段になる）
-  const ch = CH[S.who]; $('pfw').style.visibility = ch ? 'visible' : 'hidden';
-  if (ch) { $('pf').style.background = ch.bg; $('nm').innerHTML = ch.name || esc(nameV); }
-  $('say').innerHTML = (S.t || '').replace(/◯◯/g, esc(nameV)); $('say').className = S.t && !S.act ? 'tap' : '';
-  speak(S.t || (jm === k && m ? m.join(' ') : ''), S.who);
-  $('no').textContent = S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版10）'; // 版の番号：スマホが古い版を出していないか見分ける
+  let tx = S.t || ''; if (soft) { tx = tx.replace(/^おしい。(そっちは[^。]*。)?/, 'だいじょうぶ。'); if (tx === 'だいじょうぶ。') tx += 'もう 1回 見て みよう。'; } // 「わからない」には「おしい」と言わない
+  const show = (wh, html) => { // 顔と名前とセリフを出す
+    const ch = CH[wh]; $('pfw').style.visibility = ch ? 'visible' : 'hidden';
+    if (ch) { $('pf').style.background = ch.bg; $('nm').innerHTML = ch.name || esc(nameV); }
+    $('say').innerHTML = html.replace(/◯◯/g, esc(nameV)); $('say').className = html && (!S.act || S.act === 'are' || Z.q || Z.p2) ? 'tap' : ''; // 「あれ？」のコマも、セリフをおせば先へ進む
+  };
+  Z.q = q ? 1 : 0; Z.p2 = !q && S.t2 ? 1 : 0; Z.show = show;
+  const ans = () => { if (!Z.q) return; Z.q = 0; Z.p2 = S.t2 ? 1 : 0; show(S.who, tx); }; // 質問を読み終わったら、答えの人の顔とセリフに かえる
+  show(q ? 'me' : S.who, q || tx);
+  speak(tx || (jm === k && m ? m.join(' ') : ''), S.who, q && [q, ans]);
+  if (q) later(ans, voiceOn && window.speechSynthesis ? 1500 + q.length * 260 : 600 + q.length * 170); // 声が出ない機種でも進む
+  $('no').textContent = S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版11）'; // 版の番号：スマホが古い版を出していないか見分ける
   ACT[S.act || 'next']();
+  if (q || S.t2) { // 質問 → 答え → （あれば）2まいめ。2まいめを読むまで、ボタンは出さない
+    const f = tapFn; if (S.t2) $('ctl').style.visibility = 'hidden';
+    tapFn = () => {
+      if (Z.q) { ans(); return speak(tx, S.who); }
+      if (Z.p2) { Z.p2 = 0; $('ctl').style.visibility = ''; show(S.who, S.t2); return speak(S.t2, S.who); }
+      if (f) f();
+    };
+  } else $('ctl').style.visibility = '';
 }
 const btn = (label, fn, snd = 'ok') => { const b = document.createElement('button'); b.innerHTML = label; b.onclick = e => { se(snd); fn(e); }; return b; };
 const row = (...bs) => { const r = document.createElement('div'); r.className = 'row'; r.append(...bs); $('ctl').append(r); };
@@ -243,6 +269,13 @@ function pad(fn) { // 十字ボタン
   const d = document.createElement('div'); d.className = 'pad';
   [['▲', 0, '上へ', 2, 1], ['◀', 270, '左へ', 1, 2], ['▼', 180, '下へ', 2, 2], ['▶', 90, '右へ', 3, 2]].forEach(q => { const b = btn(q[0], () => { step(); fn(q[1]); }, ''); b.setAttribute('aria-label', q[2]); b.style.gridColumn = q[3]; b.style.gridRow = q[4]; d.append(b); });
   $('ctl').append(d);
+}
+const dkBtn = fn => { const b = btn('わからない', fn, 'nx'); b.className = 'dk'; $('ctl').append(b); };
+function dunno() { // 「わからない」：おさらいの問いは 音なしで見直しへ。予想の問いは はげまして、次のコマで教える
+  if (S.key) pick[S.key] = -1;
+  if (S.ok != null) { dk = 1; return go(idx(S.miss)); }
+  const w = S.who === 'lead' || S.who === 'sen' ? S.who : 'han', line = w === 'han' ? '分からなくて いいよ。いっしょに たしかめよう。' : w === 'lead' ? '分からなくて いい。いっしょに たしかめよう。' : '分からなくて よいのじゃ。いっしょに たしかめよう。';
+  $('ctl').innerHTML = ''; $('dlg').style.visibility = 'visible'; Z.dkw = w; Z.show(w, line); $('say').className = 'tap'; speak(line, w); tapFn = next;
 }
 // コマごとの「きみがすること」
 const ACT = {
@@ -255,9 +288,12 @@ const ACT = {
   },
   auto() { Z.timer = S.T; },                                       // 時間で次へ
   tap() { Z.want = 1; },                                           // 絵の中の光る所をおす（当たりの場所は絵をかく所が Z.hit に入れる）
-  name() {
+  name() { // 名前と、よび方（さん・くん・よびすて）
     const i = document.createElement('input'); i.maxLength = 6; i.placeholder = '名前（6字まで）'; i.setAttribute('aria-label', 'きみの 名前');
-    const ok = () => { nameV = i.value.trim() || 'きみ'; next(); }; i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { se('ok'); ok(); } }; row(i, btn('決めた', ok));
+    const ok = () => { const v = i.value.trim(); nameV = v ? v + (sfx === 'よびすて' ? '' : sfx) : 'きみ'; next(); }; i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { se('ok'); ok(); } };
+    const cap = document.createElement('div'); cap.className = 'cap'; cap.textContent = 'よび方を えらんで ください。';
+    const bs = ['さん', 'くん', 'よびすて'].map(s => { const b = btn(s, () => { sfx = s; mark(); }, 'nx'); b.style.cssText = 'min-height:40px;padding:4px'; return b; }), mark = () => bs.forEach(x => { const on = x.textContent === sfx; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); mark(); // 小さい画面でも［決めた］まで見えるよう、少し低いボタン
+    $('ctl').append(i, cap); row(...bs); $('ctl').append(btn('決めた', ok));
   },
   walk2() { pad(a => { if (!Z.walk) { Z.walk = { a, t: performance.now() }; later(() => se('fog'), 700); } }); $('ctl').append(btn('わからない', () => go(idx(6)))); }, // 好きな方へ2回歩く。「わからない」なら すぐ班長が来る
   follow() { pad(a => { if (!Z.go && a === S.dir) Z.go = performance.now(); }); },   // 決まった方へ歩く
@@ -266,19 +302,31 @@ const ACT = {
     const mk = (l, d) => { const b = btn(l, e => { if (!e.detail) { Z.h += d * 45; Z.sum += 45; se('turn'); } }, ''); b.onpointerdown = () => { held = d; se('turn'); }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => { held = 0; }; b.oncontextmenu = e => e.preventDefault(); return b; };
     row(mk('↺ 左へ 回す', -1), mk('右へ 回す ↻', 1));
   },
-  road() { row(...Object.entries(PL[S.sc.p].tags).sort((a, b) => a[1] < b[1] ? -1 : 1).map(q => btn(q[1], () => { pick[S.key] = +q[0]; S.stay ? go(cur) : next(); }))); }, // 道の札をえらぶ
-  ask() { S.opts.forEach((o, k) => $('ctl').append(btn(o, () => { pick.q = k; next(); }))); },                // 質問をえらぶ
+  road() { // 道の札をえらぶ。絵の中の道をおしても えらべる（Z.zones）。初めの問いには「わからない」
+    row(...Object.entries(PL[S.sc.p].tags).sort((a, b) => a[1] < b[1] ? -1 : 1).map(q => btn(q[1], () => { pick[S.key] = +q[0]; S.stay ? go(cur) : next(); })));
+    if (!S.stay) dkBtn(() => { pick[S.key] = -1; dk = 1; next(); });
+  },
+  ask() { S.opts.forEach((o, k) => $('ctl').append(btn(o, () => { pick.q = k; askQ = o; next(); }))); },      // 質問をえらぶ。次のコマで、きみの声 → 答えの声
   quiz() { // 3択。ok が無い問いは、どれをえらんでも次で教える
     S.opts.forEach((o, k) => $('ctl').append(btn(o, () => {
       if (S.key) pick[S.key] = k; // 予想をおぼえておく
       if (S.ok == null) return next();
       Z.ans = k; $('ctl').querySelectorAll('button').forEach(b => { b.disabled = true; }); later(() => go(idx(k === S.ok ? S.hit : S.miss)), 1100);
     }, S.ok == null ? 'ok' : k === S.ok ? 'good' : 'bad')));
+    dkBtn(dunno);
+    if (S.opts.length > 2) $('ctl').querySelectorAll('button').forEach(b => { b.style.minHeight = b.className === 'dk' ? '36px' : '40px'; b.style.padding = '3px 8px'; }); // 答え3つ＋「わからない」が 小さい画面（高さ667）に おさまる高さ
   },
+  are() { $('ctl').append(btn('あれ？', () => go(idx(S.hit)), 'sur')); tapFn = next; if (S.T) Z.timer = S.T; },                         // 先ぱいのまちがいに気づいたら おす。おさずに進むと、先ぱいが自分で気づく
+  tale() { row(btn('昔話を 聞く', next), btn(S.b, () => go(idx(S.skip)))); },                                    // クエストの終わり：仙人の昔話（聞かなくても進める）
 };
 function tap() { if (tapFn && performance.now() - t0 > 350) { se('nx'); tapFn(); } }
 $('dlg').onclick = tap;
 $('stage').onclick = e => {
+  if (!Z.want && Z.zones && /^(road|rq|quiz)$/.test(S.act)) { // 絵の中の答えをおした：同じならびのボタンをおしたのと同じ。答えでない所は何も起きない
+    const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+    const b = $('ctl').querySelectorAll('button')[Z.zones.findIndex(q => Math.hypot(x - q[0], y - q[1]) <= q[2])];
+    if (b && !b.disabled && $('ctl').style.visibility !== 'hidden') b.click(); return;
+  }
   if (!Z.want) return tap();
   const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
   const near = q => q && Math.hypot(x - q[0], y - q[1]) <= q[2] + 10;
@@ -383,6 +431,7 @@ const VIEW = {
     if (k === 'fork') {
       const e = edge(CX, CY, 112, 92, P.N); glow(e[0], e[1], 5, '#E24B4A', 1 - sm(t / 1.5)); // 着くと、光は きりに消える
       Object.entries(P.tags).forEach(q => lab(q[1], CX + vx(+q[0]) * 70, CY + vy(+q[0]) * 64, { bg: '#fcfcfc', z: 12 }));
+      Z.zones = Object.entries(P.tags).sort((a, b) => a[1] < b[1] ? -1 : 1).map(q => [CX + vx(+q[0]) * 62, CY + vy(+q[0]) * 58, 24]);
     }
   },
   // 鳥瞰図＋コンパスのアップ。足せるもの：face＝班長が北を向く（1＝今向く、2＝もう向いている）、hf＝北からの向きを時間で決める、arm＝のばす手（R・L・B）、
@@ -423,6 +472,7 @@ const VIEW = {
     if (!sc.tags) Object.keys(dirs).filter(shown).forEach(o => { const a = N + +o; lab(dirs[o], cl(bx + vx(a) * 62, 12, 110), cl(by + vy(a) * 62, 10, 166), +o ? { bg: '#F8C830', z: 11 } : { c: '#fcfcfc', bg: '#E24B4A', z: 11 }); });
     if (sc.ring && t > 1) lab('方位', bx + 36, by - 46, { bg: '#fcfcfc', z: 12 });
     if (sc.tags) Object.entries(P.tags).forEach(q => { const nm = dirs[((+q[0] - N) % 360 + 360) % 360], on = nm && shown(1); lab(q[1] + (on ? '＝' + nm : ''), cl(bx + vx(+q[0]) * 52, on ? 23 : 9, on ? 99 : 113), by + vy(+q[0]) * 52, { bg: on ? '#F8C830' : '#fcfcfc', z: 12 }); }); // 道の札。分かった方位は札に書き足す
+    if (sc.tags) Z.zones = Object.entries(P.tags).sort((a, b) => a[1] < b[1] ? -1 : 1).map(q => [bx + vx(+q[0]) * 46, by + vy(+q[0]) * 46, 20]); // 道と札をおしても えらべる
     if (sc.rv) { RV[sc.rv](sc, Z, t, { dirs, shown, al }); lab('上から 見た 森', 61, 188, { c: '#fcfcfc', z: 9 }); return; }
     if (sc.zoom) { g.strokeStyle = 'rgba(252,252,252,.7)'; g.lineWidth = 1; [-1, 1].forEach(s => { g.beginPath(); g.moveTo(mx, my); g.lineTo(cx, cy + s * R); g.stroke(); }); } // 手元からアップへ
     let w = sc.zoom || sc.wob ? Math.sin(t * 9) * Math.exp(-t * 1.6) * .9 : 0, named = sc.ndl;
@@ -469,6 +519,7 @@ const VIEW = {
       if (k === 2) { g.fillStyle = '#412402'; rr(g, x - 16, 66, 32, 62, 5); g.fill(); g.fillStyle = '#F1EFE8'; g.fillRect(x - 13, 71, 26, 50); g.fillStyle = '#EF9F27'; g.beginPath(); g.moveTo(x, 76); g.lineTo(x + 9, 92); g.lineTo(x - 9, 92); g.fill(); g.fillRect(x - 2, 92, 4, 22); }
       if (Z.ans === k) lab(k === S.ok ? '○' : '×', x, 98, { z: 56, c: k === S.ok ? '#E24B4A' : '#378ADD' });
     });
+    Z.zones = [44, 120, 196].map(x => [x, 98, 36]);
   },
   // 3つの場所の図をならべ、回して重ねる（北は同じ1つ）
   three(sc, Z, t) {
@@ -491,6 +542,32 @@ const VIEW = {
     if (sc.k === 1) { g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); trees(CX, CY, [0, 180], 5, 125); glow(CX, 92, 27 + Math.sin(t * 3) * 2, '#F8C830', .5); spr(STONE, CX - 25, 64, 5, { r: '#E24B4A' }); mist(0, 0, W, H, .62 - .5 * sm(t / 3), t); veil(.5 - sm(t / 3)); } // ともすと きりが晴れる
     if (sc.k === 2) { g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); trees(CX, CY, [0, 180], 8, 125); spr(HANF, 90, 84, 5); comp(CX, 56, 19, 0, 270, 0, { noStr: 1 }); spr(MEF, 44, 150 - Math.abs(Math.sin(t * 6)) * 8, 2); mist(0, 0, W, H, .5, t); } // 班長がコンパスを高く上げる
   },
+  // 仙人の昔話の絵
+  tale(sc, Z, t) {
+    const DL = { bg: '#F8C830', z: 11 }, NL = { c: '#fcfcfc', bg: '#E24B4A', z: 11 }, WH = { c: '#fcfcfc', z: 9 };
+    g.fillStyle = '#10141c'; g.fillRect(0, 0, W, H);
+    if (sc.k === 'fish') { // 水に うかべた 鉄の魚。ゆれて、頭が南で止まる（南も下にはかかない）
+      const a = 120 + 70 * Math.exp(-t * .9) * Math.cos(t * 2.6);
+      g.fillStyle = '#633806'; g.beginPath(); g.ellipse(CX, 100, 80, 56, 0, 0, 7); g.fill(); g.fillStyle = '#85B7EB'; g.beginPath(); g.ellipse(CX, 97, 72, 48, 0, 0, 7); g.fill();
+      g.save(); g.translate(CX, 97); g.rotate(rad(a)); g.fillStyle = '#412402'; g.beginPath(); g.ellipse(0, -5, 10, 22, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(0, 12); g.lineTo(12, 30); g.lineTo(-12, 30); g.fill();
+      g.fillStyle = '#8a8f98'; g.beginPath(); g.ellipse(0, -5, 8, 20, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(0, 14); g.lineTo(9, 28); g.lineTo(-9, 28); g.fill(); g.fillStyle = '#10141c'; g.fillRect(-5, -20, 3, 3); g.fillRect(2, -20, 3, 3); g.restore(); // 頭は目のある方
+      if (t > 3) { lab('南', CX + vx(120) * 60, 97 + vy(120) * 40, DL); lab('北', CX - vx(120) * 60, 97 - vy(120) * 40, NL); lab('頭', CX + vx(120) * 34 + 14, 97 + vy(120) * 24 - 12, { bg: '#fcfcfc', z: 9 }); }
+      lab(sc.nm ? '指南魚（しなんぎょ）' : '水に うかべた 鉄の 魚', CX, 188, WH);
+    }
+    if (sc.k === 'birds') { // わたり鳥が、海の上を同じ向きへ飛ぶ
+      g.fillStyle = '#243042'; g.fillRect(0, 0, W, 120); g.fillStyle = '#185FA5'; g.fillRect(0, 120, W, 80); for (let i = 0; i < 8; i++) { g.fillStyle = '#378ADD'; g.fillRect((i * 37 + t * 6) % W, 132 + i % 4 * 14, 14, 2); }
+      for (let i = 0; i < 7; i++) { const x = (40 + i * 22 + t * 14) % (W + 40) - 20, y = 44 + Math.abs(i - 3) * 13 + Math.sin(t * 5 + i) * 2, u = Math.sin(t * 9 + i) > 0 ? 4 : 1; g.strokeStyle = '#fcfcfc'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 7, y - u); g.lineTo(x, y); g.lineTo(x - 7, y + u + 2); g.stroke(); }
+      lab('わたり鳥', CX, 188, WH);
+    }
+    if (sc.k === 'ship') { // 夜の海の船。はりは 北の星の真下から少しずれる
+      for (let i = 0; i < 30; i++) { g.fillStyle = '#B4B2A9'; g.fillRect(hsh(i, 3) * W | 0, hsh(i, 4) * 96 | 0, 1, 1); }
+      glow(150, 26, 3 + Math.sin(t * 4) * .6, '#F8C830', 1); lab('北の 星', 190, 26, WH);
+      g.fillStyle = '#185FA5'; g.fillRect(0, 128, W, 72); for (let i = 0; i < 8; i++) { g.fillStyle = '#378ADD'; g.fillRect((i * 37 + t * 5) % W, 138 + i % 4 * 14, 14, 2); }
+      const y = 118 + Math.sin(t * 1.6) * 2; g.fillStyle = '#633806'; g.beginPath(); g.moveTo(26, y); g.lineTo(104, y); g.lineTo(92, y + 16); g.lineTo(38, y + 16); g.fill(); g.fillRect(63, y - 46, 3, 46); g.fillStyle = '#F1EFE8'; g.beginPath(); g.moveTo(68, y - 44); g.lineTo(98, y - 8); g.lineTo(68, y - 8); g.fill();
+      g.strokeStyle = 'rgba(248,200,48,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(150, 30); g.lineTo(150, 86); g.stroke();
+      comp(150, 110, 24, 0, -9 + Math.sin(t * 9) * Math.exp(-t * 1.5) * 20, 0, { noStr: 1 }); if (t > 2) lab('ずれ', 126, 80, { bg: '#fcfcfc', z: 9 });
+    }
+  },
   badge(sc, Z, t) {
     const s = sm(t / .6); g.fillStyle = '#10141c'; g.fillRect(0, 0, W, H); glow(CX, 84, 36 * s, '#F8C830', .5); disc(CX, 84, 38 * s, '#BA7517'); disc(CX, 84, 33 * s, '#F8C830');
     if (s >= 1) { comp(CX, 84, 22, 0, 270, 0, { noStr: 1 }); lab(sc.t1 || 'クエスト1 クリア！', CX, 144, { c: '#F8C830', z: 15 }); lab(sc.t2 || '北の バッジ', CX, 166, { c: '#fcfcfc', z: 10 }); }
@@ -498,57 +575,61 @@ const VIEW = {
 };
 
 // ---- クエスト1のコマ（n＝コンテの番号。t＝セリフ＝声。sc＝絵。act＝きみがすること）
-const L10 = 'ぼくが どっちを 向いても、赤いはりは 同じ 方を 指す。', LOK = 'そうだ。赤いはりの 指す 方だ。';
+const L10 = 'ぼくが どっちを 向いても、赤いはりは 同じ 方を 指すよ。', LOK = 'そうだね。赤いはりの 指す 方だよ。';
 const Q1 = [
   { n: 0, ms: null, sc: { v: 'title' }, act: 'pickq' },
-  { n: 1, who: 'na', t: 'きみの 名前を 教えて。', sc: { v: 'name' }, act: 'name' },
+  { n: 1, who: 'na', t: 'きみの 名前を 教えて ください。', sc: { v: 'name' }, act: 'name' },
   { n: 2, who: 'sen', ex: 'ふつう', t: '◯◯よ。ヨモの 森に きりが 出た。道が 消えたのじゃ。', sc: { v: 'forest', k: 'fade' }, se: 'fade', sd: 1500 },
-  { n: 3, who: 'sen', ex: 'おどろき', t: '北の しるべ石に 明かりを ともせ。北へ 行け、◯◯！', sc: { v: 'forest', k: 'call' } },
+  { n: 3, who: 'sen', ex: 'おどろき', t: '北の しるべ石に 明かりを ともして くれんか。たのむのじゃ、◯◯！', sc: { v: 'forest', k: 'call' } },
   { n: 4, ms: ['ミッション：北へ 行く。', 'どこが 北か 分かるかな？'], sc: { v: 'map', p: 'A', k: 'ask' }, act: 'walk2' },
   { n: 5, who: 'me', ex: 'こまった', t: 'どっちへ 行っても 同じ 石だ。北って どっちなんだ…？', sc: { v: 'map', p: 'A', k: 'lost' } },
   { n: 6, sc: { v: 'map', p: 'A', k: 'come' }, act: 'tap', after: 0, se: 'sur', sd: 1600 },
-  { n: 6, who: 'han', ex: 'ふつう', t: 'ぼくは <ruby>班<rt>はん</rt></ruby>長の アカネ。北なら 分かる。見てろ。', sc: { v: 'map', p: 'A', k: 'meet' } },
-  { n: 7, who: 'han', ex: 'ふつう', t: 'これは コンパス。北を さがす 道具だ。', sc: { v: 'bird', p: 'A', zoom: 1 }, se: 'item' },
-  { n: 8, who: 'han', ex: 'ふつう', t: '中の 赤いはりを おして みろ。', sc: { v: 'bird', p: 'A', k: 'name' }, act: 'tap', hs: 'pop' },
-  { n: 9, who: 'han', ex: 'にっこり', t: '◯◯、ぼくを 回して みろ。', sc: { v: 'bird', p: 'A' }, act: 'turn' },
+  { n: 6, who: 'han', ex: 'ふつう', t: 'ぼくは <ruby>班<rt>はん</rt></ruby>長の アカネ。北なら 分かるよ。見ていてね。', sc: { v: 'map', p: 'A', k: 'meet' } },
+  { n: 7, who: 'han', ex: 'ふつう', t: 'これは コンパス。北を さがす 道具だよ。', sc: { v: 'bird', p: 'A', zoom: 1 }, se: 'item' },
+  { n: 8, who: 'han', ex: 'ふつう', t: '中の 赤いはりを おして みて。', sc: { v: 'bird', p: 'A', k: 'name' }, act: 'tap', hs: 'pop' },
+  { n: 9, who: 'han', ex: 'にっこり', t: '◯◯、ぼくを 回して みて。', sc: { v: 'bird', p: 'A' }, act: 'turn' },
   { n: 10, who: 'han', ex: 'にっこり', t: L10, sc: { v: 'bird', p: 'A', auto: 1, line: 1 }, se: 'turn', sd: 600 },
-  { n: 11, who: 'han', ex: 'ふつう', t: '赤いはりが 指す 方。そこが 北だ。', sc: { v: 'bird', p: 'A', dot: 1 }, se: 'pop', sd: 2000 },
+  { n: 11, who: 'han', ex: 'ふつう', t: '赤いはりが 指す 方。そこが 北だよ。', sc: { v: 'bird', p: 'A', dot: 1 }, se: 'pop', sd: 2000 },
   { n: 12, ms: ['ミッション：北へ 行く。', '赤いはりの 指す 方へ 歩こう。'], sc: { v: 'map', p: 'A', k: 'north' }, act: 'follow', dir: 270 },
-  { n: 13, who: 'han', ex: 'ふつう', t: '道が 曲がった。でも はりは 北を 指したままだ。', sc: { v: 'walk', d: 270, N0: 270, N1: 135, T: 5, inset: 1, then: { v: 'bird', p: 'B', light: 1 } } },
-  { n: 14, who: 'han', ex: 'にっこり', t: '分かれ道だ。◯◯、北は どっちだ？ 道を えらべ。', sc: { v: 'bird', p: 'B', tags: 1 }, act: 'road', key: 'a14' },
+  { n: 13, who: 'han', ex: 'ふつう', t: '道が 曲がったね。でも はりは 北を 指したままだよ。', sc: { v: 'walk', d: 270, N0: 270, N1: 135, T: 5, inset: 1, then: { v: 'bird', p: 'B', light: 1 } } },
+  { n: 14, who: 'han', ex: 'にっこり', t: '分かれ道だね。◯◯、北は どっちかな？ 道を えらんで みよう。', sc: { v: 'bird', p: 'B', tags: 1 }, act: 'road', key: 'a14' },
   { n: 15, f: () => pick.a14 == null || pick.a14 === PL.B.N
       ? { who: 'han', ex: 'にっこり', t: LOK, sc: { v: 'bird', p: 'B', tags: 1, dot: 1, hl: 1 }, se: 'good' }
-      : { who: 'han', ex: 'ふつう', t: '赤いはりを もう 1回 見ろ。', sc: { v: 'bird', p: 'B', tags: 1, dot: 1, ndl: 1 }, act: 'road', key: 'a14', stay: 1, se: 'bad' } },
+      : { who: 'han', ex: 'ふつう', t: 'おしい。赤いはりを もう 1回 見て みよう。', t2: pick.a14 < 0 ? '' : 'ぼくも 初めは かんで 道を えらんで、まよったんだ。', sc: { v: 'bird', p: 'B', tags: 1, dot: 1, ndl: 1 }, act: 'road', key: 'a14', stay: 1, se: 'bad' } }, // t2＝班長の失敗談（きみの外れのフォロー）
   { n: 16, who: 'me', ex: 'ふつう', t: '', sc: { v: 'walk', d: 135, N0: 135, N1: 135 }, act: 'ask', opts: ['赤いはりは なぜ 北を 指すの？', '北へ 行くと 何が あるの？', 'ぼくにも 持たせて！'] },
-  { n: 17, f: () => ({ who: 'han', ex: 'にっこり', t: ['はりは じしゃく。地球の 北に 引かれる。', 'しるべ石だ。明かりを ともすと きりが 晴れる。', 'まだ だめだ。まず 見て おぼえろ。'][pick.q || 0], sc: { v: 'pic', k: pick.q || 0 } }) },
+  { n: 17, f: () => ({ who: 'han', ex: 'にっこり', t: ['はりは じしゃく。地球の 北に 引かれるんだ。', 'しるべ石だよ。明かりを ともすと きりが 晴れるんだ。', '今は 見て おぼえよう。後で ◯◯にも 持って もらうね。'][pick.q || 0], sc: { v: 'pic', k: pick.q || 0 } }) },
   { n: 18, sc: { v: 'walk', d: 135, N0: 135, N1: 180, T: 3.5 }, act: 'auto', T: 3.9 },
-  { n: 18, who: 'han', ex: 'ふつう', t: 'また 分かれ道だ。コンパスを 出す 前に 言え。北は どっちだ？', sc: { v: 'map', p: 'C', k: 'fork' }, act: 'road', key: 'a18' },
+  { n: 18, who: 'han', ex: 'ふつう', t: 'また 分かれ道だね。コンパスを 出す 前に 当てて みよう。北は どっちかな？', sc: { v: 'map', p: 'C', k: 'fork' }, act: 'road', key: 'a18' },
   { n: 19, f: () => { // 予想が当たり／外れてから選び直して正解／外れ
-      if (pick.a18 != null && pick.a18 !== PL.C.N) { pick.w18 = 1; return { who: 'han', ex: 'ふつう', t: 'おしい。赤いはりで たしかめるぞ。', sc: { v: 'bird', p: 'C', tags: 1, zoom: 1 }, act: 'road', key: 'a18', stay: 1, se: 'bad' }; }
-      return pick.w18 ? { who: 'han', ex: 'にっこり', t: LOK, sc: { v: 'bird', p: 'C', tags: 1, dot: 1, hl: 1 }, se: 'good' } : { who: 'han', ex: 'おどろき', t: 'やるな。見ないで 当てたか。', sc: { v: 'bird', p: 'C', tags: 1, zoom: 1, gold: 1, hl: 1 }, se: 'good' };
+      if (pick.a18 != null && pick.a18 !== PL.C.N) { pick.w18 = 1; return { who: 'han', ex: 'ふつう', t: 'おしい。赤いはりで たしかめよう。', sc: { v: 'bird', p: 'C', tags: 1, zoom: 1 }, act: 'road', key: 'a18', stay: 1, se: 'bad' }; }
+      return pick.w18 ? { who: 'han', ex: 'にっこり', t: LOK, sc: { v: 'bird', p: 'C', tags: 1, dot: 1, hl: 1 }, se: 'good' } : { who: 'han', ex: 'おどろき', t: 'すごいね。見ないで 当てたんだ。', sc: { v: 'bird', p: 'C', tags: 1, zoom: 1, gold: 1, hl: 1 }, se: 'good' };
     } },
   { n: 20, ms: ['ミッション クリア：', '北の しるべ石に ついた！'], clear: 1, sc: { v: 'map', p: 'S', k: 'arrive' }, act: 'follow', dir: 180 },
-  { n: 21, who: 'han', ex: 'にっこり', t: '石に さわれ。◯◯が ともすんだ。', sc: { v: 'map', p: 'S', k: 'touch' }, act: 'tap', after: 2200, hs: 'lit' },
+  { n: 21, who: 'han', ex: 'にっこり', t: '石に さわって みよう。◯◯が ともすんだよ。', sc: { v: 'map', p: 'S', k: 'touch' }, act: 'tap', after: 2200, hs: 'lit' },
   { n: 22, ms: null, who: 'sen', ex: 'おどろき', t: 'おお…！ 北の 石が ともったのじゃ！', sc: { v: 'forest', k: 'one' } },
-  { n: 23, id: 'q23', who: 'han', ex: 'ふつう', t: 'おさらいだ。赤いはりは どこを 指す？', sc: { v: 'quiz' }, act: 'quiz', opts: ['ア　北', 'イ　行きたい 方', 'ウ　画面の 上'], ok: 0, hit: 'q24', miss: 'r23' },
+  { n: 23, id: 'q23', who: 'han', ex: 'ふつう', t: 'おさらいだよ。赤いはりは どこを 指すかな？', sc: { v: 'quiz' }, act: 'quiz', opts: ['ア　北', 'イ　行きたい 方', 'ウ　画面の 上'], ok: 0, hit: 'q24', miss: 'r23' },
   { n: 23, id: 'r23', who: 'han', ex: 'にっこり', t: L10, sc: { v: 'bird', p: 'A', auto: 1, line: 1 }, to: 'q23', se: 'turn', sd: 600 }, // まちがえたら10の絵をもう一度
-  { n: 24, id: 'q24', who: 'han', ex: 'ふつう', t: '地図の 上は、いつも 北か？', sc: { v: 'map', p: 'S', k: 'lit' }, act: 'quiz', opts: ['ちがう', 'そうだ'] },
-  { n: 25, who: 'han', ex: 'にっこり', t: '上が 北とは かぎらない。だから コンパスで たしかめる。', sc: { v: 'three' }, se: 'pop', sd: 5700 },
-  { n: 25, who: 'han', ex: 'ふつう', t: '赤いはりの 指す 北には、ひみつが ある。いつか リーダーが 教えて くれる。', sc: { v: 'bird', p: 'A', k: 'q' } }, // コンテの25b：「二つの 北」のたね
-  { n: 26, who: 'han', ex: 'にっこり', t: 'よく 見ていたな、◯◯。次は 東・南・西だ。', sc: { v: 'forest', k: 'next' }, act: 'btn', b: 'バッジを 受け取る' },
-  { n: 26, sc: { v: 'badge' }, act: 'btn', b: '最初から 見る', to: 0, se: 'badge' },
+  { n: 24, id: 'q24', who: 'han', ex: 'ふつう', t: '地図の 上は、いつも 北かな？', sc: { v: 'map', p: 'S', k: 'lit' }, act: 'quiz', key: 'p24', opts: ['ちがう', 'そうだ'] },
+  { n: 25, f: () => ({ who: 'han', ex: 'にっこり', t: '上が 北とは かぎらないよ。だから コンパスで たしかめるんだ。', t2: pick.p24 === 1 ? 'ぼくも 前は、絵の 上が 北だと 思いこんで いたんだ。' : '', sc: { v: 'three' }, se: 'pop', sd: 5700 }) },
+  { n: 26, who: 'han', ex: 'にっこり', t: 'よく 見ていたね、◯◯。次は 東・南・西だよ。', sc: { v: 'forest', k: 'next' } },
+  { n: 26, who: 'sen', ex: 'ふつう', t: 'じゃが ◯◯よ。北には まだ ひみつが あるのじゃ…。', sc: { v: 'bird', p: 'A', k: 'q' }, act: 'tale', b: 'バッジを 受け取る', skip: 'bdg' }, // 「二つの 北」のたね。班長は ひみつを知らないので、仙人が言う
+  // 仙人の昔話（聞かなくても進める）
+  { n: 26, who: 'sen', ex: 'ふつう', t: '昔話を 1つ。最初の コンパスは、水に うかべた 鉄の 魚だったのじゃ。', sc: { v: 'tale', k: 'fish' } },
+  { n: 26, who: 'sen', ex: 'にっこり', t: '魚の 頭が 南を 指す。だから「<ruby>指南魚<rt>しなんぎょ</rt></ruby>」と よんだのじゃ。', sc: { v: 'tale', k: 'fish', nm: 1 } },
+  { n: 26, who: 'sen', ex: 'ふつう', t: '1000年ほど 前の、中国での 話じゃ。', sc: { v: 'tale', k: 'fish', nm: 1 }, act: 'btn', b: 'バッジを 受け取る' },
+  { n: 26, id: 'bdg', sc: { v: 'badge' }, act: 'btn', b: '最初から 見る', to: 0, se: 'badge' },
 ];
 let ST = Q1, BG0 = 4; // 今見ているクエストのコマと、曲が変わるコマ
 const QUESTS = [['クエスト1「北へ 行け」', Q1, 4]];
 
 // ---- 自分で確かめる：正解の札がコンテの通りか、北が上の場所は無いか、コマが1〜26そろうか、セリフが24字×2行に入るか
 const ok = (c, m) => { if (!c) throw new Error('コンテの検査：' + m); };
-const yk = q => [q.t, q.ms && q.ms.join(' ')].forEach(h => h && ok(!/[一-龥々\d]/.test(yomi(h)), '声の読みが無い：' + yomi(h))); // 声の文に 漢字や数字が残っていないか
+const yk = q => [q.t, q.t2, q.ms && q.ms.join(' ')].concat(q.act === 'ask' ? q.opts : []).forEach(h => { if (!h) return; ok(!/[一-龥々\d]/.test(yomi(h)), '声の読みが無い：' + yomi(h)); ok(h.replace(/<rt>.*?<\/rt>|<[^>]+>/g, '').length <= 48 || h === (q.ms && q.ms.join(' ')), '長い：' + h); }); // 声の文に 漢字や数字が残っていないか。長さは24字×2行まで
 function check(L) { // コマのならびの検査（クエストごと）
   ST = L;
   for (let n = 0; n <= L[L.length - 1].n; n++) ok(idx(n) >= 0, 'コマ' + n + 'が無い');
   L.forEach(s => { const q = s.f ? s.f() : s, t = (q.t || '').replace(/<rt>.*?<\/rt>|<[^>]+>/g, ''); ok(t.length <= 48, '長い：' + t); yk(q); ok(VIEW[q.sc.v], '絵が無い：' + q.sc.v); ok(!q.act || ACT[q.act], 'することが無い：' + q.act); [q.se, q.hs].forEach(k => ok(!k || SND[k], '音が無い：' + k)); });
-  L.forEach(s => { const q = s.f ? s.f() : s; ok(!s.f || Object.keys(s).every(k => k === 'n' || k === 'f'), 'f のコマは n と f だけ（ほかは使われない）：' + s.n); [q.to, q.hit, q.miss, q.alt, q.done].forEach(v => ok(v == null || idx(v) >= 0, '行き先が無い：' + v)); });
+  L.forEach(s => { const q = s.f ? s.f() : s; ok(!s.f || Object.keys(s).every(k => k === 'n' || k === 'f'), 'f のコマは n と f だけ（ほかは使われない）：' + s.n); [q.to, q.hit, q.miss, q.alt, q.done, q.skip].forEach(v => ok(v == null || idx(v) >= 0, '行き先が無い：' + v)); });
   ST = Q1; pick = {};
 }
 (function () {
@@ -567,9 +648,9 @@ function tick(now) {
   if (held && Z.acc != null) Z.acc += dt;
   if (S.need && Z.acc >= S.need && !Z.fin) { Z.fin = 1; held = 0; se('good'); $('ctl').innerHTML = ''; if (S.then === 'tap') Z.want = 1; else later(next, 700); } // おしつづけて、決まった分だけ進んだ
   if (Z.timer && t > Z.timer) { Z.timer = 0; next(); }
-  tg.clearRect(0, 0, W, H); Z.hit = Z.alt = null; VIEW[S.sc.v](S.sc, Z, t);
+  tg.clearRect(0, 0, W, H); Z.hit = Z.alt = Z.zones = null; VIEW[S.sc.v](S.sc, Z, t);
   if (Z.want && Z.hit && !S.quiet) { const b = Math.floor(now / 300) % 2 * 2; g.strokeStyle = '#F8C830'; g.lineWidth = 2; g.beginPath(); g.arc(Z.hit[0], Z.hit[1], Z.hit[2] + b, 0, 7); g.stroke(); const hx = Z.hit[0] + Z.hit[2] * .5, hy = Z.hit[1] + Z.hit[2] * .4 + b; [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(q => spr(HAND, hx + q[0], hy + q[1], 2, { w: '#412402' })); spr(HAND, hx, hy, 2); } // ここをおす
-  if (CH[S.who]) face(CH[S.who], S.ex, now < talkEnd && Math.floor(now / 120) % 2 === 0, now / 1000);
+  const fw = Z.q ? 'me' : Z.dkw || S.who; if (CH[fw]) face(CH[fw], Z.q || Z.dkw ? 'にっこり' : S.ex, now < talkEnd && Math.floor(now / 120) % 2 === 0, now / 1000);
   requestAnimationFrame(tick);
 }
 go(0); requestAnimationFrame(tick);

@@ -2,7 +2,7 @@
 // コマを動かす仕組みと絵の部品は conte.js のものを使う。ここは クエスト2だけの場所・絵・コマ。
 // shortcut: コマ3の「北の道をえらんだ時だけ別のセリフ」は入れていない（どの道でも きりでもどる）。本番（関門6）で入れる。
 (() => {
-  const YEL = '#F8C830', RED = '#E24B4A', WH = { c: '#fcfcfc', z: 9 }, NL = { c: '#fcfcfc', bg: RED, z: 11 }, DL = { bg: YEL, z: 11 };
+  const YEL = '#F8C830', RED = '#E24B4A', WH = { c: '#fcfcfc', z: 9 }, WH0 = { c: '#412402', z: 9 }, NL = { c: '#fcfcfc', bg: RED, z: 11 }, DL = { bg: YEL, z: 11 };
 
   // ---- 場所（N＝画面の上で北の向き。h＝着いた時に班長が向いている向き。来た道は札の道と重ならない）
   Object.assign(PL, {
@@ -54,6 +54,20 @@
         if (m) lab(m, x + 8, 102, { z: 50, c: m === '○' ? RED : '#378ADD' });
         if (sc.res && k) lab('東', x + 8, 56, DL);
       });
+      Z.zones = [62, 178].map(x => [x, 101, 52]);
+    },
+    // 朝、東を向いて見た空（左が北）。k=1 太陽がのぼる、2 コンパスの東のしるしと太陽がずれている（夏）、3 夏・春と秋・冬の3つの太陽
+    sun(sc, Z, t) {
+      const ex = 132, hy = 138, sx = [86, ex, 178], y = sc.k === 3 ? 98 : mix(150, 98, sm(t / 2.5));
+      g.fillStyle = '#F5C4B3'; g.fillRect(0, 0, W, H);
+      if (sc.k === 3) [['夏', 0], ['春と 秋', 1], ['冬', 2]].forEach(q => { const u = sm((t - q[1] * .5) / .6); if (u <= 0) return; glow(sx[q[1]], y, 13, YEL, .9 * u); lab(q[0], sx[q[1]], y - 26, { bg: '#fcfcfc', z: 10 }); });
+      else glow(sc.k === 2 ? sx[0] : ex, y, 18, YEL, .9);
+      g.fillStyle = '#3B6D11'; g.fillRect(0, hy, W, 62); for (let i = 0; i < 9; i++) disc(14 + i * 27, hy, 13, '#3B6D11');
+      spr(MEB, 60, 152, 2); spr(HANB, 148, 152, 2);
+      if (sc.k > 1) { g.fillStyle = '#633806'; g.fillRect(ex - 1, hy - 18, 3, 22); lab('東', ex, hy - 26, DL); comp(206, 168, 17, 0, 270, 0, { noStr: 1 }); lab('コンパスの 東', 200, 190, WH); } // 東のしるしは コンパスで決めた（はりは左＝北を指す）
+      if (sc.k === 3) { lab('北より', 40, 60, WH0); lab('南より', 212, 60, WH0); }
+      if (sc.mark && t > .4) { g.strokeStyle = RED; g.lineWidth = 2; g.beginPath(); g.moveTo(sx[0], hy - 34); g.lineTo(ex, hy - 34); g.stroke(); lab('ずれ', (sx[0] + ex) / 2, hy - 44, { bg: '#fcfcfc', z: 10 }); }
+      lab(sc.k === 3 ? '朝の 太陽が のぼる 所' : '朝の 空（東を 向いて 見る）', 72, 12, WH0);
     },
     // 質問の答えの絵（17番）
     pic2(sc, Z, t) {
@@ -80,82 +94,101 @@
 
   // ---- コマ（n＝コンテの番号）
   const B = (ex, t, sc, o) => Object.assign({ who: 'han', ex, t, sc }, o), bd = (p, o) => Object.assign({ v: 'bird', p, side: p === 'A' }, o);
+  const Ld = (ex, t, sc, o) => Object.assign({ who: 'lead', ex, t, sc }, o), SUN2 = { v: 'sun', k: 2, mark: 1 }, SUN3 = { v: 'sun', k: 3 };
   const MS = (a, b) => ['ミッション：' + a, b], stn = (n, name) => [ // しるべ石に着く → さわると小さな明かり
     { n, ms: ['ミッション クリア：', name + 'の しるべ石に ついた！'], clear: 1, sc: { v: 'map', p: 'S', k: 'arrive', lc: YEL }, act: 'follow', dir: 180 },
     { n, sc: { v: 'map', p: 'S', k: 'touch', lc: YEL }, act: 'tap', then: 'next', after: 1900, hs: 'lit' }];
   const RND = t => { const u = Math.min(7.999, Math.max(0, t - .7) / 1.1); return 90 * (Math.floor(u) + sm((u % 1) * 2.2)); }; // 北から時計と同じ向きに、4分の1ずつ2周
   const RDIR = t => { const u = Math.min(7.999, Math.max(0, t - .7) / 1.1) % 4, d = { 0: '北' }; if (u >= .45) d[90] = '東'; if (u >= 1.45) d[180] = '南'; if (u >= 2.45) d[270] = '西'; return d; };
   const NE = { 0: '北', 90: '東' };
-  const R29 = bd('A', { hf: RND, dirs: RDIR }), T29 = '北、東、南、西。', T31 = '気を つけろ。右手が いつも 東とは かぎらない。', S31 = bd('A', { hf: t => 180 * sm((t - 1.8) / 1.6), arm: 'R', dirs: t => t > 3.6 ? { 0: '北', 90: '東', 270: '西' } : NE }); // 南を向くと、右手の先は西になる
+  const R29 = bd('A', { hf: RND, dirs: RDIR }), T29 = '北、東、南、西。', T31 = '気を つけよう。右手が いつも 東とは かぎらないよ。', S31 = bd('A', { hf: t => 180 * sm((t - 1.8) / 1.6), arm: 'R', dirs: t => t > 3.6 ? { 0: '北', 90: '東', 270: '西' } : NE }); // 南を向くと、右手の先は西になる
   const NES = { 0: '北', 90: '東', 180: '南' }, ALL = { 0: '北', 90: '東', 180: '南', 270: '西' }, OP3 = ['東', '南', '西'];
   const K2 = [
     Q1[0],
-    { n: 0, who: 'na', t: 'きみの 名前を 教えて。', sc: { v: 'name' }, act: 'name' },
+    { n: 0, who: 'na', t: 'きみの 名前を 教えて ください。', sc: { v: 'name' }, act: 'name' },
     // 場面1：のこり3つの石
     { n: 1, who: 'sen', ex: 'ふつう', t: '北の 石は ともった。次は 東、南、西の 石じゃ。', sc: { v: 'forest', k: 'next' } },
     { n: 2, ms: MS('東の しるべ石へ 行く。', '東は どっちかな？'), sc: { v: 'map', p: 'A', k: 'self' }, act: 'walk1' },
     { n: 3, who: 'me', ex: 'こまった', t: 'きりで 先が 見えない。東って どっちだ…？', sc: { v: 'map', p: 'A', k: 'meet' }, act: 'btn', b: 'コンパス' },
     // 場面2：東（北を向いて、右手）
-    B('ふつう', '東か。まず コンパスで 北を さがす。', bd('A', { zoom: 1 }), { n: 4, se: 'item' }),
-    B('ふつう', '体ごと 北を 向く。赤いはりの 指す 方だ。', bd('A', { face: 1, dot: 1 }), { n: 5, se: 'turn', sd: 400 }),
-    B('にっこり', '北を 向いたまま、右手を 横へ のばす。指の 先が 東だ。', bd('A', { face: 2, arm: 'R', armin: 1, armg: 1, rv: 'back', dirs: NE, gd: 1 }), { n: 6, act: 'tap', hs: 'pop' }),
+    B('ふつう', '東だね。まず コンパスで 北を さがそう。', bd('A', { zoom: 1 }), { n: 4, se: 'item' }),
+    B('ふつう', '体ごと 北を 向くよ。赤いはりの 指す 方だね。', bd('A', { face: 1, dot: 1 }), { n: 5, se: 'turn', sd: 400 }),
+    B('にっこり', '北を 向いたまま、右手を 横へ のばす。指の 先が 東だよ。', bd('A', { face: 2, arm: 'R', armin: 1, armg: 1, rv: 'back', dirs: NE, gd: 1 }), { n: 6, act: 'tap', hs: 'pop' }),
     { n: 7, ms: MS('東の しるべ石へ 行く。', '北を 向くと 右手の 道だ。そこを 行こう。'), sc: { v: 'map', p: 'A', k: 'lead', d: 0 }, act: 'follow', dir: 0 },
     { n: 7, sc: { v: 'walk', d: 0, N0: 270, N1: 135, T: 3.5 }, act: 'auto', T: 3.9 },
-    B('ふつう', '分かれ道だ。北を 向いて、右手を のばすぞ。', bd('D', { face: 1, arm: 'R' }), { n: 8, se: 'turn', sd: 400 }),
-    B('にっこり', '◯◯、東は どっちだ？ 道を えらべ。', bd('D', { face: 2, arm: 'R', tags: 1 }), { n: 9, act: 'road', key: 'b9' }),
+    B('ふつう', '分かれ道だね。北を 向いて、右手を のばすよ。', bd('D', { face: 1, arm: 'R' }), { n: 8, se: 'turn', sd: 400 }),
+    B('にっこり', '◯◯、東は どっちかな？ 道を えらんで みよう。', bd('D', { face: 2, arm: 'R', tags: 1 }), { n: 9, act: 'road', key: 'b9' }),
     { n: 10, f: () => pick.b9 == null || pick.b9 === at('D', 90)
-        ? B('にっこり', 'そうだ。北を 向いて 右手の 方だ。', bd('D', { face: 2, arm: 'R', tags: 1, dirs: { 90: '東' }, hlo: 90 }), { se: 'good' })
-        : B('ふつう', pick.b9 === PL.D.N ? 'そっちは 北だ。ぼくの 右手を 見ろ。' : '画面の 右じゃ ない。ぼくの 右手を 見ろ。', bd('D', { face: 2, arm: 'R', armg: 1, tags: 1 }), { act: 'road', key: 'b9', stay: 1, se: 'bad' }) },
+        ? B('にっこり', 'そうだね。北を 向いて 右手の 方だよ。', bd('D', { face: 2, arm: 'R', tags: 1, dirs: { 90: '東' }, hlo: 90 }), { se: 'good' })
+        : B('ふつう', pick.b9 === PL.D.N ? 'おしい。そっちは 北だよ。ぼくの 右手を 見て みよう。' : pick.b9 < 0 ? 'おしい。ぼくの 右手を 見て みよう。' : 'おしい。画面の 右では ないよ。ぼくの 右手を 見て みよう。', bd('D', { face: 2, arm: 'R', armg: 1, tags: 1 }), { t2: pick.b9 < 0 ? '' : 'ぼくも 初めは、いつも 右が 東だと 思って いたんだ。', act: 'road', key: 'b9', stay: 1, se: 'bad' }) },
     ...stn(11, '東'),
     // 場面3：南（北を向いて、後ろ）
     { n: 12, ms: MS('南の しるべ石へ 行く。', '南は どっちかな？'), sc: { v: 'map', p: 'A', k: 'meet' }, act: 'btn', b: 'コンパス' },
-    B('ふつう', 'まず 北を 向く。南は ぼくの 後ろだ。', bd('A', { face: 1, arm: 'B', armg: 1, rv: 'back', dirs: { 0: '北', 180: '南' } }), { n: 13, se: 'turn', sd: 400 }),
-    B('にっこり', '北と 南は 反対どうしだ。', bd('A', { face: 2, axis: 1, dirs: { 0: '北', 180: '南' } }), { n: 14, se: 'pop', sd: 500 }),
+    B('ふつう', 'まず 北を 向くよ。南は ぼくの 後ろだね。', bd('A', { face: 1, arm: 'B', armg: 1, rv: 'back', dirs: { 0: '北', 180: '南' } }), { n: 13, se: 'turn', sd: 400 }),
+    B('にっこり', '北と 南は 反対どうしなんだ。', bd('A', { face: 2, axis: 1, dirs: { 0: '北', 180: '南' } }), { n: 14, se: 'pop', sd: 500 }),
     { n: 15, ms: MS('南の しるべ石へ 行く。', '北の 反対、後ろの 道を 行こう。'), sc: { v: 'map', p: 'A', k: 'lead', d: 90 }, act: 'follow', dir: 90 },
     { n: 16, who: 'me', ex: 'ふつう', t: '', sc: { v: 'walk', d: 90, N0: 270, N1: 270 }, act: 'ask', opts: ['東は だれが 決めたの？', '右手は、ぼくの 右手でも いいの？', '北が 分からない 時は？'] },
-    { n: 17, f: () => B('にっこり', ['大昔の 人だ。太陽が のぼる 方を 東と よんだ。', 'いいぞ。ただし ◯◯が 北を 向いている 時だけだ。', 'だから コンパスを 出す。北が 分かれば、ぜんぶ 分かる。'][pick.q || 0], { v: 'pic2', k: pick.q || 0 }) },
+    { n: 17, f: () => B('にっこり', ['大昔の 人だよ。太陽が のぼる 方を 東と よんだんだ。', 'いいよ。ただし ◯◯が 北を 向いている 時だけだよ。', 'だから コンパスを 出すんだ。北が 分かれば、ぜんぶ 分かるよ。'][pick.q || 0], { v: 'pic2', k: pick.q || 0 }) },
+    // 班長のまちがい「朝は 太陽を 見れば コンパスは いらない」→ リーダーが後ろから声をかける（リーダーの顔は ここが初めて）
+    B('にっこり', 'いい 事を 教えるよ。東は 太陽が のぼる 方なんだ。', { v: 'sun', k: 1 }, { n: 17 }),
+    B('にっこり', 'だから 朝は、太陽を 見れば コンパスは いらないよ。', { v: 'sun', k: 2 }, { n: 17, act: 'are', hit: 'a17' }),
+    B('おどろき', '…あれ？ 東の しるしと 少し ずれてる。', SUN2, { n: 17, to: 'c17' }),
+    { n: 17, id: 'a17', who: 'me', ex: 'おどろき', t: 'あれ？ 太陽と 東の しるしが ずれてるよ？', sc: SUN2 },
+    B('にっこり', 'よく 気づいたね、◯◯。ぼくより 先だ。', SUN2, { n: 17, se: 'good' }),
+    Ld('ふつう', 'アカネ、そこは 少し ちがう。', SUN2, { n: 17, id: 'c17', se: 'sur' }),
+    B('おどろき', 'リーダー！ 後ろに いたんですか。', SUN2, { n: 17 }),
+    Ld('にっこり', 'ずっと 後ろを 歩いて いた。<ruby>班<rt>はん</rt></ruby>長に まかせる つもりでな。', SUN2, { n: 17 }),
+    Ld('ふつう', '太陽が のぼる 所は、季節で 動くんだ。', SUN3, { n: 17, se: 'pop', sd: 900 }),
+    Ld('ふつう', '夏は 東より 北、冬は 東より 南。真東から のぼるのは 春と 秋だけだ。', SUN3, { n: 17 }),
+    B('こまった', 'ごめん、◯◯。たしかめずに 言い切ったよ。ぼくの まちがいだ。', SUN3, { n: 17 }),
+    Ld('にっこり', 'おれも 夏の 朝、太陽を 東と 決めて 歩いて、道を 外れた。', SUN3, { n: 17 }),
+    Ld('ふつう', 'では ◯◯。いつでも 東が 分かるのは どっちだ？', SUN3, { n: 17, id: 'q17', act: 'quiz', opts: ['太陽', 'コンパス'], ok: 1, hit: 'o17', miss: 'x17' }),
+    Ld('ふつう', 'おしい。太陽は 季節で 動く。コンパスは 動かない。', SUN3, { n: 17, id: 'x17', to: 'q17' }),
+    Ld('にっこり', 'そうだ。だから コンパスを 出す。アカネ、続きを たのむ。', { v: 'pic2', k: 2 }, { n: 17, id: 'o17' }),
     { n: 18, sc: { v: 'walk', d: 90, N0: 270, N1: 180, T: 3.5 }, act: 'auto', T: 3.9 },
-    B('ふつう', '分かれ道だ。北を 向くぞ。南は どっちだ？', bd('E', { face: 1, tags: 1 }), { n: 18, act: 'road', key: 'b18', se: 'turn', sd: 400 }),
+    B('ふつう', '分かれ道だね。北を 向くよ。南は どっちかな？', bd('E', { face: 1, tags: 1 }), { n: 18, act: 'road', key: 'b18', se: 'turn', sd: 400 }),
     { n: 19, f: () => pick.b18 == null || pick.b18 === at('E', 180)
-        ? B('にっこり', 'そうだ。北の 反対、ぼくの 後ろだ。', bd('E', { face: 2, tags: 1, dirs: { 180: '南' }, hlo: 180 }), { se: 'good' })
-        : B('ふつう', 'ぼくの せなかを 見ろ。', bd('E', { face: 2, tags: 1, arm: 'B', armg: 1 }), { act: 'road', key: 'b18', stay: 1, se: 'bad' }) },
+        ? B('にっこり', 'そうだね。北の 反対、ぼくの 後ろだよ。', bd('E', { face: 2, tags: 1, dirs: { 180: '南' }, hlo: 180 }), { se: 'good' })
+        : B('ふつう', 'おしい。ぼくの せなかを 見て みよう。', bd('E', { face: 2, tags: 1, arm: 'B', armg: 1 }), { t2: pick.b18 < 0 ? '' : 'ぼくは 前に、北と 南を 取りちがえて、反対へ 歩いたんだ。', act: 'road', key: 'b18', stay: 1, se: 'bad' }) },
     ...stn(20, '南'),
     // 場面4：西（先に予想する）
     { n: 21, ms: MS('西の しるべ石へ 行く。', '西は どっちかな？'), sc: { v: 'map', p: 'A', k: 'meet' }, act: 'btn', b: 'コンパス' },
-    B('にっこり', '右手が 東、後ろが 南だった。西は どっちだと 思う？', bd('A', { face: 1, rv: 'back', dirs: NES }), { n: 22, act: 'quiz', key: 'p22', opts: ['左手の 方', '前', '右手の 方'] }),
-    { n: 23, f: () => B(pick.p22 ? 'ふつう' : 'にっこり', (pick.p22 ? 'おしい。' : 'そうだ。') + '北を 向いて、左手の 方が 西だ。', bd('A', { face: 2, arm: 'L', armin: 1, armg: 1, rv: 'back', dirs: ALL }), { se: 'pop', sd: 700 }) },
-    { n: 24, id: 'q24', ms: MS('西の しるべ石へ 行く。', '北を 向くと 左手の 道だ。◯◯が 先に 歩け。'), sc: { v: 'map', p: 'A', k: 'self', d: 180 }, act: 'walk1', miss: 'h24', to: 'k25' },
+    B('にっこり', '右手が 東、後ろが 南だったね。西は どっちだと 思う？', bd('A', { face: 1, rv: 'back', dirs: NES }), { n: 22, act: 'quiz', key: 'p22', opts: ['左手の 方', '前', '右手の 方'] }),
+    { n: 23, f: () => B(pick.p22 ? 'ふつう' : 'にっこり', (pick.p22 < 0 ? '' : pick.p22 ? 'おしい。' : 'そうだね。') + '北を 向いて、左手の 方が 西だよ。', bd('A', { face: 2, arm: 'L', armin: 1, armg: 1, rv: 'back', dirs: ALL }), { se: 'pop', sd: 700 }) },
+    { n: 24, id: 'q24', ms: MS('西の しるべ石へ 行く。', '北を 向くと 左手の 道だ。◯◯が 先に 歩こう。'), sc: { v: 'map', p: 'A', k: 'self', d: 180 }, act: 'walk1', miss: 'h24', to: 'k25' },
     { n: 24, id: 'h24', sc: bd('A', { face: 2, arm: 'L', armin: 1, armg: 1, dirs: { 0: '北', 270: '西' } }), act: 'auto', T: 2.8, to: 'q24' }, // 外れたら、班長が左手をのばして見せる
     { n: 25, id: 'k25', sc: { v: 'walk', d: 180, N0: 270, N1: 45, T: 3.5 }, act: 'auto', T: 3.9 },
-    B('ふつう', '分かれ道だ。こんどは コンパスだけ。西は どっちだ？', bd('F', { tags: 1, wob: 1 }), { n: 25, act: 'road', key: 'b25' }),
+    B('ふつう', '分かれ道だね。こんどは コンパスだけ。西は どっちかな？', bd('F', { tags: 1, wob: 1 }), { n: 25, act: 'road', key: 'b25' }),
     { n: 26, f: () => {
-        if (pick.b25 != null && pick.b25 !== at('F', 270)) { pick.w25 = 1; return B('ふつう', 'ぼくが 北を 向く。左手を 見ろ。', bd('F', { face: 1, arm: 'L', armg: 1, tags: 1 }), { act: 'road', key: 'b25', stay: 1, se: 'bad' }); }
-        return pick.w25 ? B('にっこり', 'そうだ。北を 向いて、左手の 方が 西だ。', bd('F', { face: 2, arm: 'L', tags: 1, dirs: { 270: '西' }, hlo: 270 }), { se: 'good' })
-          : B('おどろき', 'やるな。頭の 中で 北を 向いたな。', bd('F', { tags: 1, dirs: { 270: '西' }, hlo: 270, gold: 1 }), { se: 'good' });
+        if (pick.b25 != null && pick.b25 !== at('F', 270)) { pick.w25 = 1; return B('ふつう', 'おしい。ぼくが 北を 向くよ。左手を 見て みよう。', bd('F', { face: 1, arm: 'L', armg: 1, tags: 1 }), { act: 'road', key: 'b25', stay: 1, se: 'bad' }); }
+        return pick.w25 ? B('にっこり', 'そうだね。北を 向いて、左手の 方が 西だよ。', bd('F', { face: 2, arm: 'L', tags: 1, dirs: { 270: '西' }, hlo: 270 }), { se: 'good' })
+          : B('おどろき', 'すごいね。頭の 中で 北を 向いたんだね。', bd('F', { tags: 1, dirs: { 270: '西' }, hlo: 270, gold: 1 }), { se: 'good' });
       } },
     ...stn(27, '西'),
     // 場面5：4つをまとめる
-    B('ふつう', '4つ そろった。時計と 同じ 回り方で 言うぞ。', bd('A', { face: 2, cw: 1, rv: 'clock' }), { n: 28, ms: null }),
+    B('ふつう', '4つ そろったね。時計と 同じ 回り方で 言うよ。', bd('A', { face: 2, cw: 1, rv: 'clock' }), { n: 28, ms: null }),
     B('にっこり', T29, R29, { n: 29, se: 'turn', sd: 700 }),
-    B('ふつう', 'この 4つを まとめて、方位と よぶ。', bd('A', { face: 2, dirs: ALL, ring: 1 }), { n: 29, se: 'pop', sd: 900 }),
-    B('ふつう', '◯◯も 言え。北の 次は？', bd('A', { face: 2, dirs: { 0: '北' } }), { n: 30, id: 'q30a', act: 'quiz', opts: OP3, ok: 0, hit: 'q30b', miss: 'r30a' }),
+    B('ふつう', 'この 4つを まとめて、方位と よぶんだ。', bd('A', { face: 2, dirs: ALL, ring: 1 }), { n: 29, se: 'pop', sd: 900 }),
+    B('ふつう', '◯◯も 言って みよう。北の 次は？', bd('A', { face: 2, dirs: { 0: '北' } }), { n: 30, id: 'q30a', act: 'quiz', opts: OP3, ok: 0, hit: 'q30b', miss: 'r30a' }),
     B('にっこり', T29, R29, { n: 30, id: 'r30a', to: 'q30a', se: 'turn', sd: 700 }),
     B('ふつう', '東の 次は？', bd('A', { face: 2, dirs: NE }), { n: 30, id: 'q30b', act: 'quiz', opts: OP3, ok: 1, hit: 'q30c', miss: 'r30b' }),
     B('にっこり', T29, R29, { n: 30, id: 'r30b', to: 'q30b', se: 'turn', sd: 700 }),
     B('ふつう', '南の 次は？', bd('A', { face: 2, dirs: NES }), { n: 30, id: 'q30c', act: 'quiz', opts: OP3, ok: 2, hit: 'k31', miss: 'r30c' }),
     B('にっこり', T29, R29, { n: 30, id: 'r30c', to: 'q30c', se: 'turn', sd: 700 }),
     B('こまった', T31, S31, { n: 31, id: 'k31', se: 'turn', sd: 1800 }),
-    B('ふつう', '右手が 東に なるのは、どっちの ぼくだ？', { v: 'two' }, { n: 32, id: 'q32', act: 'quiz', opts: ['ア', 'イ'], ok: 1, hit: 'k32', miss: 'r32' }),
+    B('ふつう', '右手が 東に なるのは、どっちの ぼくかな？', { v: 'two' }, { n: 32, id: 'q32', act: 'quiz', opts: ['ア', 'イ'], ok: 1, hit: 'k32', miss: 'r32' }),
     B('こまった', T31, S31, { n: 32, id: 'r32', to: 'q32', se: 'turn', sd: 1800 }),
-    B('にっこり', '北を 向いた 時だけ、右手が 東だ。', { v: 'two', res: 1 }, { n: 32, id: 'k32', se: 'good' }),
-    B('ふつう', '最後だ。南の 道は どれだ？', bd('G', { solo: 1, tags: 1, wob: 1 }), { n: 33, act: 'road', key: 'b33a' }),
+    B('にっこり', '北を 向いた 時だけ、右手が 東だよ。', { v: 'two', res: 1 }, { n: 32, id: 'k32', se: 'good' }),
+    B('ふつう', '最後だよ。南の 道は どれかな？', bd('G', { solo: 1, tags: 1, wob: 1 }), { n: 33, act: 'road', key: 'b33a' }),
     { n: 33, f: () => pick.b33a == null || pick.b33a === at('G', 180)
         ? B('ふつう', '東の 道は？', bd('G', { solo: 1, tags: 1, dirs: { 180: '南' } }), { act: 'road', key: 'b33b' })
-        : B('ふつう', 'ぼくが 北を 向く。せなかを 見ろ。', bd('G', { face: 1, arm: 'B', armg: 1, tags: 1 }), { act: 'road', key: 'b33a', stay: 1, se: 'bad' }) },
+        : B('ふつう', 'おしい。ぼくが 北を 向くよ。せなかを 見て みよう。', bd('G', { face: 1, arm: 'B', armg: 1, tags: 1 }), { act: 'road', key: 'b33a', stay: 1, se: 'bad' }) },
     { n: 33, f: () => pick.b33b == null || pick.b33b === at('G', 90)
-        ? B('にっこり', 'よく おぼえたな、◯◯。次は 方位の 数字だ。', { v: 'forest', k: 'four' }, { act: 'btn', b: 'バッジを 受け取る', se: 'good' })
-        : B('ふつう', 'ぼくが 北を 向く。右手を 見ろ。', bd('G', { face: 1, arm: 'R', armg: 1, tags: 1 }), { act: 'road', key: 'b33b', stay: 1, se: 'bad' }) },
-    { n: 33, sc: { v: 'badge', t1: 'クエスト2 クリア！', t2: '四つの 方位の バッジ' }, act: 'btn', b: '最初から 見る', to: 0, se: 'badge' },
+        ? B('にっこり', 'よく おぼえたね、◯◯。次は 方位の 数字だよ。', { v: 'forest', k: 'four' }, { act: 'tale', b: 'バッジを 受け取る', skip: 'bdg', se: 'good' })
+        : B('ふつう', 'おしい。ぼくが 北を 向くよ。右手を 見て みよう。', bd('G', { face: 1, arm: 'R', armg: 1, tags: 1 }), { act: 'road', key: 'b33b', stay: 1, se: 'bad' }) },
+    { n: 33, who: 'sen', ex: 'ふつう', t: '北と 南の 取りちがえは、なれた 者にも いちばん 多い まちがいじゃ。', sc: bd('A', { face: 2, axis: 1, dirs: { 0: '北', 180: '南' } }) }, // 仙人の昔話
+    { n: 33, who: 'sen', ex: 'にっこり', t: 'わしも わかい ころ、反対へ 半日 歩いたのじゃ。', sc: bd('A', { face: 2, axis: 1, dirs: { 0: '北', 180: '南' } }), act: 'btn', b: 'バッジを 受け取る' },
+    { n: 33, id: 'bdg', sc: { v: 'badge', t1: 'クエスト2 クリア！', t2: '四つの 方位の バッジ' }, act: 'btn', b: '最初から 見る', to: 0, se: 'badge' },
   ];
   QUESTS.push(['クエスト2「四つの 方位」', K2, 2]);
 
