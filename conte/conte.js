@@ -52,6 +52,7 @@ function mist(x, y, w, h, a, t) { // ふちの きり
 }
 function veil(a) { if (a > 0) { g.fillStyle = 'rgba(255,255,255,' + Math.min(1, a) + ')'; g.fillRect(0, 0, W, H); } }
 function edge(cx, cy, hw, hh, a) { const dx = vx(a), dy = vy(a), s = Math.min(hw / Math.abs(dx || 1e-9), hh / Math.abs(dy || 1e-9)); return [cx + dx * s, cy + dy * s]; } // 画面のふちの、その向きの点
+function star5(x, y, r, a) { if (r <= 0) return; glow(x, y, r * .7, '#F8C830', .35 * a); g.fillStyle = '#F8C830'; g.beginPath(); for (let i = 0; i < 10; i++) { const d = i % 2 ? r * .45 : r; g.lineTo(x + vx(i * 36) * d, y + vy(i * 36) * d); } g.fill(); } // 金の星（赤は使わない）
 const SP = { han: [HANF, HANB], me: [MEF, MEB] };
 function who(kind, x, y, back, t, walk) { if (walk) step(); spr(SP[kind][back ? 1 : 0], x - 12, y - 22 - (walk && Math.floor(t * 6) % 2 ? 1 : 0), 2); } // (x,y)＝足もと
 function stone(x, y, lit, t, c) { if (lit) glow(x, y - 10, 11 + Math.sin(t * 4), '#F8C830', .55); spr(STONE, x - 10, y - 20, 2, lit ? { r: c || '#E24B4A' } : null); } // c＝明かりの色（北は赤）
@@ -123,6 +124,26 @@ function face(ch, ex, open, t) {
 // ---- 進行
 let cur = 0, S = null, Z = {}, t0 = 0, gen = 0, nameV = 'きみ', pick = {}, tapFn = null, held = 0, lastT = 0;
 let askQ = null, dk = 0, sfx = 'さん'; // askQ＝きみが今えらんだ質問（次のコマで先に読む）。dk＝「わからない」をえらんだ直後。sfx＝よび方
+// ---- 記録（この スマホの中にだけ残す。キーは cq2。第1版の cq とは別）：名前・よび方・クリア・見やぶり・予想の星・外でためした印
+const SV = (() => { try { return JSON.parse(localStorage.cq2) || {}; } catch { return {}; } })();
+['done', 'are', 'star', 'out'].forEach(k => { if (!SV[k] || typeof SV[k] !== 'object') SV[k] = {}; });
+const save = () => { try { localStorage.cq2 = JSON.stringify(SV); } catch {} }; // 保存できない機種でも、遊びは止めない
+const setName = () => { sfx = SV.sfx || 'さん'; nameV = SV.name ? SV.name + (sfx === 'よびすて' ? '' : sfx) : 'きみ'; };
+const qi = () => QUESTS.findIndex(q => q[1] === ST);                                         // 今のクエストの番号（0〜）
+const cnt = (o, q) => Object.keys(o).filter(k => q == null || k.split(':')[0] == q).length;    // 記録の数（q を省くと全クエスト）
+const areN = q => QUESTS.filter((x, i) => q == null || i === q).reduce((a, x) => a + x[1].filter(s => s.act === 'are').length, 0); // 先ぱいがまちがえる場面の数
+const start = q => { ST = q[1]; BG0 = q[2]; go(SV.name && ST[1].act === 'name' ? 2 : 1); };   // 名前を覚えていれば、名前のコマは とばす
+let ren = 0, praised = 0; // ren＝始まりの画面から名前を変えている。praised＝仙人の一言を もう出した
+// 予想の星：答えが分かるコマの番号 → 予想が当たっていたか（クエストの順）
+const STAR = [{ 19: () => pick.a18 === PL.C.N && !pick.w18 }, { 23: () => pick.p22 === 0 }, { 16: () => pick.p14 === 2 }, { 9: () => pick.p6 === 1, 38: () => pick.p35 === 1 }, { 16: () => pick.p15 === 1 }];
+// 外で ためそう カード：[話す人, 文]（クエストの順）。夜の課題には「家の 人と いっしょに」を入れる
+const OUT = [
+  ['han', '自分の 部屋の まどは、どの 方位を 向いて いるかな？'],
+  ['han', '家の 前で 北を 向いて、右手を のばそう。指の 先に 何が あるかな？'],
+  ['han', '飛行場の 写真で、道に 書かれた 数字を さがして みよう。'],
+  ['lead', '家の 人と いっしょに、7つ星から <ruby>北極星<rt>ほっきょくせい</rt></ruby>を さがして みよう。'],
+  ['han', '体で 北を 向いてから、スマホで 答え合わせを して みよう。'],
+], MIYA = '◯◯よ。先ぱいの まちがいを 見やぶったのう。';
 const later = (fn, ms) => { const c = gen; setTimeout(() => { if (c === gen) fn(); }, ms); }; // コマが変わったら やめる
 const idx = v => ST.findIndex(s => typeof v === 'number' ? s.n === v : s.id === v);
 const next = () => go(S.to != null ? idx(S.to) : Math.min(ST.length - 1, cur + 1));
@@ -140,7 +161,7 @@ const YOMI = {
   // 版11で足した読み（人物の見直しの新しいセリフ）
   '真北': 'しんぽく', '磁北線': 'じほくせん', '磁北': 'じほく', '北極星': 'ほっきょくせい', '北極点': 'ほっきょくてん', '那覇': 'なは', '札幌': 'さっぽろ', '指南魚': 'しなんぎょ', '飛行場': 'ひこうじょう', '作戦': 'さくせん', '季節': 'きせつ', '学者': 'がくしゃ', '船長': 'せんちょう', '船乗り': 'ふなのり', '中国': 'ちゅうごく', '千葉': 'ちば', '最初': 'さいしょ', '昔話': 'むかしばなし', '日数': 'にっすう', '半日': 'はんにち', '真東': 'まひがし',
   '365日': 'さんびゃくろくじゅうごにち', '360日': 'さんびゃくろくじゅうにち', '1年': 'いちねん', '10人': 'じゅうにん', '3人': 'さんにん', '500年前': 'ごひゃくねんまえ', '77万年前': 'ななじゅうななまんねんまえ', '1000年': 'せんねん', '09': 'ゼロきゅう',
-  'わたり鳥': 'わたりどり', 'さがし方': 'さがしかた', '話す': 'はなす', '教わ': 'おそわ', '外れ': 'はずれ', '決め方': 'きめかた', '目かくし': 'めかくし', '初め': 'はじめ',
+  'わたり鳥': 'わたりどり', '先ぱい': 'せんぱい', '答え合わせ': 'こたえあわせ', '部屋': 'へや', '写真': 'しゃしん', '家': 'いえ', 'さがし方': 'さがしかた', '話す': 'はなす', '教わ': 'おそわ', '外れ': 'はずれ', '決め方': 'きめかた', '目かくし': 'めかくし', '初め': 'はじめ',
   '事': 'こと', '説': 'せつ', '海': 'うみ', '鳥': 'とり', '魚': 'さかな', '車': 'くるま', '船': 'ふね', '水': 'みず', '木': 'き', '朝': 'あさ', '昼': 'ひる', '春': 'はる', '夏': 'なつ', '秋': 'あき', '冬': 'ふゆ', '円': 'えん', '年': 'ねん', '役': 'やく', '楽': 'らく', '何': 'なに', '後': 'あと', '目': 'め',
   '取': 'と', '切': 'き', '無': 'な', '感': 'かん', '多': 'おお', '進': 'すす', '置': 'お', '続': 'つづ', '残': 'のこ', '書': 'か', '広': 'ひろ', '伝': 'つた',
   '教': 'おし', '消': 'き', '明': 'あ', '行': 'い', '見': 'み', '回': 'まわ', '向': 'む', '歩': 'ある', '曲': 'ま', '引': 'ひ', '晴': 'は', '言': 'い', '当': 'あ', '思': 'おも', '止': 'と', '決': 'き', '近': 'ちか', '動': 'うご', '早': 'はや', '考': 'かんが', '問': 'と', '知': 'し', '使': 'つか', '作': 'つく', '通': 'とお', '聞': 'き', '変': 'か', '流': 'なが', '直': 'なお', '学': 'まな', '立': 'た', '持': 'も', '強': 'つよ',
@@ -230,11 +251,18 @@ document.addEventListener('visibilitychange', () => { // 画面が隠れたら�
 
 function go(k) {
   if (k === 0) pick = {};
-  cur = k; gen++; const raw = ST[k]; S = raw.f ? Object.assign({ n: raw.n }, raw.f()) : raw;
+  cur = k; gen++; let raw = ST[k];
+  if (raw.sc && raw.sc.v === 'badge') { // 先ぱいのまちがいを全部見やぶっていたら、バッジの前に仙人の一言
+    const q = qi(); praised = !praised && areN(q) && cnt(SV.are, q) >= areN(q) ? 1 : 0;
+    if (praised) { cur = k - 1; raw = { n: raw.n, who: 'sen', ex: 'にっこり', t: MIYA, sc: { v: 'badge', pre: 1 }, se: 'good' }; }
+  } else praised = 0;
+  S = raw.f ? Object.assign({ n: raw.n }, raw.f()) : raw; if (S.act !== 'name') ren = 0;
   bgm(S.n >= BG0 ? 'scroll' : 'title'); // クエストの前（始まり〜）と、クエストの中（最初のミッションから）
   const q = askQ, soft = dk; askQ = null; dk = 0;
   if (S.se && !(soft && S.se === 'bad')) later(() => se(S.se), S.sd || 250); // 「わからない」の後は、外れの音を鳴らさない
   Z = {}; t0 = performance.now(); tapFn = null; held = 0; $('ctl').innerHTML = '';
+  const sf = (STAR[qi()] || {})[S.n]; if (sf && idx(S.n) === k && sf()) { Z.star = 1; SV.star[qi() + ':' + S.n] = 1; save(); later(() => se('lit'), 900); } // 予想が当たった：星が光る（数えるのは1回だけ）
+  $('rs').style.display = k ? 'none' : '';
   let jm = k; while (jm > 0 && ST[jm].ms === undefined) jm--; // 今のミッション（前のコマから引きつぐ）
   const m = ST[jm].ms, mc = $('ms'); mc.style.visibility = m ? 'visible' : 'hidden'; mc.className = ST[jm].clear ? 'clear' : '';
   if (m) mc.innerHTML = '<b>' + m[0] + '</b>' + m[1].replace(/◯◯/g, esc(nameV));
@@ -252,7 +280,7 @@ function go(k) {
   show(q ? 'me' : S.who, q || tx);
   speak(tx || (jm === k && m ? m.join(' ') : ''), S.who, q && [q, ans]);
   if (q) later(ans, voiceOn && window.speechSynthesis ? 1500 + q.length * 260 : 600 + q.length * 170); // 声が出ない機種でも進む
-  $('no').textContent = S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版11）'; // 版の番号：スマホが古い版を出していないか見分ける
+  $('no').textContent = S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版12）'; // 版の番号：スマホが古い版を出していないか見分ける
   ACT[S.act || 'next']();
   if (q || S.t2) { // 質問 → 答え → （あれば）2まいめ。2まいめを読むまで、ボタンは出さない
     const f = tapFn; if (S.t2) $('ctl').style.visibility = 'hidden';
@@ -281,7 +309,11 @@ function dunno() { // 「わからない」：おさらいの問いは 音なし
 const ACT = {
   next() { tapFn = next; },                                        // おして次へ
   btn() { $('ctl').append(btn(S.b, next)); },
-  pickq() { for (let i = 0; i < QUESTS.length; i += 2) row(...QUESTS.slice(i, i + 2).map(q => { const b = btn(q[0].replace('「', '<br>「'), () => { ST = q[1]; BG0 = q[2]; go(1); }); b.style.fontSize = '16px'; return b; })); }, // 見たいクエストをえらぶ（2つずつ横にならべる。4つをたてに積むと画面からはみ出す）
+  pickq() {
+    const gd = (on, m) => on ? '<span style="color:#f8c830">' + m + '</span>' : ''; // 金の印：●＝クリア、◆＝外で やった
+    for (let i = 0; i < QUESTS.length; i += 2) row(...QUESTS.slice(i, i + 2).map((q, j) => { const b = btn(gd(SV.done[i + j], '●') + q[0].replace('「', gd(SV.out[i + j], '◆') + '<br>「'), () => start(q)); b.style.fontSize = '16px'; return b; }));
+    if (SV.name) { const b = btn('名前を 変える（' + esc(nameV) + '）', () => { ST = Q1; BG0 = 4; ren = 1; go(1); }, 'nx'); b.className = 'dk'; $('ctl').append(b); }
+  }, // 見たいクエストをえらぶ（2つずつ横にならべる。4つをたてに積むと画面からはみ出す）
   hold() { // おしている間だけ進む（早回し・回す・歩く）。S.need 秒ぶんで終わり
     Z.acc = 0; const b = btn(S.b, e => { if (!e.detail) Z.acc += .5; }, '');
     b.onpointerdown = () => { held = 1; }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => { held = 0; }; b.oncontextmenu = e => e.preventDefault(); $('ctl').append(b);
@@ -289,8 +321,8 @@ const ACT = {
   auto() { Z.timer = S.T; },                                       // 時間で次へ
   tap() { Z.want = 1; },                                           // 絵の中の光る所をおす（当たりの場所は絵をかく所が Z.hit に入れる）
   name() { // 名前と、よび方（さん・くん・よびすて）
-    const i = document.createElement('input'); i.maxLength = 6; i.placeholder = '名前（6字まで）'; i.setAttribute('aria-label', 'きみの 名前');
-    const ok = () => { const v = i.value.trim(); nameV = v ? v + (sfx === 'よびすて' ? '' : sfx) : 'きみ'; next(); }; i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { se('ok'); ok(); } };
+    const i = document.createElement('input'); i.maxLength = 6; i.value = SV.name || ''; i.placeholder = '名前（6字まで）'; i.setAttribute('aria-label', 'きみの 名前');
+    const ok = () => { SV.name = i.value.trim(); SV.sfx = sfx; save(); setName(); if (ren) { ren = 0; go(0); } else next(); }; i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { se('ok'); ok(); } };
     const cap = document.createElement('div'); cap.className = 'cap'; cap.textContent = 'よび方を えらんで ください。';
     const bs = ['さん', 'くん', 'よびすて'].map(s => { const b = btn(s, () => { sfx = s; mark(); }, 'nx'); b.style.cssText = 'min-height:40px;padding:4px'; return b; }), mark = () => bs.forEach(x => { const on = x.textContent === sfx; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); mark(); // 小さい画面でも［決めた］まで見えるよう、少し低いボタン
     $('ctl').append(i, cap); row(...bs); $('ctl').append(btn('決めた', ok));
@@ -316,7 +348,15 @@ const ACT = {
     dkBtn(dunno);
     if (S.opts.length > 2) $('ctl').querySelectorAll('button').forEach(b => { b.style.minHeight = b.className === 'dk' ? '36px' : '40px'; b.style.padding = '3px 8px'; }); // 答え3つ＋「わからない」が 小さい画面（高さ667）に おさまる高さ
   },
-  are() { $('ctl').append(btn('あれ？', () => go(idx(S.hit)), 'sur')); tapFn = next; if (S.T) Z.timer = S.T; },                         // 先ぱいのまちがいに気づいたら おす。おさずに進むと、先ぱいが自分で気づく
+  are() { $('ctl').append(btn('あれ？', () => { SV.are[qi() + ':' + S.n] = 1; save(); go(idx(S.hit)); }, 'sur')); tapFn = next; if (S.T) Z.timer = S.T; },                         // 先ぱいのまちがいに気づいたら おす。おさずに進むと、先ぱいが自分で気づく
+  fin() { // バッジ → 外で ためそう カード（やった！／あとで）→ 次の クエストへ／始まりへ
+    const q = qi(), nx = QUESTS[q + 1], o = OUT[q]; SV.done[q] = 1; save();
+    const end = () => { $('ctl').innerHTML = ''; const home = btn('始まりへ', () => go(0)); nx ? row(btn('次の クエストへ', () => start(nx)), home) : $('ctl').append(home); };
+    $('ctl').append(btn('次へ', () => {
+      $('ctl').innerHTML = ''; Z.card = 1; Z.did = SV.out[q]; Z.dkw = o[0]; $('dlg').style.visibility = 'visible'; Z.show(o[0], o[1]); $('say').className = ''; speak(o[1], o[0]);
+      row(btn('やった！', () => { SV.out[q] = Z.did = 1; save(); end(); }, 'good'), btn('あとで', end));
+    }));
+  },
   tale() { row(btn('昔話を 聞く', next), btn(S.b, () => go(idx(S.skip)))); },                                    // クエストの終わり：仙人の昔話（聞かなくても進める）
 };
 function tap() { if (tapFn && performance.now() - t0 > 350) { se('nx'); tapFn(); } }
@@ -348,6 +388,7 @@ const VIEW = {
     g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); trees(CX, 150, [0], 6, 120); mist(0, 0, W, H, .5, t);
     spr(MEF, 78, 112, 3); spr(HANF, 126, 112, 3);
     lab('コンパスクエスト', CX, 52, { z: 22, c: '#fcfcfc', bg: '#10141c' }); lab('動くコンテ　見たい クエストを えらぼう', CX, 82, { z: 10, c: '#fcfcfc', bg: '#10141c' }); lab('効果音：OtoLogic（CC BY 4.0）', CX, 190, { z: 8, c: '#fcfcfc', bg: '#10141c' });
+    if (cnt(SV.done)) lab('●クリア　◆外で やった　予想の 星 ' + cnt(SV.star) + '　見やぶり ' + cnt(SV.are) + '／' + areN(), CX, 172, { z: 8, c: '#F8C830', bg: '#10141c' });
   },
   name(sc, Z, t) {
     g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); trees(CX, CY, [0, 180], 7, 125); disc(CX, 112, 46, '#FAEEDA'); spr(MEF, CX - 36, 62, 6);
@@ -569,7 +610,15 @@ const VIEW = {
     }
   },
   badge(sc, Z, t) {
-    const s = sm(t / .6); g.fillStyle = '#10141c'; g.fillRect(0, 0, W, H); glow(CX, 84, 36 * s, '#F8C830', .5); disc(CX, 84, 38 * s, '#BA7517'); disc(CX, 84, 33 * s, '#F8C830');
+    const s = sm(t / .6), q = qi(), an = areN(q), a = cnt(SV.are, q); g.fillStyle = '#10141c'; g.fillRect(0, 0, W, H);
+    if (sc.pre) { glow(CX, 84, 30 * s, '#F8C830', .4); disc(CX, 84, 30 * s, '#F8C830'); disc(CX, 84, 22 * s, '#10141c'); disc(CX, 84, 12 * s, '#F8C830'); // 見やぶりの印 ◎（星は予想の印なので使わない）
+      if (s >= 1) lab('見やぶり ' + a + '／' + an, CX, 150, { c: '#F8C830', z: 15 }); return; } // 仙人の一言のコマ
+    if (Z.card) { // 外で ためそう カード（文は セリフのわくに出る）
+      g.fillStyle = '#FAEEDA'; rr(g, 30, 26, 180, 140, 8); g.fill(); g.fillStyle = '#C0DD97'; g.fillRect(38, 70, 164, 88); tree(60, 96); tree(184, 104); tree(170, 140); spr(MEF, CX - 18, 96, 3);
+      lab('外で ためそう', CX, 48, { z: 16 }); if (Z.did) lab('やった！', 176, 82, { z: 11, c: '#412402', bg: '#F8C830' });
+      return;
+    }
+    if (s >= 1) lab((an ? '見やぶり ' + a + '／' + an + (a >= an ? ' ◎' : '') + '　' : '') + '予想の 星 ' + cnt(SV.star, q) + '／' + Object.keys(STAR[q] || {}).length, CX, 186, { c: a >= an && an ? '#F8C830' : '#fcfcfc', z: 9 }); glow(CX, 84, 36 * s, '#F8C830', .5); disc(CX, 84, 38 * s, '#BA7517'); disc(CX, 84, 33 * s, '#F8C830');
     if (s >= 1) { comp(CX, 84, 22, 0, 270, 0, { noStr: 1 }); lab(sc.t1 || 'クエスト1 クリア！', CX, 144, { c: '#F8C830', z: 15 }); lab(sc.t2 || '北の バッジ', CX, 166, { c: '#fcfcfc', z: 10 }); }
   },
 };
@@ -617,7 +666,7 @@ const Q1 = [
   { n: 26, who: 'sen', ex: 'ふつう', t: '昔話を 1つ。最初の コンパスは、水に うかべた 鉄の 魚だったのじゃ。', sc: { v: 'tale', k: 'fish' } },
   { n: 26, who: 'sen', ex: 'にっこり', t: '魚の 頭が 南を 指す。だから「<ruby>指南魚<rt>しなんぎょ</rt></ruby>」と よんだのじゃ。', sc: { v: 'tale', k: 'fish', nm: 1 } },
   { n: 26, who: 'sen', ex: 'ふつう', t: '1000年ほど 前の、中国での 話じゃ。', sc: { v: 'tale', k: 'fish', nm: 1 }, act: 'btn', b: 'バッジを 受け取る' },
-  { n: 26, id: 'bdg', sc: { v: 'badge' }, act: 'btn', b: '最初から 見る', to: 0, se: 'badge' },
+  { n: 26, id: 'bdg', sc: { v: 'badge' }, act: 'fin', se: 'badge' },
 ];
 let ST = Q1, BG0 = 4; // 今見ているクエストのコマと、曲が変わるコマ
 const QUESTS = [['クエスト1「北へ 行け」', Q1, 4]];
@@ -636,7 +685,7 @@ function check(L) { // コマのならびの検査（クエストごと）
   ok(PL.B.tags[PL.B.N] === 'イ', '14番の正解はイ'); ok(PL.C.tags[PL.C.N] === 'ア', '18番の正解はア'); ok(PL.A.roads.includes(PL.A.N), '広場に北の道');
   Object.values(PL).forEach(P => ok(P.N !== 0, '北が上'));
   ok(num(360) + num(1000) + num(14) + num(0) === 'さんびゃくろくじゅうせんじゅうよんゼロ', '数字の読み'); ok(yomi('この 数字を「度」と よぶ。東は 90度だ。西へは 100歩。') === 'この すうじを ど と よぶ。ひがしわ きゅうじゅうどだ。にしえわ ひゃっぽ。', '声の読み');
-  ok(Q1[Q1.length - 1].n === 26, 'クエスト1は26コマ'); check(Q1);
+  ok(Q1[Q1.length - 1].n === 26, 'クエスト1は26コマ'); check(Q1); OUT.concat([[0, MIYA]]).forEach(o => yk({ t: o[1] })); // 足した文（カードと仙人の一言）も、読みと長さを見る
   ['title', 'scroll', 'ok', 'nx', 'step', 'fog', 'turn', 'good', 'bad', 'pop', 'clear'].forEach(k => ok(SND[k], '音が無い：' + k));
   console.log('コンテの検査 ok');
 })();
@@ -650,7 +699,9 @@ function tick(now) {
   if (Z.timer && t > Z.timer) { Z.timer = 0; next(); }
   tg.clearRect(0, 0, W, H); Z.hit = Z.alt = Z.zones = null; VIEW[S.sc.v](S.sc, Z, t);
   if (Z.want && Z.hit && !S.quiet) { const b = Math.floor(now / 300) % 2 * 2; g.strokeStyle = '#F8C830'; g.lineWidth = 2; g.beginPath(); g.arc(Z.hit[0], Z.hit[1], Z.hit[2] + b, 0, 7); g.stroke(); const hx = Z.hit[0] + Z.hit[2] * .5, hy = Z.hit[1] + Z.hit[2] * .4 + b; [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(q => spr(HAND, hx + q[0], hy + q[1], 2, { w: '#412402' })); spr(HAND, hx, hy, 2); } // ここをおす
+  if (Z.star && t > .9) { const k = sm((t - .9) / .4); star5(222, 18, 11 * k + Math.sin(t * 5), 1); if (k >= 1) lab('予想の 星', 214, 36, { z: 8, c: '#F8C830', bg: '#10141c' }); } // 予想が当たった しるし（絵の右上）
   const fw = Z.q ? 'me' : Z.dkw || S.who; if (CH[fw]) face(CH[fw], Z.q || Z.dkw ? 'にっこり' : S.ex, now < talkEnd && Math.floor(now / 120) % 2 === 0, now / 1000);
   requestAnimationFrame(tick);
 }
-go(0); requestAnimationFrame(tick);
+$('rs').onclick = () => { if (confirm('この スマホに 残した 記録（名前・クリア・星・しるし）を 全部 消します。よいですか？')) { try { localStorage.removeItem('cq2'); } catch {} location.reload(); } };
+setName(); go(0); requestAnimationFrame(tick);
