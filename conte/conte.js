@@ -354,7 +354,7 @@ function go(k) {
   speak(tx || (jm === k && m ? m.join(' ') : ''), S.who, q && [q, ans], S.tip && tipOn);
   if (S.tip) later(tipOn, voiceOn && window.speechSynthesis ? 3000 + ((q || '') + tx).length * 300 : 300 + tx.length * 100); // 声が出ない時や、読み終わりの知らせが来ない機種でも 出す
   if (q) later(ans, voiceOn && window.speechSynthesis ? 1500 + q.length * 260 : 600 + q.length * 170); // 声が出ない機種でも進む
-  $('no').textContent = PLAY ? (S.n ? '' : 'コンパスクエスト 第1章（版20）') : S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版20）'; // 版の番号：スマホが古い版を出していないか見分ける
+  $('no').textContent = PLAY ? (S.n ? '' : 'コンパスクエスト 第1章（版21）') : S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版21）'; // 版の番号：スマホが古い版を出していないか見分ける
   ACT[S.act || 'next']();
   if (q || S.t2) { // 質問 → 答え → （あれば）2まいめ。2まいめを読むまで、ボタンは出さない
     const f = tapFn; if (S.t2) $('ctl').style.visibility = 'hidden';
@@ -411,12 +411,13 @@ const ACT = {
     row(...Object.entries(PL[S.sc.p].tags).sort((a, b) => a[1] < b[1] ? -1 : 1).map(q => btn(q[1], () => { pick[S.key] = +q[0]; S.stay ? go(cur) : next(); })));
     if (!S.stay) dkBtn(() => { pick[S.key] = -1; dk = 1; next(); });
   },
-  ask() { // 質問をえらぶ。次のコマで、きみの声 → 答えの声。答えの後は このコマへ もどる（to）。何回でも 聞ける。聞いた質問には ✓。1つ聞いたら「質問は ない」で 先へ（done）
+  ask() { // 質問をえらぶ。次のコマで、きみの声 → 答えの声。答えの後は このコマへ もどる（to）。何回でも 聞ける。聞いた質問には ✓。1つ聞いたら［あるく］など（nb）で 先へ（done）。全部に ✓ が ついたら 自動で 先へ（版21）
     const sn = pick['as' + cur] = pick['as' + cur] || {};
+    if (S.opts.every((o, k) => sn[k])) return later(() => go(idx(S.done)), 300);
     S.opts.forEach((o, k) => $('ctl').append(btn((sn[k] ? '✓ ' : '') + o, () => { pick.q = k; sn[k] = 1; askQ = o; next(); })));
     if (!Object.keys(sn).length) return;
     $('ctl').querySelectorAll('button').forEach(b => b.style.cssText = 'min-height:40px;padding:3px 8px;font-size:16px'); // ボタンが 4つに なるので 少し 小さくして、小さい画面でも 全部 見えるように
-    const no = btn('<ruby>質<rt>しつ</rt></ruby>問は ない', () => go(idx(S.done))); no.className = 'dk'; $('ctl').append(no); // 質は 小5の 漢字なので ふりがなを つける。「わからない」と 同じ 小さめの ボタン
+    const no = btn(S.nb || 'あるく', () => go(idx(S.done))); no.className = 'dk'; $('ctl').append(no); // nb＝先へ 進む ボタンの 字（無ければ「あるく」。2026-12-16 持ち主の 指示で「質問は ない」から 変えた）。「わからない」と 同じ 小さめの ボタン
   },
   quiz() { // 3択。ok が無い問いは、どれをえらんでも次で教える
     S.opts.forEach((o, k) => $('ctl').append(btn(o, () => {
