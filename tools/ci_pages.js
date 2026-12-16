@@ -1,0 +1,62 @@
+// ブラウザ（Chromium）で第1版と動くコンテを開き、エラーが無いかを見る。使い方：node tools/ci_pages.js
+// 動くコンテは、読みこみの時の検査（「…検査 ok」5つ）と、tools/conte_test.js の全コマ・全枝の点検も走らせる。
+// 手元で走らせる時は playwright が要る（npm install --no-save playwright のあと npx playwright install chromium）。
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..');
+const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg' };
+const QUESTS = 5; // 動くコンテのクエストの数。クエストを足したら直す
+// 分かっていて、遊びでは起きない物（docs/引きつぎメモ.md の「まだの事」）。直したら消す
+const KNOWN = [
+  'エラー：q2 コマ21 (k40 枝-1) ', // 「方位の 数字」21番：質問をえらぶコマに「わからない」は無いので、試しの道具だけで起きる
+];
+const WAIT_AUDIO = /\/audio\/(se_levelup|v\/g_[a-z0-9]+)\.mp3$/; // まだ作っていない第1版の音（tools/sw_check.js の WAIT と同じ）
+let fail = 0;
+const A = (c, m) => { console.log((c ? 'ok  ' : 'NG  ') + m); if (!c) fail++; };
+
+const srv = http.createServer((q, r) => {
+  let f = path.join(root, decodeURIComponent(q.url.split('?')[0]));
+  if (!f.startsWith(root)) { r.writeHead(403); return r.end(); }
+  if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
+  if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'Content-Type': TYPE[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+});
+
+(async () => {
+  await new Promise(ok => srv.listen(0, ok));
+  const base = `http://localhost:${srv.address().port}/`;
+  const br = await chromium.launch();
+  const open = async (url, w, h) => {
+    const cx = await br.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block' });
+    const p = await cx.newPage(), logs = [], errs = [];
+    p.on('console', m => { if (m.type() !== 'error') logs.push(m.text()); else if (!/Failed to load resource/.test(m.text())) errs.push(m.text()); });
+    p.on('response', r => { if (r.status() >= 400 && !WAIT_AUDIO.test(r.url())) errs.push(r.status() + '：' + r.url().replace(base, '')); });
+    p.on('pageerror', e => errs.push(e.message));
+    await p.goto(base + url); await p.waitForTimeout(800);
+    return { p, cx, logs, errs };
+  };
+
+  // 第1版
+  { const { cx, errs } = await open('index.html', 375, 667);
+    A(!errs.length, '第1版：エラーなし' + (errs.length ? '：' + errs.join(' / ') : '')); await cx.close(); }
+
+  // 動くコンテ（小さいスマホと、ふつうのスマホ）
+  for (const [w, h] of [[375, 667], [390, 844]]) {
+    const { p, cx, logs, errs } = await open('conte/', w, h);
+    const oks = logs.filter(l => /検査 ok/.test(l));
+    A(oks.length === QUESTS, `動くコンテ ${w}×${h}：読みこみの検査 ${oks.length}／${QUESTS} ok`);
+    await p.addScriptTag({ content: fs.readFileSync(path.join(__dirname, 'conte_test.js'), 'utf8') });
+    const sw = await p.evaluate(() => T.sweep()), rc = await p.evaluate(() => T.reach());
+    const known = sw.filter(l => KNOWN.some(k => l.startsWith(k))), probs = sw.slice(0, -1).filter(l => !known.includes(l));
+    known.forEach(l => console.log('    （分かっている物）' + l));
+    KNOWN.filter(k => !sw.some(l => l.startsWith(k))).forEach(k => console.log('    △ もう起きないので KNOWN から消す：' + k));
+    probs.forEach(l => console.log('    ' + l));
+    A(!probs.length, `動くコンテ ${w}×${h}：全コマ・全枝でエラーとはみ出しなし（${sw[sw.length - 1]}）`);
+    rc.filter(l => !/まで行ける$/.test(l)).forEach(l => console.log('    ' + l));
+    A(rc.every(l => /まで行ける$/.test(l)), `動くコンテ ${w}×${h}：どのクエストも最後のコマまで行ける`);
+    A(!errs.length, `動くコンテ ${w}×${h}：ページのエラーなし` + (errs.length ? '：' + [...new Set(errs)].slice(0, 5).join(' / ') : ''));
+    await cx.close();
+  }
+  await br.close(); srv.close();
+  console.log(fail ? `\n${fail} 個の検査が通らなかった` : '\nすべて通った');
+  process.exitCode = fail ? 1 : 0;
+})().catch(e => { console.error(e); process.exit(1); });

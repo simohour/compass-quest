@@ -1,0 +1,31 @@
+# push のたびに（どの枝でも）自動で検査する。結果は GitHub の「Actions」と、コミットの ✓／× に出る。
+# 検査の中身は CLAUDE.md の「確かめ方」と同じ。手元でも同じコマンドで走らせられる。
+# 注意：公開（GitHub Pages）はこの検査を待たない。main に入れる前に、枝の上でこの検査が通っているかを見る。
+name: 検査
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 計算のテスト
+        run: node test.js
+      - name: 声の読み（読みの無い漢字が無いか）
+        run: node tools/yomi_check.js
+      - name: 電波なし用の保存の一覧（sw.js のファイルがあるか）
+        run: node tools/sw_check.js
+      - name: 言い回し（報告だけ。止めない）
+        run: python3 tools/iikae_check.py
+      - name: ブラウザの用意
+        run: |
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+      - name: ブラウザで開く（第1版と動くコンテ。全コマ・全枝）
+        run: node tools/ci_pages.js

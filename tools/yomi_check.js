@@ -13,3 +13,4 @@ for (const l of fs.readFileSync(path.join(__dirname, 'iikae.txt'), 'utf8').split
   if (ng || process.argv[2] === 'all') console.log((ng ? '× ' : '  ') + y + (process.argv[2] === 'all' ? '   ← ' + s : ''));
 }
 console.log('読みの無い文：' + bad + ' ／ ' + seen.size);
+if (bad) process.exitCode = 1; // 自動の検査（.github/workflows/check.yml）で止めるため

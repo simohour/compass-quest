@@ -23,7 +23,8 @@
 | `conte/try.html` `conte/soundtest.html` | 実機の試しページ |
 | `audio/` | 曲・効果音。声は `audio/v/` |
 | `docs/` | 引きつぎメモ、コンテの文、関門の表、作業の記録（`todo.md`）、第1版の声と音の台本 |
-| `tools/` | 試しの道具。`conte_test.js`（ブラウザで全コマを開く）、`yomi_check.js`（読みの無い漢字を探す）、`iikae_check.py`（言い回しの検査。元データは `iikae.txt`） |
+| `.github/workflows/check.yml` | push のたびに走る自動の検査 |
+| `tools/` | 試しの道具。`ci_pages.js`（ブラウザで全部開く自動の検査）、`sw_check.js`（`sw.js` の一覧のファイルがあるか）、`conte_test.js`（ブラウザで全コマを開く）、`yomi_check.js`（読みの無い漢字を探す）、`iikae_check.py`（言い回しの検査。元データは `iikae.txt`） |
 
 ## 言葉の決まり
 
@@ -41,6 +42,9 @@
 - 動くコンテ：`conte/index.html` を開くと検査が走る。コンソールに「コンテの検査 ok」が5つ出れば通っている。
 - 音・声・方位センサーは、iPhone の実機でしか確かめられない。先に試しページで確かめてから本体に入れる。
 - 確かめていない事は、報告と引きつぎメモに「まだ」と書く。
+- 自動の検査：push のたびに GitHub で上の検査が全部走る（`.github/workflows/check.yml`）。中身は `node test.js`、`node tools/yomi_check.js`、`node tools/sw_check.js`（`sw.js` のファイルがあるか）、`python3 tools/iikae_check.py`（報告だけ）、`node tools/ci_pages.js`（ブラウザで第1版と動くコンテの全コマ・全枝を開く。375×667 と 390×844）。
+- 公開は自動の検査を待たない。`main` に入れる前に、枝の上で検査が ✓ になっているかを見る。push した後は、検査の結果を見てから報告する。
+- 分かっていて止めない物：まだ作っていない音は `tools/sw_check.js` の `WAIT`、遊びでは起きないエラーは `tools/ci_pages.js` の `KNOWN` に書いてある。直したら消す。クエストを足したら `tools/ci_pages.js` の `QUESTS` を直す。
 
 ## 版と公開
 
