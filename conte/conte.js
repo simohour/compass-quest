@@ -354,7 +354,7 @@ function go(k) {
   speak(tx || (jm === k && m ? m.join(' ') : ''), S.who, q && [q, ans], S.tip && tipOn);
   if (S.tip) later(tipOn, voiceOn && window.speechSynthesis ? 3000 + ((q || '') + tx).length * 300 : 300 + tx.length * 100); // 声が出ない時や、読み終わりの知らせが来ない機種でも 出す
   if (q) later(ans, voiceOn && window.speechSynthesis ? 1500 + q.length * 260 : 600 + q.length * 170); // 声が出ない機種でも進む
-  $('no').textContent = PLAY ? (S.n ? '' : 'コンパスクエスト 第1章（版21）') : S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版21）'; // 版の番号：スマホが古い版を出していないか見分ける
+  $('no').textContent = PLAY ? (S.n ? '' : 'コンパスクエスト 第1章（版25）') : S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版25）'; // 版の番号：スマホが古い版を出していないか見分ける
   ACT[S.act || 'next']();
   if (q || S.t2) { // 質問 → 答え → （あれば）2まいめ。2まいめを読むまで、ボタンは出さない
     const f = tapFn; if (S.t2) $('ctl').style.visibility = 'hidden';
@@ -896,7 +896,7 @@ const QUESTS = [['クエスト1「北へ 行け」', Q1, 4]];
 
 // ---- 自分で確かめる：正解の札がコンテの通りか、北が上の場所は無いか、コマが1〜26そろうか、セリフが24字×2行に入るか
 const ok = (c, m) => { if (!c) throw new Error('コンテの検査：' + m); };
-const yk = q => [q.t, q.t2, q.ta, q.ms && q.ms.join(' ')].concat(q.act === 'ask' ? q.opts : []).forEach(h => { if (!h) return; ok(!/[一-龥々\d]/.test(yomi(h)), '声の読みが無い：' + yomi(h)); ok(h.replace(/<rt>.*?<\/rt>|<[^>]+>/g, '').length <= 48 || h === (q.ms && q.ms.join(' ')), '長い：' + h); }); // 声の文に 漢字や数字が残っていないか。長さは24字×2行まで
+const yk = q => [q.t, q.t2, q.ta, q.tw, q.ms && q.ms.join(' ')].concat(q.act === 'ask' ? q.opts : []).forEach(h => { if (!h) return; ok(!/[一-龥々\d]/.test(yomi(h)), '声の読みが無い：' + yomi(h)); ok(h.replace(/<rt>.*?<\/rt>|<[^>]+>/g, '').length <= 48 || h === (q.ms && q.ms.join(' ')), '長い：' + h); }); // 声の文に 漢字や数字が残っていないか。長さは24字×2行まで
 function check(L) { // コマのならびの検査（クエストごと）
   ST = L;
   for (let n = 0; n <= L[L.length - 1].n; n++) ok(idx(n) >= 0, 'コマ' + n + 'が無い');
@@ -923,7 +923,7 @@ function tick(now) {
   }
   if (Z.sum >= 360 && !Z.fin) { Z.fin = 1; held = 0; se('good'); later(next, 700); } // 1周ぶん回したら次へ
   if (held && Z.acc != null) Z.acc += dt;
-  if (S.need && Z.acc >= S.need && !Z.fin) { Z.fin = 1; held = 0; se('good'); $('ctl').innerHTML = ''; if (S.then === 'tap') Z.want = 1; else if (S.ta) later(taSay, 700); else later(next, 700); } // おしつづけて、決まった分だけ進んだ
+  if (S.need && Z.acc >= S.need && !Z.fin) { Z.fin = 1; held = 0; se('good'); $('ctl').innerHTML = ''; if (S.then === 'tap') { Z.want = 1; if (S.tw) { Z.show(S.who, (S.t || '') + '<span class="tip on">' + S.tw + '</span>'); speak(S.tw, S.who); } } else if (S.ta) later(taSay, 700); else later(next, 700); } // おしつづけて、決まった分だけ進んだ
   if (Z.timer && t > Z.timer) { Z.timer = 0; next(); }
   tg.clearRect(0, 0, W, H); Z.hit = Z.alt = Z.zones = null; VIEW[S.sc.v](S.sc, Z, t);
   if (Z.want && Z.hit && !S.quiet) { const b = Math.floor(now / 300) % 2 * 2; g.strokeStyle = '#F8C830'; g.lineWidth = 2; g.beginPath(); g.arc(Z.hit[0], Z.hit[1], Z.hit[2] + b, 0, 7); g.stroke(); const hx = Z.hit[0] + Z.hit[2] * .5, hy = Z.hit[1] + Z.hit[2] * .4 + b; [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(q => spr(HAND, hx + q[0], hy + q[1], 2, { w: '#412402' })); spr(HAND, hx, hy, 2); } // ここをおす

@@ -159,7 +159,6 @@ Object.assign(VIEW, {
     if (sc.pole) { disc(NP[0], NP[1], 3, YE); tag('北極点', 'ほっきょくてん', NP[0] - 28, NP[1] + 2); }
     if (k === 'spin') { // 回っても動かない所は2つ。北がわが当たり、南がわは別の返事
       if (Z.want) { Z.hit = [NP[0], NP[1], 8]; Z.alt = [SPo[0], SPo[1], 8]; if (Z.miss && performance.now() - Z.miss < 1300) lab('そこは 動いたぞ', 190, 30, { bg: '#fcfcfc', z: 9 }); }
-      if (Z.got == null) lab('動かない 所は どこかな？', 174, 16, { c: '#fcfcfc', z: 9 });
     }
     if (sc.paper) { g.save(); g.translate(JP[0], JP[1]); g.rotate(rad(YD)); g.fillStyle = '#412402'; g.fillRect(-10, -13, 20, 26); g.fillStyle = '#FAEEDA'; g.fillRect(-9, -12, 18, 24); g.fillStyle = YE; g.fillRect(-9, -12, 18, 3); g.restore(); lab('紙の 地図', JP[0] + 42, JP[1] + 8, { bg: '#fcfcfc', z: 9 }); } // 紙の上のふちが、黄色い線の方を向く
     if (sc.yl) { yline(); const m = [(JP[0] + NP[0]) / 2, (JP[1] + NP[1]) / 2], two = sc.yt === 2 || Z.got != null && k === 'true'; if (k === 'true' && Z.got == null) Z.hit = [m[0], m[1], 9]; if (sc.yt) tag(two ? '星の北＝真北' : '星の北', two ? 'しんぽく' : '', 196, 40, YE); }
@@ -343,7 +342,7 @@ const KA = [ // 前半「星の北と はりの北」（1〜28番）
   L('ふつう', 'いいか ◯◯。北は 2つ ある。星の 北と、はりの 北だ。', { v: 'night', k: 'marks' }, { n: 15, id: 'aft15', act: 'tap', taps: 2, hs: 'pop' }),
   // 場面3：地球を外から見る
   { n: 16, ms: ['ミッション：2つの 北の 正体を 知る。', '地球を 外から 見て みよう。'], sc: { v: 'earth', fade: 1 } },
-  L('ふつう', 'これが 地球だ。コマの ように 回って いる。', { v: 'earth', k: 'spin' }, { n: 17, act: 'hold', b: '回す（おしつづける）', need: 2.5, then: 'tap', quiet: 1, alt: 's17', after: 0, hs: 'lit', to: 'k18' }),
+  L('ふつう', 'これが 地球だ。コマの ように 回って いる。', { v: 'earth', k: 'spin' }, { n: 17, act: 'hold', b: '回す（おしつづける）', need: 2.5, then: 'tap', tw: '動かない 所は どこか、おして みよう。', quiet: 1, alt: 's17', after: 0, hs: 'lit', to: 'k18' }),
   L('ふつう', 'おしい。そっちは 南の はしだ。日本に 近い 方を さがして みよう。', { v: 'earth', k: 'spin' }, { n: 17, id: 's17', act: 'tap', quiet: 1, alt: 's17', after: 0, hs: 'lit', to: 'k18' }),
   L('にっこり', '地球が 回るから、星が 回って 見えたんだ。', { v: 'earth', ax: 1, auto: 1, inset: 1 }, { n: 18, id: 'k18', se: 'turn' }),
   L('ふつう', 'じくの 先が ' + HOKT + 'だ。じくを のばすと、どこに とどくと 思う？', Object.assign({ k: 'pull' }, E0), { n: 19, act: 'pull', hs: 'lit', ta: 'そうだ。まっすぐ のばすと ' + HOKS + 'に とどく。' }),
