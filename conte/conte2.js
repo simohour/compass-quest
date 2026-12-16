@@ -128,9 +128,9 @@ Object.assign(VIEW, {
       if (c >= 1) tag('星の北', '', PX + 28, HZ - 16, YE); if (c >= 2) tag('はりの北', '', PX - 52, HZ - 16, RE, '#fcfcfc');
     }
     if (camp) {
-      const lx = k === 'come' ? mix(250, 192, sm(t / 1.6)) : 192;
+      const lx = 192, up = k === 'come' ? sm((t - 1) / .5) : 1; // 版13：たき火のそばに すわって いた リーダーが 顔を 上げる（前は 歩いて来て「！」）
       fire(146, 190, t); who('me', 84, 196, 0, t); who('han', 112, 196, 0, t);
-      if (k !== 'fire') { who('lead', lx, 196, 0, t, k === 'come' && t < 1.6); if (k === 'come' && t > 1.6) { lab('！', lx, 164, { z: 12, c: '#fcfcfc', bg: RE }); Z.hit = [lx, 186, 14]; } }
+      if (k !== 'fire') { who('lead', lx, 202 - 6 * up, 0, t); if (k === 'come' && t > 1.5) Z.hit = [lx, 186, 14]; }
     } else backs();
     if (sc.day) { g.fillStyle = 'rgba(239,159,39,' + sm(t / 3) * .45 + ')'; g.fillRect(0, 0, W, H); } // 夜が明ける
   },
@@ -269,7 +269,7 @@ const K = [
   { n: 0, who: 'na', t: 'きみの 名前を 教えて ください。', sc: { v: 'name' }, act: 'name' },
   // 場面1：夜の広場と、動かない星
   { n: 1, who: 'sen', ex: 'ふつう', t: '夜に なった。きりの 上に、星が 出たのじゃ。', sc: { v: 'night', k: 'fire' } },
-  { n: 2, sc: { v: 'night', k: 'come' }, act: 'tap', after: 0, se: 'sur', sd: 1700 },
+  { n: 2, sc: { v: 'night', k: 'come' }, act: 'tap', after: 0, se: 'sur', sd: 1200 },
   L('にっこり', 'おう、◯◯。ちゃんと 話すのは 初めてだな。おれは リーダーの イヌイだ。', { v: 'night', k: 'meet' }, { n: 2 }),
   { n: 3, ms: ['ミッション：動かない 星を さがす。', '夜空を 早回しして みよう。'], sc: { v: 'night', k: 'ff' }, act: 'hold', b: '早回し（おしつづける）', need: 2.5 },
   L('ふつう', '星は 1日 かけて 空を ひと回り する。だが 1つだけ 動かない。', { v: 'night', k: 'find' }, { n: 4, act: 'tap', quiet: 1, after: 0, hs: 'lit' }),

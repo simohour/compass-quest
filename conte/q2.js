@@ -56,18 +56,30 @@
       });
       Z.zones = [62, 178].map(x => [x, 101, 52]);
     },
-    // 朝、東を向いて見た空（左が北）。k=1 太陽がのぼる、2 コンパスの東のしるしと太陽がずれている（夏）、3 夏・春と秋・冬の3つの太陽
+    // k=1・2：けさの 思い出し（上から見た小さな絵。今は きりの中）。北を向いた班長の右手の先（黄色い点線）が東。夏の朝の太陽は、それより北よりから のぼる（版13）
+    //   2は ずれの印つき。k=3：朝の太陽が のぼる 所（夏・春と秋・冬の3つ。東を向いて見た空、左が北）
     sun(sc, Z, t) {
-      const ex = 132, hy = 138, sx = [86, ex, 178], y = sc.k === 3 ? 98 : mix(150, 98, sm(t / 2.5));
-      g.fillStyle = '#F5C4B3'; g.fillRect(0, 0, W, H);
-      if (sc.k === 3) [['夏', 0], ['春と 秋', 1], ['冬', 2]].forEach(q => { const u = sm((t - q[1] * .5) / .6); if (u <= 0) return; glow(sx[q[1]], y, 13, YEL, .9 * u); lab(q[0], sx[q[1]], y - 26, { bg: '#fcfcfc', z: 10 }); });
-      else glow(sc.k === 2 ? sx[0] : ex, y, 18, YEL, .9);
-      g.fillStyle = '#3B6D11'; g.fillRect(0, hy, W, 62); for (let i = 0; i < 9; i++) disc(14 + i * 27, hy, 13, '#3B6D11');
-      spr(MEB, 60, 152, 2); spr(HANB, 148, 152, 2);
-      if (sc.k > 1) { g.fillStyle = '#633806'; g.fillRect(ex - 1, hy - 18, 3, 22); lab('東', ex, hy - 26, DL); comp(206, 168, 17, 0, 270, 0, { noStr: 1 }); lab('コンパスの 東', 200, 190, WH); } // 東のしるしは コンパスで決めた（はりは左＝北を指す）
-      if (sc.k === 3) { lab('北より', 40, 60, WH0); lab('南より', 212, 60, WH0); }
-      if (sc.mark && t > .4) { g.strokeStyle = RED; g.lineWidth = 2; g.beginPath(); g.moveTo(sx[0], hy - 34); g.lineTo(ex, hy - 34); g.stroke(); lab('ずれ', (sx[0] + ex) / 2, hy - 44, { bg: '#fcfcfc', z: 10 }); }
-      lab(sc.k === 3 ? '朝の 太陽が のぼる 所' : '朝の 空（東を 向いて 見る）', 72, 12, WH0);
+      if (sc.k === 3) {
+        const ex = 120, hy = 138, sx = [74, ex, 166], y = 98;
+        g.fillStyle = '#F5C4B3'; g.fillRect(0, 0, W, H);
+        [['夏', 0], ['春と 秋', 1], ['冬', 2]].forEach(q => { const u = sm((t - q[1] * .5) / .6); if (u <= 0) return; glow(sx[q[1]], y, 13, YEL, .9 * u); lab(q[0], sx[q[1]], y - 26, { bg: '#fcfcfc', z: 10 }); });
+        g.fillStyle = '#3B6D11'; g.fillRect(0, hy, W, 62); for (let i = 0; i < 9; i++) disc(14 + i * 27, hy, 13, '#3B6D11');
+        g.fillStyle = '#633806'; g.fillRect(ex - 1, hy - 18, 3, 22); lab('東', ex, hy - 26, DL);
+        lab('北より', 34, 60, WH0); lab('南より', 206, 60, WH0); lab('朝の 太陽が のぼる 所', 72, 12, WH0);
+        return;
+      }
+      g.fillStyle = '#9fb89a'; g.fillRect(0, 0, W, H); mist(0, 0, W, H, .5, t); // 今の きりの森
+      const x0 = 26, y0 = 26, w = W - 52, h = H - 40, cx = CX, cy = 132, sx = cx - 46, sy = 44;
+      g.fillStyle = '#C0DD97'; rr(g, x0, y0, w, h, 8); g.fill(); g.strokeStyle = '#fcfcfc'; g.lineWidth = 3; rr(g, x0, y0, w, h, 8); g.stroke();
+      g.fillStyle = '#F5C4B3'; g.fillRect(x0 + 2, y0 + 2, w - 4, 26); // 東の空の はし（朝やけ）
+      glow(sx, sy, 11, YEL, sc.k === 1 ? sm(t / 1.5) * .9 : .9); lab('太陽', sx - 22, sy + 4, WH0);
+      glow(x0 + 14, cy, 4, RED, 1); lab('北', x0 + 18, cy - 16, NL);
+      dots(cx - 24, cy, 270, 44, '#fcfcfc');                       // 前（北）を向いている
+      topv(cx, cy, 270, 18, 'han', 0, 'R', 1);                      // 北を向いて、右手を横へ
+      dots(cx, cy - 26, 0, cy - 26 - sy, '#EF9F27'); lab('東', cx + 16, sy + 2, DL); // 右手の先が東
+      lab('班長', cx + 30, cy + 12, { bg: '#fcfcfc', z: 9 });
+      lab('けさの 思い出し', CX, 12, { bg: '#fcfcfc', z: 10 });
+      if (sc.mark && t > .4) { g.strokeStyle = '#378ADD'; g.lineWidth = 2; g.beginPath(); g.moveTo(sx + 12, sy + 16); g.lineTo(cx - 2, sy + 16); g.stroke(); lab('ずれ', (sx + cx) / 2 + 4, sy + 30, { bg: '#fcfcfc', z: 10 }); }
     },
     // 質問の答えの絵（17番）
     pic2(sc, Z, t) {
@@ -138,8 +150,8 @@
     // 班長のまちがい「朝は 太陽を 見れば コンパスは いらない」→ リーダーが後ろから声をかける（リーダーの顔は ここが初めて）。版13で 17の後から 20の後へ動かした（質問の答えとぶつかるため）
     B('にっこり', 'いい 事を 教えるよ。朝は、太陽の 出る 方が ちょうど 東なんだ。', { v: 'sun', k: 1 }, { n: 20 }),
     B('にっこり', 'だから 朝は、太陽を 見れば コンパスは いらないよ。', { v: 'sun', k: 2 }, { n: 20, act: 'are', hit: 'a20' }),
-    B('おどろき', '…あれ？ 東の しるしと 少し ずれてる。', SUN2, { n: 20, to: 'c20' }),
-    { n: 20, id: 'a20', who: 'me', ex: 'おどろき', t: 'あれ？ 太陽と 東の しるしが ずれてるよ？', sc: SUN2 },
+    B('おどろき', '…あれ？ 右手の 先と 少し ずれてる。', SUN2, { n: 20, to: 'c20' }),
+    { n: 20, id: 'a20', who: 'me', ex: 'おどろき', t: 'あれ？ 太陽と 右手の 先が ずれてるよ？', sc: SUN2 },
     B('にっこり', 'よく 気づいたね、◯◯。ぼくより 先だ。', SUN2, { n: 20, se: 'good' }),
     Ld('ふつう', 'アカネ、そこは 少し ちがう。太陽の 出る 所は 動くんだ。', SUN2, { n: 20, id: 'c20', se: 'sur' }),
     B('おどろき', 'リーダー！ 後ろに いたんですか。', SUN2, { n: 20 }),
