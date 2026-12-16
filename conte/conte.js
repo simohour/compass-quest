@@ -356,7 +356,13 @@ const ACT = {
     row(...Object.entries(PL[S.sc.p].tags).sort((a, b) => a[1] < b[1] ? -1 : 1).map(q => btn(q[1], () => { pick[S.key] = +q[0]; S.stay ? go(cur) : next(); })));
     if (!S.stay) dkBtn(() => { pick[S.key] = -1; dk = 1; next(); });
   },
-  ask() { S.opts.forEach((o, k) => $('ctl').append(btn(o, () => { pick.q = k; askQ = o; next(); }))); },      // 質問をえらぶ。次のコマで、きみの声 → 答えの声
+  ask() { // 質問をえらぶ。次のコマで、きみの声 → 答えの声。答えの後は このコマへ もどる（to）。何回でも 聞ける。聞いた質問には ✓。1つ聞いたら「質問は ない」で 先へ（done）
+    const sn = pick['as' + cur] = pick['as' + cur] || {};
+    S.opts.forEach((o, k) => $('ctl').append(btn((sn[k] ? '✓ ' : '') + o, () => { pick.q = k; sn[k] = 1; askQ = o; next(); })));
+    if (!Object.keys(sn).length) return;
+    $('ctl').querySelectorAll('button').forEach(b => b.style.cssText = 'min-height:40px;padding:3px 8px;font-size:16px'); // ボタンが 4つに なるので 少し 小さくして、小さい画面でも 全部 見えるように
+    const no = btn('<ruby>質<rt>しつ</rt></ruby>問は ない', () => go(idx(S.done))); no.className = 'dk'; $('ctl').append(no); // 質は 小5の 漢字なので ふりがなを つける。「わからない」と 同じ 小さめの ボタン
+  },
   quiz() { // 3択。ok が無い問いは、どれをえらんでも次で教える
     S.opts.forEach((o, k) => $('ctl').append(btn(o, () => {
       if (S.key) pick[S.key] = k; // 予想をおぼえておく
@@ -691,9 +697,9 @@ const Q1 = [
   { n: 15, f: () => pick.a14 == null || pick.a14 === PL.B.N
       ? { who: 'han', ex: 'にっこり', t: LOK, sc: { v: 'bird', p: 'B', tags: 1, dot: 1, hl: 1 }, se: 'good' }
       : { who: 'han', ex: 'ふつう', t: 'おしい。赤いはりを もう 1回 見て みよう。', t2: pick.a14 < 0 ? '' : 'ぼくも 初めは かんで 道を えらんで、まよったんだ。', sc: { v: 'bird', p: 'B', tags: 1, dot: 1, ndl: 1 }, act: 'road', key: 'a14', stay: 1, se: 'bad' } }, // t2＝班長の失敗談（きみの外れのフォロー）
-  { n: 16, who: 'me', ex: 'ふつう', t: '', sc: { v: 'walk', d: 135, N0: 135, N1: 135 }, act: 'ask', opts: ['赤いはりは なぜ 北を 指すの？', '北へ 行くと 何が あるの？', 'ぼくにも 持たせて！'] },
-  { n: 17, f: () => ({ who: 'han', ex: 'にっこり', t: ['はりは じしゃく。地球の 北に 引かれるんだ。', 'しるべ石だよ。明かりを ともすと きりが 晴れるんだ。', '今は 見て おぼえよう。後で ◯◯にも 持って もらうね。'][pick.q || 0], sc: { v: 'pic', k: pick.q || 0 } }) },
-  { n: 18, sc: { v: 'walk', d: 135, N0: 135, N1: 180, T: 3.5 }, act: 'auto', T: 3.9 },
+  { n: 16, id: 'ask16', who: 'me', ex: 'ふつう', t: '', sc: { v: 'walk', d: 135, N0: 135, N1: 135 }, act: 'ask', done: 'aft18', opts: ['赤いはりは なぜ 北を 指すの？', '北へ 行くと 何が あるの？', 'ぼくにも 持たせて！'] },
+  { n: 17, f: () => ({ who: 'han', ex: 'にっこり', t: ['はりは じしゃく。地球の 北に 引かれるんだ。', 'しるべ石だよ。明かりを ともすと きりが 晴れるんだ。', '今は 見て おぼえよう。後で ◯◯にも 持って もらうね。'][pick.q || 0], sc: { v: 'pic', k: pick.q || 0 }, to: 'ask16' }) },
+  { n: 18, id: 'aft18', sc: { v: 'walk', d: 135, N0: 135, N1: 180, T: 3.5 }, act: 'auto', T: 3.9 },
   { n: 18, who: 'han', ex: 'ふつう', t: 'また 分かれ道だね。コンパスを 出す 前に 当てて みよう。北は どっちかな？', sc: { v: 'map', p: 'C', k: 'fork' }, act: 'road', key: 'a18' },
   { n: 19, f: () => { // 予想が当たり／外れてから選び直して正解／外れ
       if (pick.a18 != null && pick.a18 !== PL.C.N) { pick.w18 = 1; return { who: 'han', ex: 'ふつう', t: 'おしい。赤いはりで たしかめよう。', sc: { v: 'bird', p: 'C', tags: 1, zoom: 1 }, act: 'road', key: 'a18', stay: 1, se: 'bad' }; }
@@ -725,6 +731,7 @@ function check(L) { // コマのならびの検査（クエストごと）
   for (let n = 0; n <= L[L.length - 1].n; n++) ok(idx(n) >= 0, 'コマ' + n + 'が無い');
   L.forEach(s => { const q = s.f ? s.f() : s, t = (q.t || '').replace(/<rt>.*?<\/rt>|<[^>]+>/g, ''); ok(t.length <= 48, '長い：' + t); yk(q); ok(VIEW[q.sc.v], '絵が無い：' + q.sc.v); ok(!q.act || ACT[q.act], 'することが無い：' + q.act); [q.se, q.hs].forEach(k => ok(!k || SND[k], '音が無い：' + k)); });
   L.forEach(s => { const q = s.f ? s.f() : s; ok(!s.f || Object.keys(s).every(k => k === 'n' || k === 'f'), 'f のコマは n と f だけ（ほかは使われない）：' + s.n); [q.to, q.hit, q.miss, q.alt, q.done, q.skip, q.dk && q.dk.to].forEach(v => ok(v == null || idx(v) >= 0, '行き先が無い：' + v)); if (q.dk) yk(q.dk); });
+  L.forEach(s => ok(s.act !== 'ask' || s.done, '質問のコマには、先へ進む 行き先（done）が いる：' + s.n));
   ST = Q1; pick = {};
 }
 (function () {
