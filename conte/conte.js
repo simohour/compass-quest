@@ -163,6 +163,8 @@ const YOMI = {
   '365日': 'さんびゃくろくじゅうごにち', '360日': 'さんびゃくろくじゅうにち', '1年': 'いちねん', '10人': 'じゅうにん', '3人': 'さんにん', '500年前': 'ごひゃくねんまえ', '77万年前': 'ななじゅうななまんねんまえ', '1000年': 'せんねん', '09': 'ゼロきゅう',
   'わたり鳥': 'わたりどり', '先ぱい': 'せんぱい', '答え合わせ': 'こたえあわせ', '部屋': 'へや', '写真': 'しゃしん', '家': 'いえ', 'さがし方': 'さがしかた', '話す': 'はなす', '教わ': 'おそわ', '外れ': 'はずれ', '決め方': 'きめかた', '目かくし': 'めかくし', '初め': 'はじめ',
   '事': 'こと', '説': 'せつ', '海': 'うみ', '鳥': 'とり', '魚': 'さかな', '車': 'くるま', '船': 'ふね', '水': 'みず', '木': 'き', '朝': 'あさ', '昼': 'ひる', '春': 'はる', '夏': 'なつ', '秋': 'あき', '冬': 'ふゆ', '円': 'えん', '年': 'ねん', '役': 'やく', '楽': 'らく', '何': 'なに', '後': 'あと', '目': 'め',
+  // 版13で足した読み（点検の直し）
+  '春分': 'しゅんぶん', '秋分': 'しゅうぶん', '部品': 'ぶひん', '年下': 'としした', '子': 'こ',
   '取': 'と', '切': 'き', '無': 'な', '感': 'かん', '多': 'おお', '進': 'すす', '置': 'お', '続': 'つづ', '残': 'のこ', '書': 'か', '広': 'ひろ', '伝': 'つた',
   '教': 'おし', '消': 'き', '明': 'あ', '行': 'い', '見': 'み', '回': 'まわ', '向': 'む', '歩': 'ある', '曲': 'ま', '引': 'ひ', '晴': 'は', '言': 'い', '当': 'あ', '思': 'おも', '止': 'と', '決': 'き', '近': 'ちか', '動': 'うご', '早': 'はや', '考': 'かんが', '問': 'と', '知': 'し', '使': 'つか', '作': 'つく', '通': 'とお', '聞': 'き', '変': 'か', '流': 'なが', '直': 'なお', '学': 'まな', '立': 'た', '持': 'も', '強': 'つよ',
 };
@@ -257,6 +259,8 @@ function go(k) {
     if (praised) { cur = k - 1; raw = { n: raw.n, who: 'sen', ex: 'にっこり', t: MIYA, sc: { v: 'badge', pre: 1 }, se: 'good' }; }
   } else praised = 0;
   S = raw.f ? Object.assign({ n: raw.n }, raw.f()) : raw; if (S.act !== 'name') ren = 0;
+  if (dk && S.t2) S = Object.assign({}, S, { t2: '' }); // 「わからない」の後は、失敗の話（2まいめ）を出さない
+  if (dk && S.dk) S = Object.assign({}, S, S.dk); // 「わからない」の時だけの セリフと 行き先（dk: { t, t2, to }）
   bgm(S.n >= BG0 ? 'scroll' : 'title'); // クエストの前（始まり〜）と、クエストの中（最初のミッションから）
   const q = askQ, soft = dk; askQ = null; dk = 0;
   if (S.se && !(soft && S.se === 'bad')) later(() => se(S.se), S.sd || 250); // 「わからない」の後は、外れの音を鳴らさない
@@ -269,7 +273,7 @@ function go(k) {
   if (m && jm === k) later(() => se(ST[jm].clear ? 'clear' : 'pop'), 250); // おした音と重ならないよう、少しおくらせる
   $('dlg').style.visibility = S.who ? 'visible' : 'hidden';
   $('dlg').style.display = S.act === 'pickq' ? 'none' : ''; // 始まりの画面は、セリフのわくを たたんで ボタンの場所を空ける（クエストが5つで3段になる）
-  let tx = S.t || ''; if (soft) { tx = tx.replace(/^おしい。(そっちは[^。]*。)?/, 'だいじょうぶ。'); if (tx === 'だいじょうぶ。') tx += 'もう 1回 見て みよう。'; } // 「わからない」には「おしい」と言わない
+  let tx = S.t || ''; if (soft) { const ok = S.who === 'lead' ? 'だいじょうぶだ。' : 'だいじょうぶ。'; tx = tx.replace(/^おしい。(そっちは[^。]*。)?/, ok); if (tx === ok) tx += 'もう 1回 見て みよう。'; } // 「わからない」には「おしい」と言わない
   const show = (wh, html) => { // 顔と名前とセリフを出す
     const ch = CH[wh]; $('pfw').style.visibility = ch ? 'visible' : 'hidden';
     if (ch) { $('pf').style.background = ch.bg; $('nm').innerHTML = ch.name || esc(nameV); }
@@ -280,7 +284,7 @@ function go(k) {
   show(q ? 'me' : S.who, q || tx);
   speak(tx || (jm === k && m ? m.join(' ') : ''), S.who, q && [q, ans]);
   if (q) later(ans, voiceOn && window.speechSynthesis ? 1500 + q.length * 260 : 600 + q.length * 170); // 声が出ない機種でも進む
-  $('no').textContent = S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版12）'; // 版の番号：スマホが古い版を出していないか見分ける
+  $('no').textContent = S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版13）'; // 版の番号：スマホが古い版を出していないか見分ける
   ACT[S.act || 'next']();
   if (q || S.t2) { // 質問 → 答え → （あれば）2まいめ。2まいめを読むまで、ボタンは出さない
     const f = tapFn; if (S.t2) $('ctl').style.visibility = 'hidden';
@@ -658,7 +662,7 @@ const Q1 = [
   { n: 22, ms: null, who: 'sen', ex: 'おどろき', t: 'おお…！ 北の 石が ともったのじゃ！', sc: { v: 'forest', k: 'one' } },
   { n: 23, id: 'q23', who: 'han', ex: 'ふつう', t: 'おさらいだよ。赤いはりは どこを 指すかな？', sc: { v: 'quiz' }, act: 'quiz', opts: ['ア　北', 'イ　行きたい 方', 'ウ　画面の 上'], ok: 0, hit: 'q24', miss: 'r23' },
   { n: 23, id: 'r23', who: 'han', ex: 'にっこり', t: L10, sc: { v: 'bird', p: 'A', auto: 1, line: 1 }, to: 'q23', se: 'turn', sd: 600 }, // まちがえたら10の絵をもう一度
-  { n: 24, id: 'q24', who: 'han', ex: 'ふつう', t: '地図の 上は、いつも 北かな？', sc: { v: 'map', p: 'S', k: 'lit' }, act: 'quiz', key: 'p24', opts: ['ちがう', 'そうだ'] },
+  { n: 24, id: 'q24', who: 'han', ex: 'ふつう', t: '森の 絵の 上は、いつも 北かな？', sc: { v: 'map', p: 'S', k: 'lit' }, act: 'quiz', key: 'p24', opts: ['ちがう', 'そうだ'] },
   { n: 25, f: () => ({ who: 'han', ex: 'にっこり', t: '上が 北とは かぎらないよ。だから コンパスで たしかめるんだ。', t2: pick.p24 === 1 ? 'ぼくも 前は、絵の 上が 北だと 思いこんで いたんだ。' : '', sc: { v: 'three' }, se: 'pop', sd: 5700 }) },
   { n: 26, who: 'han', ex: 'にっこり', t: 'よく 見ていたね、◯◯。次は 東・南・西だよ。', sc: { v: 'forest', k: 'next' } },
   { n: 26, who: 'sen', ex: 'ふつう', t: 'じゃが ◯◯よ。北には まだ ひみつが あるのじゃ…。', sc: { v: 'bird', p: 'A', k: 'q' }, act: 'tale', b: 'バッジを 受け取る', skip: 'bdg' }, // 「二つの 北」のたね。班長は ひみつを知らないので、仙人が言う
@@ -678,7 +682,7 @@ function check(L) { // コマのならびの検査（クエストごと）
   ST = L;
   for (let n = 0; n <= L[L.length - 1].n; n++) ok(idx(n) >= 0, 'コマ' + n + 'が無い');
   L.forEach(s => { const q = s.f ? s.f() : s, t = (q.t || '').replace(/<rt>.*?<\/rt>|<[^>]+>/g, ''); ok(t.length <= 48, '長い：' + t); yk(q); ok(VIEW[q.sc.v], '絵が無い：' + q.sc.v); ok(!q.act || ACT[q.act], 'することが無い：' + q.act); [q.se, q.hs].forEach(k => ok(!k || SND[k], '音が無い：' + k)); });
-  L.forEach(s => { const q = s.f ? s.f() : s; ok(!s.f || Object.keys(s).every(k => k === 'n' || k === 'f'), 'f のコマは n と f だけ（ほかは使われない）：' + s.n); [q.to, q.hit, q.miss, q.alt, q.done, q.skip].forEach(v => ok(v == null || idx(v) >= 0, '行き先が無い：' + v)); });
+  L.forEach(s => { const q = s.f ? s.f() : s; ok(!s.f || Object.keys(s).every(k => k === 'n' || k === 'f'), 'f のコマは n と f だけ（ほかは使われない）：' + s.n); [q.to, q.hit, q.miss, q.alt, q.done, q.skip, q.dk && q.dk.to].forEach(v => ok(v == null || idx(v) >= 0, '行き先が無い：' + v)); if (q.dk) yk(q.dk); });
   ST = Q1; pick = {};
 }
 (function () {
