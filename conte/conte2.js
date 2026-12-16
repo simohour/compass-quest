@@ -76,7 +76,7 @@ function ncmp(sc, Z, t) {
 }
 
 // ---- 地球。回るじくは左上へかたむける（北を画面の上に置かない）
-const EX = 104, EY = 108, ER = 54, AX = 330;
+const EX = 104, EY = 108, ER = 54, AX = 330, WOB = 6, WOBT = 4; // WOB＝じしゃくの ゆれの 大きさ（度）、WOBT＝1回 ゆれる 秒
 const NP = [EX + vx(AX) * ER, EY + vy(AX) * ER], SPo = [EX - vx(AX) * ER, EY - vy(AX) * ER];
 const BL = [[.38, 90, 6], [.55, 20, 9], [.2, 150, 12], [-.25, 60, 11], [.4, 220, 10], [-.5, 250, 8], [.05, 300, 12], [-.45, 120, 8]]; // 陸：[じくにそった高さ, 経度, 大きさ]。最初の1つが日本
 const epos = (u, lon) => { const w = Math.sqrt(1 - u * u) * ER, c = Math.cos(rad(lon)); return [EX + vx(AX) * u * ER + vx(AX + 90) * c * w, EY + vy(AX) * u * ER + vy(AX + 90) * c * w]; };
@@ -92,10 +92,10 @@ function globe(spin, jp) {
   disc(NP[0], NP[1], 9, '#F1EFE8'); disc(SPo[0], SPo[1], 9, '#F1EFE8'); // 両はしの白い氷。回っても動かない
   g.restore();
 }
-function force(a) { // 【力のすじ】赤い細いすじ。場所ごとに少しずつ向きがちがう。日本の上では真北より少し左
+function force(a, w = 0) { // 【力のすじ】赤い細いすじ。場所ごとに少しずつ向きがちがう。日本の上では真北より少し左。w＝じしゃくの ゆれ（度）。すじも 同じだけ 向きが かわる
   for (let x = EX - ER; x <= EX + ER; x += 17) for (let y = EY - ER; y <= EY + ER; y += 17) {
     if (Math.hypot(x - EX, y - EY) > ER * .86 || Math.hypot(x - NP[0], y - NP[1]) < 16 || Math.hypot(x - JP[0], y - JP[1]) < 9) continue;
-    arrow(x, y, ang([x, y], NP) - DEC + 7 * Math.sin((x - JP[0]) * .07) + 6 * Math.sin((y - JP[1]) * .09), 9, 'rgba(255,120,110,' + a + ')', 2);
+    arrow(x, y, ang([x, y], NP) - DEC + w + 7 * Math.sin((x - JP[0]) * .07) + 6 * Math.sin((y - JP[1]) * .09), 9, 'rgba(255,120,110,' + a + ')', 2);
   }
 }
 const yline = () => { g.strokeStyle = YE; g.lineWidth = 2; g.beginPath(); g.moveTo(JP[0], JP[1]); g.quadraticCurveTo((JP[0] + NP[0]) / 2 + 3, (JP[1] + NP[1]) / 2 - 2, NP[0], NP[1]); g.stroke(); };
@@ -152,9 +152,10 @@ Object.assign(VIEW, {
     if (sc.star) { line(NP[0], NP[1], AX, 64, 'rgba(252,252,252,.6)', 1); glow(NP[0] + d[0] * 64, NP[1] + d[1] * 64, 3, YE, 1); tag('北極星', 'ほっきょくせい', NP[0] + d[0] * 64 + 34, NP[1] + d[1] * 64 + 6); }
     globe(spin, 1);
     if (sc.ax) { line(SPo[0] - d[0] * 12, SPo[1] - d[1] * 12, AX, ER * 2 + 24, 'rgba(252,252,252,.75)', 2); tag('じく', '', SPo[0] + 14, SPo[1] + 14); }
-    if (sc.bar) { g.save(); g.translate(EX, EY); g.rotate(rad(AX + 12)); g.globalAlpha = sc.fl ? .4 : .8; g.fillStyle = '#412402'; g.fillRect(-5, -35, 10, 70); g.fillStyle = '#B4B2A9'; g.fillRect(-4, -34, 8, 68); g.restore(); } // ぼうじしゃく。色分けも字も付けない
+    const wob = k === 'mag' ? WOB * Math.sin(t * Math.PI * 2 / WOBT) : 0; // 22番：じしゃくが 右・左へ 少しずつ ゆれる（2026-12-16 持ち主の「ゆれる案で」）。12±6度で、じくとは 重ならない
+    if (sc.bar) { g.save(); g.translate(EX, EY); g.rotate(rad(AX + 12 + wob)); g.globalAlpha = sc.fl ? .4 : .8; g.fillStyle = '#412402'; g.fillRect(-5, -35, 10, 70); g.fillStyle = '#B4B2A9'; g.fillRect(-4, -34, 8, 68); g.restore(); } // ぼうじしゃく。色分けも字も付けない
     const fl = sc.fl || (k === 'mag' && Z.got != null ? sm((t - Z.got) / .8) : 0);
-    if (fl) force(fl === true ? 1 : fl);
+    if (fl) force(fl === true ? 1 : fl, wob);
     if (k === 'mag' && Z.got == null) { Z.hit = [EX, EY, 16]; lab('力を 見る', EX + 40, EY + 30, { bg: '#fcfcfc', z: 9 }); }
     if (sc.pole) { disc(NP[0], NP[1], 3, YE); tag('北極点', 'ほっきょくてん', NP[0] - 28, NP[1] + 2); }
     if (k === 'spin') { // 回っても動かない所は2つ。北がわが当たり、南がわは別の返事
