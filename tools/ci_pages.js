@@ -65,6 +65,8 @@ const srv = http.createServer((q, r) => {
     const scr = await p.evaluate(() => { const low = () => Math.max(...[...document.querySelectorAll('#ctl button')].map(b => b.getBoundingClientRect().bottom)); SV.done = { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 }; SV.at = { q: 2, k: 0 }; go(0); const r = { top: low() };
       menu('done'); r.done = low(); QUESTS.forEach((q, i) => { menu('scene', i); r['scene' + i] = low(); }); menu('set'); r.set = low(); return r; });
     const over = Object.keys(scr).filter(k => scr[k] > h + 2);
+    const gear = await p.evaluate(() => { const g = document.getElementById('gear'); if (!g) return 'アイコンが 無い'; ST = QUESTS[1][1]; BG0 = QUESTS[1][2]; go(5); const n = S.n; g.click(); if (Z.mn !== 'set') return '設定が 開かない'; [...document.querySelectorAll('#ctl button')].find(b => /ゲームに もどる/.test(b.textContent)).click(); return S.n === n && ST === QUESTS[1][1] ? '' : 'もどらない'; });
+    A(!gear, `第1章の 遊ぶ版 ${w}×${h}：ゲームの 中の 設定の アイコン → 設定 →［ゲームに もどる］で 同じ コマ` + (gear ? '：' + gear : ''));
     A(!over.length, `第1章の 遊ぶ版 ${w}×${h}：始まりの 画面（つづき・クリアした クエスト・どこから・設定）の ボタンが 画面に 入る` + (over.length ? '：' + over.join(' ') : ''));
     await cx.close();
   }

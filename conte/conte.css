@@ -35,3 +35,4 @@ button.on{background:#f8c830;color:#000;border-color:#f8c830}
 button:focus-visible,input:focus-visible{outline:3px solid #f8c830}
 /* 遊ぶ版：コマ送りと 記録を 消す ボタンは かくす（試しの 時だけ 使う） */
 .play #pv,.play #nx,.play #rs{display:none}
+#bar #gear{font-size:16px;padding:0 8px} /* 遊ぶ版の 設定の アイコン（上の 列） */

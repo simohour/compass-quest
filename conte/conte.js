@@ -441,7 +441,12 @@ const ACT = {
   tale() { row(btn('昔話を 聞く', next), btn(S.b, () => go(idx(S.skip)))); },                                    // クエストの終わり：仙人の昔話（聞かなくても進める）
 };
 // ---- 遊ぶ版の 始まりの 画面（2026-12-16 持ち主の 指示）：［つづきから］［はじめから］［クリアした クエストから］＋［設定］
-let mnNext = null; // 名前を 変えた 後に もどる 画面
+let mnNext = null, setFrom = null; // mnNext＝名前を 変えた 後に もどる 画面。setFrom＝ゲームの 中から 設定を 開いた 時の もどり先（クエストと コマ）
+if (PLAY) { // ゲームの 中でも 上に 小さく 設定の アイコン（2026-12-16 持ち主の 指示）。おすと 設定、［もどる］で 同じ コマへ
+  const b = document.createElement('button'); b.id = 'gear'; b.innerHTML = '⚙\uFE0E'; b.setAttribute('aria-label', '設定'); $('vo').before(b);
+  b.onclick = () => { se('nx'); if (S.act === 'pickq') return menu('set'); if (ren) return; // 名前を 変えて いる 間は 何も しない
+    if (!setFrom) setFrom = { q: qi(), k: cur, n: S.n, p: pick }; mnNext = 'set'; go(0); };
+}
 const qName = i => QUESTS[i][0].replace(/^クエスト\d?/, '');
 function resume(a) { // セーブした コマから 続ける
   const Q = QUESTS[a.q]; if (!Q) return start(QUESTS[0]); if (!a.k) return start(Q);
@@ -486,6 +491,7 @@ function menu(m, a) {
     };
     lv('BGM', 'b', () => {}); lv('効果音', 's', () => se('ok')); lv('声', 'v', () => speak('この 大きさで 話すよ。', 'han'));
     $('ctl').append(btn('名前を 変える（' + esc(nameV) + '）', () => { mnNext = 'set'; ST = Q1; BG0 = 4; ren = 1; go(1); }, 'nx'));
+    if (setFrom) { const b = btn('ゲームに もどる', () => { const a = setFrom; setFrom = null; resume(a); }, 'nx'); b.className = 'on'; return $('ctl').append(b); } // ゲームの 中から 開いた 時は、同じ コマへ もどる
     return back('top');
   }
 }
