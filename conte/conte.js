@@ -162,7 +162,7 @@ function onOri(e) {
 }
 const senAsk = () => { // 許可を 聞く。iPhone は ボタンを おした 処理の 中から 呼ぶ
   if (SEN.asked) return; SEN.asked = 1; const D = window.DeviceOrientationEvent; if (!isSecureContext || !D) return;
-  (D.requestPermission ? D.requestPermission() : Promise.resolve('granted')).then(r => { if (r === 'granted') addEventListener(ORI, onOri); }).catch(() => {});
+  SEN.p = 1; (D.requestPermission ? D.requestPermission() : Promise.resolve('granted')).then(r => { if (r === 'granted') addEventListener(ORI, onOri); }).catch(() => {}).finally(() => { SEN.p = 0; }); // p＝許可の 返事を 待っている
 };
 const senOn = () => SEN.h != null && performance.now() - SEN.t < 1500; // 向きが 来ている
 const PLAY = document.body.classList.contains('play'); // 第1章の 遊ぶ版（play.html）。コマ送りを かくし、始まりの 画面に［はじめる］
@@ -182,7 +182,9 @@ const OUT = [
 ], MIYA = '◯◯よ。先ぱいの まちがいを 見やぶったのう。';
 const THG = ['家', '木', '山', '道', '店', '学校', '川', '公園']; // 右手の 先に ある 物（絵から えらぶ）
 const RPT = { // ほうこくの 声。[だれ, 文]。読みこみの時に 読みと 長さを 見る
-  win: ['han', 'まどの 向きに 合わせて、家か コンパスを 回して みよう。'], winOk: ['han', 'ありがとう。◯◯の まどは 北東、45度 だね。'],
+  win: ['han', 'まどの 向きに 合わせて、家か コンパスを 回して みよう。'], winQ: ['han', 'スマホで まどの 向きを しらべよう。ボタンで 回しても いいよ。'],
+  winS: ['han', 'まどの 前で スマホを 平らに 持って、上の はしを まどへ 向けて みよう。'], winNo: ['han', 'センサーが 使えないね。ボタンで 回して みよう。'],
+  winFix: ['han', 'スマホを 空中で、8の字に 何回か 動かして みよう。'], winOk: ['han', 'ありがとう。◯◯の まどは 北東、45度 だね。'],
   obj: ['han', '指の 先に あった 物を、絵から えらんで みよう。'], objOk: ['han', 'ありがとう。◯◯の 家の 東には 公園が あるんだね。'],
   star: ['lead', '北極星は 見つかったか？'], starY: ['lead', 'よく 見つけた。あの 星の 方が 真北だ。'], starN: ['lead', '見えない 夜も ある。晴れた 夜に また さがそう。'],
   b1: ['han', '1回め。体で 北だと 思った 向きに、コンパスの 北を 合わせて みよう。'], b2: ['han', '2回め。スマホで 見た 北に、コンパスの 北を 合わせて みよう。'],
@@ -354,7 +356,7 @@ function go(k) {
   speak(tx || (jm === k && m ? m.join(' ') : ''), S.who, q && [q, ans], S.tip && tipOn);
   if (S.tip) later(tipOn, voiceOn && window.speechSynthesis ? 3000 + ((q || '') + tx).length * 300 : 300 + tx.length * 100); // 声が出ない時や、読み終わりの知らせが来ない機種でも 出す
   if (q) later(ans, voiceOn && window.speechSynthesis ? 1500 + q.length * 260 : 600 + q.length * 170); // 声が出ない機種でも進む
-  $('no').textContent = PLAY ? (S.n ? '' : 'コンパスクエスト 第1章（版21）') : S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版21）'; // 版の番号：スマホが古い版を出していないか見分ける
+  $('no').textContent = PLAY ? (S.n ? '' : 'コンパスクエスト 第1章（版22）') : S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版22）'; // 版の番号：スマホが古い版を出していないか見分ける
   ACT[S.act || 'next']();
   if (q || S.t2) { // 質問 → 答え → （あれば）2まいめ。2まいめを読むまで、ボタンは出さない
     const f = tapFn; if (S.t2) $('ctl').style.visibility = 'hidden';
@@ -520,21 +522,32 @@ function report(q, end, k) { // 外で ためそう：ほうこくする。k＝w
     };
     Z.oz = i => { R.o = i; se('nx'); draw(); }; say('obj'); draw(); return;
   }
-  const R = Z.rep = { k, h: 0, c: 0, m: 'h', n: 1 }; // h＝家、c＝コンパスの 向き。m＝今 回す物。n＝何回め（body）
+  const R = Z.rep = { k, h: 0, c: 0, m: 'h', n: 1 }; // h＝家、c＝コンパスの 向き。m＝今 回す物。n＝何回め（body）。sen＝まどを 方位センサーで しらべる 間
   const turn = d => { R[R.m] = (R[R.m] + d + 360) % 360; };
+  const winOk = d => done({ d }, 'winOk', 'ありがとう。◯◯の まどは ' + d8(d) + '、' + d + '度 だね。');
+  const sensor = () => { // まど：スマホの 頭を まどへ 向けて、方位センサーの 向きで しらべる（2026-12-16 持ち主の 指示）。センサーが 来ない・合わない 時は ボタンで 回す
+    $('ctl').innerHTML = ''; R.sen = 1; R.c = 0;
+    const ok = btn('これで ほうこく', () => { if (senOn() && !SEN.tilt) winOk(winD(R)); }, 'good');
+    row(ok, btn('ボタンで 回す', () => { R.sen = 0; say('win'); draw(); }, 'nx'));
+    const fx = btn('北が 合わない', () => say('winFix'), 'nx'); fx.className = 'dk'; $('ctl').append(fx);
+    Z.okb = ok; say('winS');
+    const chk = () => { if (!R.sen || senOn()) return; if (SEN.p) return later(chk, 1000); R.sen = 0; say('winNo'); draw(); }; // 許可の 返事の 後、3秒 待っても 向きが 来ない（パソコン・許可なし）時は ボタンへ
+    later(chk, 3000);
+  };
   const draw = () => {
     $('ctl').innerHTML = ''; const mb = (m, b) => btn((R.m === m ? '● ' : '') + b, () => { R.m = m; draw(); });
     row(mb('h', '家を 回す'), mb('c', 'コンパスを 回す'));
     row(btn('◀ 左へ', () => turn(-15), 'nx'), btn('右へ ▶', () => turn(15), 'nx'));
     row(btn('これで ほうこく', () => {
       const d = winD(R);
-      if (k === 'win') return done({ d }, 'winOk', 'ありがとう。◯◯の まどは ' + d8(d) + '、' + d + '度 だね。');
+      if (k === 'win') return winOk(d);
       if (R.n === 1) { R.a1 = d; R.n = 2; se('ok'); say('b2'); return draw(); } // 1回めを おぼえて、2回めへ（家と コンパスは そのまま）
       const g = Math.min((d - R.a1 + 360) % 360, (R.a1 - d + 360) % 360);
       done({ g }, 'bOk', 'ありがとう。ずれは ' + g + '度。' + (!g ? 'ぴったりだね！' : g <= 15 ? 'ほぼ ぴったりだね！' : g <= 45 ? 'かなり 近いよ。' : 'また ためして みよう。'));
     }, 'good'));
   };
-  say(k === 'win' ? 'win' : 'b1'); draw();
+  if (k === 'win') { say('winQ'); return row(btn('スマホで しらべる', () => { senAsk(); sensor(); }, 'good'), btn('ボタンで 回す', () => { say('win'); draw(); })); } // 許可は ボタンを おした 処理の 中で 聞く（iPhone）
+  say('b1'); draw();
 }
 function tap() { if (tapFn && performance.now() - t0 > 350) { se('nx'); tapFn(); } }
 $('dlg').onclick = tap;
@@ -822,7 +835,10 @@ const VIEW = {
       return;
     }
     if (Z.card && Z.rep) { // ほうこく：上から見た 家（まどは 水色）と コンパス。今 回す物に 黄色の わく
-      const R = Z.rep, d = winD(R), hx = 82, cx2 = 182, cy = 100, bd = R.k === 'body';
+      const R = Z.rep, bd = R.k === 'body';
+      if (R.sen && senOn()) { R.h = Math.round(SEN.h / 5) * 5 % 360; R.c = 0; } // センサーの 向き（5度ごと）。コンパスの 北は 上の まま、家が 回る
+      if (Z.okb) Z.okb.disabled = R.sen && (!senOn() || SEN.tilt); // 向きが 来て、平らな 時だけ ほうこく できる
+      const d = winD(R), hx = 82, cx2 = 182, cy = 100;
       g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); lab(bd ? (R.n === 1 ? '1回め： 体で 向いた 北' : '2回め： スマホの 北') : 'まどの 向きを ほうこく', CX, 14, { z: 12, bg: '#fcfcfc' });
       g.save(); g.translate(hx, cy); g.rotate(rad(R.h));
       g.fillStyle = '#FAEEDA'; g.fillRect(-36, -36, 72, 72); g.strokeStyle = '#633806'; g.lineWidth = 4; g.strokeRect(-36, -36, 72, 72);
@@ -831,8 +847,9 @@ const VIEW = {
       dots(hx + vx(R.h) * 42, cy + vy(R.h) * 42, R.h, 14, '#378ADD');
       if (bd && R.n === 2) { const a = R.h - R.a1; dots(cx2 + vx(a) * 30, cy + vy(a) * 30, a, 22, '#F8C830'); lab('1回め', cx2 + vx(a) * 62, cy + vy(a) * 62, { z: 10, bg: '#F8C830', c: '#412402' }); } // 1回めの 北（家と いっしょに 回る）
       comp(cx2, cy, 28, R.c, R.c, 0, { noStr: 1 }); lab('北', cx2 + vx(R.c) * 44, cy + vy(R.c) * 44, { c: '#fcfcfc', bg: '#E24B4A', z: 11 });
-      g.strokeStyle = '#F8C830'; g.lineWidth = 3; g.beginPath(); g.arc(R.m === 'h' ? hx : cx2, cy, R.m === 'h' ? 58 : 40, 0, 7); g.stroke();
-      if (!bd) lab('まど： ' + d8(d) + '（' + d + '度）', CX, 184, { z: 12, bg: '#F8C830', c: '#412402' });
+      if (!R.sen) { g.strokeStyle = '#F8C830'; g.lineWidth = 3; g.beginPath(); g.arc(R.m === 'h' ? hx : cx2, cy, R.m === 'h' ? 58 : 40, 0, 7); g.stroke(); }
+      if (R.sen) lab(!senOn() ? 'センサーを 待って いるよ' : SEN.tilt ? 'スマホを 平らに' : 'まど： ' + d8(d) + '（' + d + '度）', CX, 184, { z: 12, bg: '#F8C830', c: '#412402' });
+      else if (!bd) lab('まど： ' + d8(d) + '（' + d + '度）', CX, 184, { z: 12, bg: '#F8C830', c: '#412402' });
       else if (R.n === 2) { const gp = Math.min((d - R.a1 + 360) % 360, (R.a1 - d + 360) % 360); lab('ずれ： ' + gp + '度', CX, 184, { z: 12, bg: '#F8C830', c: '#412402' }); }
       return;
     }

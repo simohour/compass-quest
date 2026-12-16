@@ -67,6 +67,14 @@ const srv = http.createServer((q, r) => {
     const over = Object.keys(scr).filter(k => scr[k] > h + 2);
     const gear = await p.evaluate(() => { const g = document.getElementById('gear'); if (!g) return 'アイコンが 無い'; ST = QUESTS[1][1]; BG0 = QUESTS[1][2]; go(5); const n = S.n; g.click(); if (Z.mn !== 'set') return '設定が 開かない'; [...document.querySelectorAll('#ctl button')].find(b => /ゲームに もどる/.test(b.textContent)).click(); return S.n === n && ST === QUESTS[1][1] ? '' : 'もどらない'; });
     A(!gear, `第1章の 遊ぶ版 ${w}×${h}：ゲームの 中の 設定の アイコン → 設定 →［ゲームに もどる］で 同じ コマ` + (gear ? '：' + gear : ''));
+    // 版22：まどの 向きの ほうこく。スマホで しらべる（センサーの 向きを まねて 送る）→ 120度。向きが 来ない 時は ボタンで 回す 形へ もどる
+    await cx.grantPermissions(['accelerometer', 'gyroscope', 'magnetometer']); // 新しい Chromium は 許可を 聞くので、先に 許す
+    const win = await p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), B = t => [...document.querySelectorAll('#ctl button')].find(b => b.textContent.includes(t)), low = () => Math.max(...[...document.querySelectorAll('#ctl button')].map(b => b.getBoundingClientRect().bottom));
+      const card = async () => { voiceOn = false; delete SV.out[0]; ST = QUESTS[0][1]; BG0 = QUESTS[0][2]; go(ST.findIndex(s => s.act === 'fin')); await w(300); B('次へ').click(); await w(200); B('ほうこく する').click(); await w(200); B('スマホで しらべる').click(); await w(200); };
+      const ori = h => { const e = new Event(ORI); e.webkitCompassHeading = h; e.webkitCompassAccuracy = 10; e.beta = 0; e.gamma = 0; dispatchEvent(e); };
+      await card(); const r = { low: low() }; for (let i = 0; i < 25; i++) { ori(122); await w(40); } B('これで ほうこく').click(); r.d = SV.out[0] && SV.out[0].d;
+      await card(); await w(3400); r.back = !!B('家を 回す'); return r; });
+    A(win.d === 120 && win.back && win.low <= h + 2, `第1章の 遊ぶ版 ${w}×${h}：まどの 向きを スマホで しらべる（120度）・向きが 来ない 時は ボタンへ・ボタンが 画面に 入る` + ` ${JSON.stringify(win)}`);
     A(!over.length, `第1章の 遊ぶ版 ${w}×${h}：始まりの 画面（つづき・クリアした クエスト・どこから・設定）の ボタンが 画面に 入る` + (over.length ? '：' + over.join(' ') : ''));
     await cx.close();
   }
