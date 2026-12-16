@@ -37,7 +37,7 @@ let trail = [], recording = false, collect = null;
 let pend = null, poll = null;
 
 // ---------- 音（Suno の曲・効果音、声、電子音） ----------
-let ac = null, out = null, bgmNow = null, bgmSrc = null, dim = false; // out=すべての音の出口 dim=画面が隠れて全体をしぼった
+let ac = null, out = null, bgmNow = null, bgmSrc = null, dim = false, stale = false; // out=すべての音の出口 dim=画面が隠れて全体をしぼった stale=画面が隠れた後（もどって押した時に装置を作り直す）
 const FADE = 0.5; // 音の出入りは半秒かけて なめらかに
 const BGM_VOL = 0.12; // 曲は 効果音(0.5)・声(1.7) より ひかえめ。聞こえる大きさで およそ10dB下
 function fade(gn, v) { const n = ac.currentTime; gn.gain.cancelScheduledValues(n); gn.gain.setValueAtTime(gn.gain.value, n); gn.gain.linearRampToValueAtTime(v, n + FADE); }
@@ -67,6 +67,9 @@ function bgm(name) {
 // 音の装置は、扉のボタンを押した時（make=true）に作る。スマホは「押した時」にしか音を始めさせてくれず、
 // 押す前に作っておく方式は実機で音が消えた。そのあとのタッチでは、止められた音を起こすだけ
 function audio(make) {
+  if (ac && make === true && (stale || ac.state === 'interrupted')) { // iPhoneは ほかのアプリの後、装置を起こしても曲と効果音が鳴らない事がある（声は別のしくみ）。押した時に作り直す
+    const old = ac; stale = false; ac = null; bgmSrc = null; dim = false; try { old.close(); } catch {} // 読みこんだ音（buf）は そのまま使える
+  }
   if (!ac && make === true) {
     const A = window.AudioContext || window.webkitAudioContext;
     if (!A) return;
@@ -81,6 +84,8 @@ function audio(make) {
   if (dim && !document.hidden) { dim = false; fade(out, 1); } // 全体の音量がしぼられたままにならない保険（さわるたびに確かめる）
 }
 for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, () => audio(), true);
+addEventListener('click', () => { if (ac && stale) audio(true); }, true); // もどって最初に押した時（ボタンの処理より先に通る）
+addEventListener('pageshow', e => { if (e.persisted && ac) stale = true; });
 function beep(f, d = 0.08, at = 0, type = 'square', v = 0.07) {
   if (!ac) return;
   const o = ac.createOscillator(), gn = ac.createGain(), s = ac.currentTime + at;
@@ -353,7 +358,7 @@ let wl = null;
 async function wake() { try { wl = await navigator.wakeLock.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { // 画面が隠れたら音を止める。戻って画面にさわると再開
-    if (ac) { dim = true; fade(out, 0); setTimeout(() => document.hidden && ac.suspend(), FADE * 1000); }
+    if (ac) { dim = true; stale = true; fade(out, 0); const a = ac; setTimeout(() => document.hidden && a.suspend(), FADE * 1000); }
     if (window.speechSynthesis) speechSynthesis.cancel();
   } else { audio(); if (S.on) wake(); }
 });

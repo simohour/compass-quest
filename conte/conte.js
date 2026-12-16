@@ -215,7 +215,7 @@ const SND = { // 名前: [ファイル, 測った大きさ(dB), 目ひょう(dB�
   item: ['se/item', -10.4], pop: ['se/pop', -13.1], turn: ['se/turn', -14.9], good: ['se/good', -14.8], bad: ['se/bad', -14.3],
   magic: ['se/magic', -12.5], fade: ['se/fade', -16.7], lit: ['se/lit', -18.5], clear: ['../audio/jingle_clear', -3.3], badge: ['../audio/se_chest', -.5],
 };
-let ac = null, out = null, bgmNow = null, bgmSrc = null, dim = false, soundOn = true, stepT = 0;
+let ac = null, out = null, bgmNow = null, bgmSrc = null, dim = false, soundOn = true, stepT = 0, stale = false; // stale＝画面が隠れた後（もどって おした時に 装置を作り直す）
 const buf = {}, req = {}, pre = {};
 Object.keys(SND).forEach(k => { pre[k] = fetch(SND[k][0] + '.mp3').then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null); }); // ファイルは先に取りよせておく
 const vol = k => 10 ** (((SND[k][2] || SE_DB) - SND[k][1]) / 20);
@@ -236,6 +236,9 @@ function bgm(k) {
   if (k && ac) load(k).then(() => { if (bgmNow === k && !bgmSrc && (bgmSrc = play(k, true))) fade(bgmSrc.gn, vol(k)); });
 }
 function audio(make) {
+  if (ac && make === true && (stale || ac.state === 'interrupted')) { // iPhone は ほかのアプリの後、装置を起こしても 曲と効果音が鳴らない事がある（声は別のしくみなので鳴る）。もどって おした時に 作り直す
+    const old = ac; stale = false; ac = null; bgmSrc = null; dim = false; try { old.close(); } catch {} // 読みこんだ音（buf）は そのまま使える
+  }
   if (!ac && make === true) {
     const A = window.AudioContext || window.webkitAudioContext;
     if (!A) return;
@@ -252,9 +255,10 @@ addEventListener('click', () => audio(true), true); // ボタンの処理より�
 for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, () => audio(), true);
 document.addEventListener('visibilitychange', () => { // 画面が隠れたら音と声を止める。もどって画面にさわると再開
   if (!document.hidden) return audio();
-  if (ac) { dim = true; fade(out, 0); setTimeout(() => document.hidden && ac.suspend(), FADE * 1000); }
+  if (ac) { dim = true; stale = true; fade(out, 0); const a = ac; setTimeout(() => document.hidden && a.suspend(), FADE * 1000); }
   if (window.speechSynthesis) speechSynthesis.cancel();
 });
+addEventListener('pageshow', e => { if (e.persisted && ac) stale = true; }); // 戻るボタンで 前の画面が そのまま出た時も 作り直す
 
 function go(k) {
   if (k === 0) pick = {};
@@ -284,9 +288,10 @@ function go(k) {
     if (ch) { $('pf').style.background = ch.bg; $('nm').innerHTML = ch.name || esc(nameV); }
     $('say').innerHTML = html.replace(/◯◯/g, esc(nameV)); $('say').className = html && (!S.act || S.act === 'are' || Z.q || Z.p2) ? 'tap' : ''; // 「あれ？」のコマも、セリフをおせば先へ進む
   };
+  const sh = tx + (S.tip ? ' <span style="color:#f8c830">' + S.tip + '</span>' : ''); // tip＝何をするかの 黄色い字（声には しない）
   Z.q = q ? 1 : 0; Z.p2 = !q && S.t2 ? 1 : 0; Z.show = show;
-  const ans = () => { if (!Z.q) return; Z.q = 0; Z.p2 = S.t2 ? 1 : 0; show(S.who, tx); }; // 質問を読み終わったら、答えの人の顔とセリフに かえる
-  show(q ? 'me' : S.who, q || tx);
+  const ans = () => { if (!Z.q) return; Z.q = 0; Z.p2 = S.t2 ? 1 : 0; show(S.who, sh); }; // 質問を読み終わったら、答えの人の顔とセリフに かえる
+  show(q ? 'me' : S.who, q || sh);
   speak(tx || (jm === k && m ? m.join(' ') : ''), S.who, q && [q, ans]);
   if (q) later(ans, voiceOn && window.speechSynthesis ? 1500 + q.length * 260 : 600 + q.length * 170); // 声が出ない機種でも進む
   $('no').textContent = S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版14）'; // 版の番号：スマホが古い版を出していないか見分ける
