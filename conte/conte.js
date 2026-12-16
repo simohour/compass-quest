@@ -166,7 +166,7 @@ const STAR = [{ 19: () => pick.a18 === PL.C.N && !pick.w18 }, { 23: () => pick.p
 const OUT = [
   ['han', '自分の 部屋の まどは、どの 方位を 向いて いるかな？', 'win'],
   ['han', '家の 前で 北を 向いて、右手を のばそう。指の 先に 何が あるかな？', 'obj'],
-  ['han', '飛行場の 写真で、道に 書かれた 数字を さがして みよう。'],
+  ['han', '飛行場の 写真で、道に 書かれた 数字を さがして みよう。', 'rwy'],
   ['lead', '家の 人と いっしょに、7つ星から <ruby>北極星<rt>ほっきょくせい</rt></ruby>を さがして みよう。', 'star'],
   ['han', '体で 北を 向いてから、スマホで 答え合わせを して みよう。', 'body'],
 ], MIYA = '◯◯よ。先ぱいの まちがいを 見やぶったのう。';
@@ -176,9 +176,12 @@ const RPT = { // ほうこくの 声。[だれ, 文]。読みこみの時に 読
   obj: ['han', '指の 先に あった 物を、絵から えらんで みよう。'], objOk: ['han', 'ありがとう。◯◯の 家の 東には 公園が あるんだね。'],
   star: ['lead', '北極星は 見つかったか？'], starY: ['lead', 'よく 見つけた。あの 星の 方が 真北だ。'], starN: ['lead', '見えない 夜も ある。晴れた 夜に また さがそう。'],
   b1: ['han', '1回め。体で 北だと 思った 向きに、コンパスの 北を 合わせて みよう。'], b2: ['han', '2回め。スマホで 見た 北に、コンパスの 北を 合わせて みよう。'],
+  rwy: ['han', '見つけた 数字に 合わせて みよう。'], rwyOk: ['han', '09 なら 90度。東へ 向かう 道だね。反対の はしは 27だよ。'], rwyNear: ['han', '34 なら 340度。北の 近くへ 向かう 道だね。反対の はしは 16だよ。'], rwyN: ['han', 'さがすのは むずかしいね。また 見つけたら ほうこく しよう。'],
   bOk: ['han', 'ありがとう。ずれは 0度。ぴったりだね！'], bAlm: ['han', 'ありがとう。ずれは 15度。ほぼ ぴったりだね！'], bNear: ['han', 'ありがとう。ずれは 45度。かなり 近いよ。'], bFar: ['han', 'ありがとう。ずれは 90度。また ためして みよう。'],
 };
-const outLab = v => v.d != null ? 'まど： ' + d8(v.d) : v.o != null ? '東： ' + THG[v.o] : v.s != null ? (v.s ? '見つけた' : '見えなかった') : v.g != null ? 'ずれ： ' + v.g + '度' : 'やった！'; // カードに出す ほうこく
+const rw2 = n => (n < 10 ? '0' : '') + n, rwOpp = n => (n + 17) % 36 + 1; // 道の 数字（01〜36）と、反対の はしの 数字
+const rwSay = n => { const d = n * 10; return rw2(n) + ' なら ' + d + '度。' + d8(d % 360) + (d % 45 ? 'の 近くへ' : 'へ') + ' 向かう 道だね。反対の はしは ' + rw2(rwOpp(n)) + 'だよ。'; };
+const outLab = v => v.r != null ? (v.r ? '道： ' + rw2(v.r) + '（' + d8(v.r * 10 % 360) + '）' : '見つからなかった') : v.d != null ? 'まど： ' + d8(v.d) : v.o != null ? '東： ' + THG[v.o] : v.s != null ? (v.s ? '見つけた' : '見えなかった') : v.g != null ? 'ずれ： ' + v.g + '度' : 'やった！'; // カードに出す ほうこく
 const D8 = ['北', '北東', '東', '南東', '南', '南西', '西', '北西'], d8 = d => D8[Math.round(d / 45) % 8]; // 角度 → 8つの方位
 const winD = R => (R.h - R.c + 720) % 360; // まどの 向き（コンパスの北から 右回りの 度）。家も コンパスも 画面の上を 0として 回す
 const tipShow = () => { const e = $('say').querySelector('.tip'); if (e) e.classList.add('on'); }; // 黄色い字を 出す（点滅は CSS）
@@ -424,6 +427,12 @@ function report(q, end, k) { // 外で ためそう：ほうこくする。k＝w
   const done = (v, x, t) => { SV.out[q] = Z.did = v; save(); Z.rep = Z.oz = null; say(x, t); end(); };
   $('ctl').innerHTML = '';
   if (k === 'star') { say('star'); row(btn('見つけた', () => done({ s: 1 }, 'starY'), 'good'), btn('見えなかった', () => done({ s: 0 }, 'starN'))); return; }
+  if (k === 'rwy') { // 飛行場の 道の 数字（01〜36）を ◀▶ で えらぶ。班長が 度と 方位に なおす
+    const R = Z.rep = { k, r: 9 };
+    const draw = () => { $('ctl').innerHTML = ''; row(btn('◀', () => { R.r = (R.r + 34) % 36 + 1; }, 'nx'), btn('▶', () => { R.r = R.r % 36 + 1; }, 'nx'));
+      row(btn('これで ほうこく', () => done({ r: R.r }, 'rwyOk', rwSay(R.r)), 'good'), btn('見つからなかった', () => done({ r: 0 }, 'rwyN'))); };
+    say('rwy'); draw(); return;
+  }
   if (k === 'obj') { // 8つの 絵（2だん）。絵か ボタンを おして えらび、［これで ほうこく］
     const R = Z.rep = { k, o: -1 };
     const draw = () => {
@@ -713,6 +722,14 @@ const VIEW = {
     const s = sm(t / .6), q = qi(), an = areN(q), a = cnt(SV.are, q); g.fillStyle = '#10141c'; g.fillRect(0, 0, W, H);
     if (sc.pre) { glow(CX, 84, 30 * s, '#F8C830', .4); disc(CX, 84, 30 * s, '#F8C830'); disc(CX, 84, 22 * s, '#10141c'); disc(CX, 84, 12 * s, '#F8C830'); // 見やぶりの印 ◎（星は予想の印なので使わない）
       if (s >= 1) lab('見やぶり ' + a + '／' + an, CX, 150, { c: '#F8C830', z: 15 }); return; } // 仙人の一言のコマ
+    if (Z.card && Z.rep && Z.rep.k === 'rwy') { // ほうこく：飛行場の 道（はしに 数字）と、その 数字の 向き（コンパスの 上の 黄色い 矢）
+      const n = Z.rep.r, d = n * 10; g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); lab('道に 書かれた 数字', CX, 14, { z: 12, bg: '#fcfcfc' });
+      g.fillStyle = '#5F5E5A'; g.fillRect(40, 30, 52, 162); g.fillStyle = '#fcfcfc'; for (let y = 40; y < 140; y += 18) g.fillRect(64, y, 4, 10); for (let i = 0; i < 4; i++) g.fillRect(46 + i * 12, 180, 6, 8);
+      lab(rw2(n), 66, 160, { z: 26, c: '#fcfcfc' }); lab('▲', 66, 40, { z: 12, c: '#fcfcfc' }); // 数字は この 向きへ すすむ 道
+      comp(176, 100, 34, 0, 0, 0, { noStr: 1 }); lab('北', 176, 52, { c: '#fcfcfc', bg: '#E24B4A', z: 11 }); dots(176, 100, d, 40, '#F8C830'); glow(176 + vx(d) * 42, 100 + vy(d) * 42, 4, '#F8C830', 1);
+      lab(d + '度（' + d8(d % 360) + (d % 45 ? 'の 近く' : '') + '）', 176, 168, { z: 12, bg: '#F8C830', c: '#412402' });
+      return;
+    }
     if (Z.card && Z.rep && Z.rep.k === 'obj') { // ほうこく：右手の 先の 物。8つの 絵。えらんだ物に 黄色の わく
       const R = Z.rep; g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); lab('指の 先（東）に ある 物', CX, 14, { z: 12, bg: '#fcfcfc' });
       THG.forEach((x, i) => { const cx = 33 + (i % 4) * 58, cy = 60 + (i >> 2) * 76; thing(i, cx, cy); lab(x, cx, cy + 32, { z: 11, bg: R.o === i ? '#F8C830' : '#fcfcfc', c: '#10141c' }); if (R.o === i) { g.strokeStyle = '#F8C830'; g.lineWidth = 3; g.strokeRect(cx - 27, cy - 30, 54, 72); } });
@@ -806,7 +823,7 @@ function check(L) { // コマのならびの検査（クエストごと）
   ok(PL.B.tags[PL.B.N] === 'イ', '14番の正解はイ'); ok(PL.C.tags[PL.C.N] === 'ア', '18番の正解はア'); ok(PL.A.roads.includes(PL.A.N), '広場に北の道');
   Object.values(PL).forEach(P => ok(P.N !== 0, '北が上'));
   ok(num(360) + num(1000) + num(14) + num(0) === 'さんびゃくろくじゅうせんじゅうよんゼロ', '数字の読み'); ok(yomi('この 数字を「度」と よぶ。東は 90度だ。西へは 100歩。') === 'この すうじを ど と よぶ。ひがしわ きゅうじゅうどだ。にしえわ ひゃっぽ。', '声の読み');
-  ok(Q1[Q1.length - 1].n === 26, 'クエスト1は26コマ'); check(Q1); OUT.concat([[0, MIYA]], Object.values(RPT), THG.map(x => [0, 'ありがとう。◯◯の 家の 東には ' + x + 'が あるんだね。'])).forEach(o => yk({ t: o[1] })); // 足した文（カードと仙人の一言）も、読みと長さを見る
+  ok(Q1[Q1.length - 1].n === 26, 'クエスト1は26コマ'); check(Q1); OUT.concat([[0, MIYA]], Object.values(RPT), Array.from({ length: 36 }, (x, i) => [0, rwSay(i + 1)]), THG.map(x => [0, 'ありがとう。◯◯の 家の 東には ' + x + 'が あるんだね。'])).forEach(o => yk({ t: o[1] })); // 足した文（カードと仙人の一言）も、読みと長さを見る
   ['title', 'scroll', 'ok', 'nx', 'step', 'fog', 'turn', 'good', 'bad', 'pop', 'clear'].forEach(k => ok(SND[k], '音が無い：' + k));
   console.log('コンテの検査 ok');
 })();
