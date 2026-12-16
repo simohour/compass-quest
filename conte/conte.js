@@ -450,7 +450,14 @@ function report(q, end, k) { // 外で ためそう：ほうこくする。k＝w
 }
 function tap() { if (tapFn && performance.now() - t0 > 350) { se('nx'); tapFn(); } }
 $('dlg').onclick = tap;
+// ---- 指で 引っぱる（Z.drag＝{ move(x, y), up(x, y) }。絵の 中の 位置で 呼ぶ）。引っぱった 後の「おした」は 数えない
+const cvXY = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
+let drg = null;
+$('stage').onpointerdown = e => { if (!Z.drag) return; drg = { d: Z.drag, x: e.clientX, y: e.clientY, on: 0 }; $('stage').setPointerCapture(e.pointerId); };
+$('stage').onpointermove = e => { if (!drg) return; if (!drg.on && Math.hypot(e.clientX - drg.x, e.clientY - drg.y) > 6) drg.on = 1; if (drg.on && drg.d.move) drg.d.move(...cvXY(e)); };
+$('stage').onpointerup = $('stage').onpointercancel = e => { if (!drg) return; const d = drg; drg = null; if (d.on) { Z.nodrag = performance.now(); if (d.d.up && d.d === Z.drag) d.d.up(...cvXY(e)); } };
 $('stage').onclick = e => {
+  if (Z.nodrag && performance.now() - Z.nodrag < 400) return; // 引っぱり 終わりの「おした」
   if (Z.oz) { // ほうこく：右手の 先の 物の 絵を おした
     const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H, i = Math.floor((x - 4) / 58) + (y > 104 ? 4 : 0);
     if (y > 28 && y < 184 && x > 4 && x < 236) Z.oz(Math.min(7, i)); return;
@@ -480,7 +487,7 @@ const VIEW = {
   title(sc, Z, t) {
     g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); trees(CX, 150, [0], 6, 120); mist(0, 0, W, H, .5, t);
     spr(MEF, 78, 112, 3); spr(HANF, 126, 112, 3);
-    lab('コンパスクエスト', CX, 52, { z: 22, c: '#fcfcfc', bg: '#10141c' }); lab(PLAY ? '第1章　きりの 森の しるべ石' : '動くコンテ　見たい クエストを えらぼう', CX, 82, { z: 10, c: '#fcfcfc', bg: '#10141c' }); lab('効果音：OtoLogic（CC BY 4.0）', CX, 190, { z: 8, c: '#fcfcfc', bg: '#10141c' });
+    lab('コンパスクエスト', CX, 52, { z: 22, c: '#fcfcfc', bg: '#10141c' }); lab(PLAY ? (QUESTS.every((q, i) => SV.done[i]) ? '第1章 クリア！　また 遊べるよ' : '第1章　きりの 森の しるべ石') : '動くコンテ　見たい クエストを えらぼう', CX, 82, { z: 10, c: '#fcfcfc', bg: '#10141c' }); lab('効果音：OtoLogic（CC BY 4.0）', CX, 190, { z: 8, c: '#fcfcfc', bg: '#10141c' });
     if (cnt(SV.done)) lab('●クリア　◆外で やった　予想の 星 ' + cnt(SV.star) + '　見やぶり ' + cnt(SV.are) + '／' + areN(), CX, 172, { z: 8, c: '#F8C830', bg: '#10141c' });
   },
   name(sc, Z, t) {

@@ -1,7 +1,7 @@
 'use strict';
 // コンパスクエスト 第2版：動くコンテ クエスト「二つの 北」（真北と磁北）。土台は conte.js
 // コンテ：Obsidian「第2版_関門3_二つの北のコンテ.md」。色は 黄色＝真北（星の北）、赤＝磁北（はりの北）で通す。
-// shortcut: 指でつまんで動かす所（コンパスを町へ、線をかたむける、札をはめる）は、ボタンと「おす」に置きかえた。本番（関門6）で指の動きにする。
+// 指で 動かす所：コンパスを 町へ（30番）と 赤い 線を かたむける（41番）は、絵の 中で 指で 引っぱる（版18。ボタンも 残す）。札（46〜49番）は 札の 絵を おして えらぶ。
 const YE = '#F8C830', RE = '#E24B4A', NAVY = '#243042', NIGHT = '#0b1020';
 const rb = (b, r) => '<ruby>' + b + '<rt>' + r + '</rt></ruby>';
 const SHIN = rb('真北', 'しんぽく'), JI = rb('磁北', 'じほく'), JISEN = rb('磁北線', 'じほくせん'), HOKS = rb('北極星', 'ほっきょくせい'), HOKT = rb('北極点', 'ほっきょくてん'), NAHA = rb('那覇', 'なは'), SAPP = rb('札幌', 'さっぽろ'), HAN = '<ruby>班<rt>はん</rt></ruby>長';
@@ -187,7 +187,8 @@ Object.assign(VIEW, {
     if (k === 'all') { [[150, 40, 10], [142, 74, 9], [134, 100, 8], [100, 114, 7], [60, 132, 7], [26, 176, 6]].forEach(q => wedge(q[0], q[1] + 8, 0, q[2], 26)); lab('どこでも 左（西）へ', 196, 150, { c: '#fcfcfc', z: 9 }); return; }
     const sel = sc.town != null ? sc.town : Z.town;
     TOWN.forEach((q, i) => { if (i !== sel) { disc(q[2], q[3], 4, '#412402'); disc(q[2], q[3], 3, '#fcfcfc'); } tag((Z.seen && Z.seen[i] ? '✓' : '') + q[0], q[1], q[2] + q[5], q[3] + q[6]); });
-    if (sel == null) return lab('町を えらぼう', 208, 100, { c: '#fcfcfc', z: 9 });
+    if (Z.dp) comp(Z.dp[0], Z.dp[1], 12, 0, -6, 0, { noStr: 1 }); // 指で 引っぱって いる コンパス
+    if (sel == null) { if (!Z.dp && S.act === 'towns') { comp(206, 140, 12, 0, -6, Math.sin(t * 3) * .3, { noStr: 1 }); lab('町へ 動かそう', 206, 112, { c: '#fcfcfc', z: 9 }); } else if (!Z.dp) lab('町を えらぼう', 208, 100, { c: '#fcfcfc', z: 9 }); return; }
     const q = TOWN[sel], u = Z.tt ? sm((performance.now() - Z.tt) / 500) : 1;
     comp(q[2], q[3], 12, 0, -q[4], (1 - u) * Math.sin(t * 20) * .5, { noStr: 1 }); line(q[2], q[3] - 13, 0, 12, YE, 2);
     g.fillStyle = '#10141c'; rr(g, 182, 14, 54, 172, 6); g.fill(); wedge(216, 168, 0, q[4] * u, 122); lab(q[0], 209, 24, { c: '#fcfcfc', z: 10 }); lab('北の ずれ', 209, 178, { c: '#fcfcfc', z: 8 }); lab(q[4] + '度', 198, 60, { c: YE, z: 14 });
@@ -257,8 +258,16 @@ Object.assign(ACT, {
     pick.seen = pick.seen || {}; const bs = S.opts.map((o, k) => btn((pick.seen[k] ? '✓ ' : '') + o, () => { pick.q = k; pick.seen[k] = 1; askQ = o; next(); })); bs.forEach(b => b.style.cssText = 'font-size:15px;padding:3px'); // 小さい画面でも「もう いい」まで見えるように
     row(bs[0], bs[1]); row(bs[2], bs[3]); $('ctl').append(btn('もう いい', () => go(idx(S.done))));
   },
-  towns() { Z.seen = {}; row(...TOWN.map((q, k) => btn(q[1] ? rb(q[0], q[1]) : q[0], () => { Z.town = k; Z.tt = performance.now(); Z.seen[k] = 1; if (Object.keys(Z.seen).length === 3 && !Z.fin) { Z.fin = 1; later(next, 1800); } }, 'turn'))); }, // コンパスを3つの町へ動かす
-  tilt() { Z.tilt = 0; row(btn('← 西へ', () => { if (Z.fin) return; Z.tilt += 2; if (Z.tilt >= 8) { Z.fin = 1; se('good'); later(next, 1300); } }, 'turn'), btn('東へ →', () => { if (!Z.fin) Z.bad = performance.now(); }, 'bad')); }, // 赤い線を2度ずつかたむける。8度で止まる
+  towns() { // コンパスを 3つの 町へ 動かす：絵の コンパスを 指で 町へ 引っぱる（ボタンも ある）
+    Z.seen = {}; const pk = k => { Z.town = k; Z.tt = performance.now(); Z.seen[k] = 1; if (Object.keys(Z.seen).length === 3 && !Z.fin) { Z.fin = 1; later(next, 1800); } };
+    row(...TOWN.map((q, k) => btn(q[1] ? rb(q[0], q[1]) : q[0], () => pk(k), 'turn')));
+    Z.drag = { move: (x, y) => { Z.dp = [x, y]; }, up: (x, y) => { Z.dp = null; const k = TOWN.findIndex(q => Math.hypot(x - q[2], y - q[3]) < 26); if (k >= 0) { se('turn'); pk(k); } } };
+  },
+  tilt() { // 赤い 線を 西へ かたむける：線の 先を 指で 左へ 引っぱる（ボタンは 2度ずつ）。8度で 止まる
+    Z.tilt = 0; const done = () => { if (Z.tilt >= 8 && !Z.fin) { Z.tilt = 8; Z.fin = 1; se('good'); later(next, 1300); } };
+    row(btn('← 西へ', () => { if (Z.fin) return; Z.tilt += 2; done(); }, 'turn'), btn('東へ →', () => { if (!Z.fin) Z.bad = performance.now(); }, 'bad'));
+    Z.drag = { move: (x, y) => { if (Z.fin) return; const a = Math.atan2(x - 120, 184 - y) * 180 / Math.PI; if (a > 2) { if (!Z.bad || performance.now() - Z.bad > 600) { Z.bad = performance.now(); se('bad'); } return; } Z.tilt = Math.max(0, Math.min(8, Math.round(-a))); done(); } };
+  },
 });
 
 // ---- コマ（n＝コンテの番号）
