@@ -1,7 +1,8 @@
 'use strict';
-// コンパスクエスト 第2版：動くコンテ クエスト「二つの 北」（真北と磁北）。土台は conte.js
-// コンテ：Obsidian「第2版_関門3_二つの北のコンテ.md」。色は 黄色＝真北（星の北）、赤＝磁北（はりの北）で通す。
-// 指で 動かす所：コンパスを 町へ（30番）と 赤い 線を かたむける（41番）は、絵の 中で 指で 引っぱる（版18。ボタンも 残す）。札（46〜49番）は 札の 絵を おして えらぶ。
+// コンパスクエスト 第2版：動くコンテ クエスト「星の北と はりの北」（前半）と「北の ずれ」（後半）。土台は conte.js
+// コンテ：docs/第2版_関門3_二つの北のコンテ.md（版19で 2つに 分けた。番号の 対応は docs/第2版_改善案8_二つの北を分ける案.md）。色は 黄色＝真北（星の北）、赤＝磁北（はりの北）で通す。
+// 指で 動かす所（版18・19。ボタンも 残す）：前半＝2つの ずれを おす（12番）、じくを のばす（19番）、紙の 地図の 上を おす（21番）、ずれを なぞる（25番）。
+// 後半＝コンパスを 町へ（3番）、1000歩 歩く（11番）、赤い 線を かたむける（14番）、地図を 回して そろえる（16番）、おさらいで 線を かたむける（20番）。ほかの 札は 札の 絵を おして えらぶ。
 const YE = '#F8C830', RE = '#E24B4A', NAVY = '#243042', NIGHT = '#0b1020';
 const rb = (b, r) => '<ruby>' + b + '<rt>' + r + '</rt></ruby>';
 const SHIN = rb('真北', 'しんぽく'), JI = rb('磁北', 'じほく'), JISEN = rb('磁北線', 'じほくせん'), HOKS = rb('北極星', 'ほっきょくせい'), HOKT = rb('北極点', 'ほっきょくてん'), NAHA = rb('那覇', 'なは'), SAPP = rb('札幌', 'さっぽろ'), HAN = '<ruby>班<rt>はん</rt></ruby>長';
@@ -54,12 +55,15 @@ function fire(x, y, t) { glow(x, y - 4, 7 + Math.sin(t * 9) * 1.5, '#EF9F27', .8
 const YA = 20;
 function ncmp(sc, Z, t) {
   g.fillStyle = NAVY; g.fillRect(0, 0, W, H);
-  if (sc.k === 'two') { // 班長のとリーダーのを ならべる。どちらも同じだけずれる
-    const m = sc.merge ? sm(t / 1.2) : 0, R = 30, c = [[62, 48], [178, 48]];
-    c.forEach((q, i) => { comp(q[0], q[1], R, YA, YA - DEC, i && Z.got == null && !sc.merge ? Math.sin(t * 9) * Math.exp(-t * 1.6) * .8 : 0, { noStr: 1 }); dots(q[0] + vx(YA) * R * .3, q[1] + vy(YA) * R * .3, YA, R + 6, YE); lab(i ? 'リーダーの' : 'アカネの', q[0], 8, { c: '#fcfcfc', z: 9 }); });
+  if (sc.k === 'two') { // 班長のとリーダーのを ならべる。どちらも同じだけずれる。pair＝2つの ずれを 順に おすと 重なる（版19）
+    const pr = sc.pair, m = sc.merge ? sm(t / 1.2) : pr && Z.got != null ? sm((t - Z.got) / 1.2) : 0, R = 30, c = [[62, 48], [178, 48]];
+    c.forEach((q, i) => { comp(q[0], q[1], R, YA, YA - DEC, i && Z.got == null && !sc.merge && !pr ? Math.sin(t * 9) * Math.exp(-t * 1.6) * .8 : 0, { noStr: 1 }); dots(q[0] + vx(YA) * R * .3, q[1] + vy(YA) * R * .3, YA, R + 6, YE); lab(i ? 'リーダーの' : 'アカネの', q[0], 8, { c: '#fcfcfc', z: 9 }); });
     zoomP(mix(14, 72, m), 92, 96, 100, YA, DEC, m ? '' : '北の ずれ 8度');
-    if (sc.merge || Z.got != null) zoomP(mix(130, 72, m), 92, 96, 100, YA, DEC * (sc.merge ? 1 : sm((t - Z.got) / .6)), m >= 1 ? '同じ 8度' : '北の ずれ 8度');
+    if (sc.merge || pr || Z.got != null) zoomP(mix(130, 72, m), 92, 96, 100, YA, DEC * (sc.merge || pr ? 1 : sm((t - Z.got) / .6)), m >= 1 ? '同じ 8度' : '北の ずれ 8度');
     else Z.hit = [c[1][0] + vx(YA - DEC) * R * .8, c[1][1] + vy(YA - DEC) * R * .8, 9];
+    const box = x => { g.strokeStyle = YE; g.lineWidth = 3; rr(g, x, 92, 96, 100, 6); g.stroke(); };
+    if (pr && Z.got == null) { const n = Z.cnt || 0; Z.hit = [n ? 178 : 62, 142, 30]; if (n) box(14); } // おした ずれに 黄色の わく
+    if (pr && m >= 1) box(72);
     return;
   }
   g.save(); g.beginPath(); g.rect(0, 0, 108, 176); g.clip(); g.translate(-78, 0); nsky(100, 0); polaris(9, HZ - PY - 12); nground(t); spr(SP.han[1], 120, 150, 2); g.restore();
@@ -105,6 +109,7 @@ function jmap() {
   g.beginPath(); g.ellipse(90, 130, 10, 5, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(56, 138, 8, 11, 0, 0, 7); g.fill(); disc(26, 176, 3, '#639922'); disc(32, 170, 2, '#639922');
 }
 
+const AC = [108, 100]; // 地図を 回す 中心（磁北線の 上。コンパスを 置く 所）
 // ---- 100歩の実験（上から。真北は左上）
 const P0 = [196, 160], TN = 300, PXS = 1.45;
 const wpos = (a, n, sc) => [P0[0] + vx(a) * n * (sc || PXS), P0[1] + vy(a) * n * (sc || PXS)];
@@ -122,9 +127,9 @@ Object.assign(VIEW, {
     if (k === 'dawn') { g.fillStyle = 'rgba(0,0,0,' + (.75 + .2 * Math.sin(t * 5)) + ')'; g.beginPath(); g.moveTo(PX - 2, HZ); g.lineTo(PX - 18, HZ); g.lineTo(PX - 12 + Math.sin(t * 3) * 3, HZ - 40); g.lineTo(PX - 3, HZ - 60); g.fill(); } // 2つの北の間が黒くゆらぐ
     nground(t);
     if (k === 'marks' || k === 'dawn') { // 黄色い印＝星の真下、赤い印＝はりの指す先
-      const c = k === 'dawn' ? 2 : Z.got != null ? 2 : Z.cnt || 0;
+      const c = k === 'dawn' || sc.both ? 2 : Z.got != null ? 2 : Z.cnt || 0;
       disc(PX, HZ, 4, YE); glow(PX - 20, HZ, 4, RE, 1);
-      if (k === 'marks' && Z.got == null) Z.hit = c ? [PX - 20, HZ, 7] : [PX, HZ, 7];
+      if (k === 'marks' && Z.got == null && !sc.both) Z.hit = c ? [PX - 20, HZ, 7] : [PX, HZ, 7];
       if (c >= 1) tag('星の北', '', PX + 28, HZ - 16, YE); if (c >= 2) tag('はりの北', '', PX - 52, HZ - 16, RE, '#fcfcfc');
     }
     if (camp) {
@@ -164,6 +169,15 @@ Object.assign(VIEW, {
       comp(mix(200, JP[0], u), mix(150, JP[1], u), mix(20, 11, u), RD, u >= 1 ? RD : 40 + Math.sin(t * 2) * 25 * (1 - u) + (RD - 40) * u, 0, { noStr: 1 });
     }
     if (sc.wedge) { wedge(JP[0], JP[1], YD, DEC, 30); zoomP(162, 96, 74, 96, YA, DEC, '北の ずれ'); }
+    if (k === 'gap') { // 2本の 間を 指で なぞる（かくだいの 中）。なぞった あとは だいだい色
+      if (Z.tr && Z.tr.length > 1) { g.strokeStyle = 'rgba(239,159,39,.9)'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); Z.tr.forEach(p => g.lineTo(p[0], p[1])); g.stroke(); }
+      if (Z.got == null) Z.hit = [200, 146, 12]; else { g.strokeStyle = YE; g.lineWidth = 3; rr(g, 162, 96, 74, 96, 6); g.stroke(); glow(200, 146, 6, '#EF9F27', 1); }
+    }
+    if (k === 'pull') { // じくの 先を 指で のばす。北極星に とどくと 光る
+      const e = Z.got != null ? Math.max(Z.ext || 0, 64 * sm((t - Z.got) / .5)) : Z.ext || 0, sx = NP[0] + d[0] * 64, sy = NP[1] + d[1] * 64;
+      line(NP[0], NP[1], AX, e, 'rgba(252,252,252,.75)', 2); glow(sx, sy, 3, YE, e >= 60 ? 1 : .35);
+      if (e >= 60) tag('北極星', 'ほっきょくせい', sx + 34, sy + 6); else { lab('のばして みよう', 178, 16, { c: '#fcfcfc', z: 9 }); if (Z.got == null) Z.hit = [NP[0] + d[0] * e, NP[1] + d[1] * e, 9]; }
+    }
     if (sc.inset) { disc(200, 150, 31, '#fcfcfc'); disc(200, 150, 30, NIGHT); const r = (t * 70) % 360; [7, 13, 19, 25].forEach((q, i) => { g.strokeStyle = 'rgba(252,252,252,.6)'; g.lineWidth = 1; g.beginPath(); g.arc(200, 150, q, rad(i * 80 - 90), rad(i * 80 - r - 90), true); g.stroke(); }); g.fillStyle = YE; g.fillRect(199, 149, 2, 2); lab('星空', 200, 190, { c: '#fcfcfc', z: 9 }); } // 4番の星空が、地球と同じ速さで回る
     if (sc.fade) veil(1 - sm(t / 1.2));
   },
@@ -173,7 +187,9 @@ Object.assign(VIEW, {
     g.save(); g.beginPath(); g.rect(14, 40, 96, 110); g.clip(); g.fillStyle = '#C0DD97'; g.fillRect(14, 40, 96, 110); roads(62, 95, [270, 0, 90, 180], 80, 10); trees(62, 95, [270, 0, 90, 180], 3, 60); g.restore();
     glow(18, 95, 5, RE, 1); lab('北', 30, 82, { c: '#fcfcfc', bg: RE, z: 10 }); lab('森の 絵', 62, 164, { c: '#fcfcfc', z: 10 }); lab('北は 左', 62, 28, { c: '#fcfcfc', z: 9 });
     g.fillStyle = '#FAEEDA'; g.fillRect(134, 40, 88, 110); g.strokeStyle = 'rgba(133,79,11,.4)'; g.lineWidth = 1; [[170, 84, 26], [170, 84, 15], [196, 124, 14]].forEach(q => { g.beginPath(); g.arc(q[0], q[1], q[2], 0, 7); g.stroke(); });
-    lab('紙の 地図', 178, 164, { c: '#fcfcfc', z: 10 }); lab('上は どっち？', 178, 28, { c: '#fcfcfc', z: 9 });
+    lab('紙の 地図', 178, 164, { c: '#fcfcfc', z: 10 });
+    if (Z.got != null) { g.fillStyle = YE; g.fillRect(134, 40, 88, 5); lab('上＝真北', 178, 28, { bg: YE, z: 10 }); } // おすと 上の はしが 黄色く なる
+    else { lab('上は どっち？', 178, 28, { c: '#fcfcfc', z: 9 }); if (S.act === 'tap') Z.hit = [178, 44, 12]; }
   },
   japan(sc, Z, t) {
     const k = sc.k;
@@ -196,10 +212,11 @@ Object.assign(VIEW, {
   w100(sc, Z, t) {
     const k = sc.k;
     if (k === 'far') { // 画面が引く。1000歩ぶん
-      g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); const s = .2, a = wpos(TN, 1000, s), b = wpos(TN - DEC, 1000, s), o = [18, 16];
-      const P = p => [p[0] + o[0], p[1] + o[1]], y1 = P(a), r1 = P(b), st = P(P0);
-      dots(st[0], st[1], TN, 200, YE); dots(st[0], st[1], TN - DEC, 200, RE); stone(y1[0], y1[1] + 6, 1, t); walker(y1, YE); walker(r1, RE); mist(0, 0, W, H, .5, t);
-      lab('？', r1[0], r1[1] - 14, { z: 11, c: '#fcfcfc', bg: '#378ADD' }); lab('100歩で 14歩', 150, 96, { bg: '#fcfcfc', z: 10 }); lab('1000歩で 140歩', 86, 150, { bg: '#fcfcfc', z: 10 });
+      g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); const s = .2, n = sc.go ? 100 + 900 * Math.min(1, (Z.acc || 0) / S.need) : 1000, a = wpos(TN, n, s), b = wpos(TN - DEC, n, s), o = [18, 16]; // go＝おしつづけて 1000歩まで 歩く（版19）
+      const P = p => [p[0] + o[0], p[1] + o[1]], y1 = P(a), r1 = P(b), st = P(P0), sn = P(wpos(TN, 1000, s));
+      dots(st[0], st[1], TN, n * s, YE); dots(st[0], st[1], TN - DEC, n * s, RE); stone(sn[0], sn[1] + 6, 1, t); walker(y1, YE); walker(r1, RE); mist(0, 0, W, H, .5, t);
+      lab('？', r1[0], r1[1] - 14, { z: 11, c: '#fcfcfc', bg: '#378ADD' }); lab('100歩で 14歩', 150, 96, { bg: '#fcfcfc', z: 10 }); if (n >= 1000) lab('1000歩で 140歩', 86, 150, { bg: '#fcfcfc', z: 10 });
+      if (sc.go) { lab(Math.round(n) + '歩', 200, 20, { bg: '#fcfcfc', z: 13 }); if (held && n < 1000) step(); }
       if (pick.p35 != null) lab('きみの 予想：' + ['1歩', '14歩', '50歩'][pick.p35], 172, 18, { bg: '#fcfcfc', z: 9 });
       return;
     }
@@ -219,14 +236,18 @@ Object.assign(VIEW, {
   },
   // 紙の地図に磁北線を引く
   paper(sc, Z, t) {
-    const now = performance.now(), tl = sc.tilt != null ? sc.tilt : Z.tilt || 0, bad = Z.bad && now - Z.bad < 500 ? Math.sin((now - Z.bad) / 500 * Math.PI) * 6 : 0;
-    g.fillStyle = NAVY; g.fillRect(0, 0, W, H); g.fillStyle = '#FAEEDA'; g.fillRect(56, 10, 128, 180);
+    const now = performance.now(), tl = sc.tilt != null ? sc.tilt : Z.tilt || 0, bad = Z.bad && now - Z.bad < 500 ? Math.sin((now - Z.bad) / 500 * Math.PI) * 6 : 0, rot = sc.al ? Z.rot || 0 : 0;
+    g.fillStyle = NAVY; g.fillRect(0, 0, W, H);
+    g.save(); if (rot) { g.translate(AC[0], AC[1]); g.rotate(rad(rot)); g.translate(-AC[0], -AC[1]); } // al＝地図を 回す（回す 中心は 磁北線の 上）
+    g.fillStyle = '#FAEEDA'; g.fillRect(56, 10, 128, 180);
     g.strokeStyle = 'rgba(133,79,11,.35)'; g.lineWidth = 1; [[96, 66, 26], [96, 66, 15], [152, 128, 28], [152, 128, 17], [152, 128, 7]].forEach(q => { g.beginPath(); g.arc(q[0], q[1], q[2], 0, 7); g.stroke(); }); disc(88, 144, 9, '#85B7EB');
     if (tl > 0) { g.fillStyle = 'rgba(239,159,39,.5)'; g.beginPath(); g.moveTo(120, 184); g.arc(120, 184, 130, rad(-tl - 90), rad(-90)); g.fill(); }
     line(120, 184, 0, 164, YE, 2); line(120, 184, bad - tl, 164, RE, 2);
     lab('上＝真北', 152, 18, { z: 8, bg: YE }); lab(tl + '度', 84, 26, { z: 14, c: RE, bg: '#fcfcfc' });
-    if (Z.bad && now - Z.bad < 1300) lab('日本では 西（左）へ', 120, 100, { bg: '#fcfcfc', z: 10 });
     if (sc.tag) tag('磁北線', 'じほくせん', 84, 60, RE, '#fcfcfc');
+    g.restore();
+    if (Z.bad && now - Z.bad < 1300 && !sc.q) lab('日本では 西（左）へ', 120, 100, { bg: '#fcfcfc', z: 10 }); // q＝おさらいの 問い（答えは 言わない）
+    if (sc.al) { comp(AC[0], AC[1], 22, -8, -8, 0, { noStr: 1, glow: Z.got != null }); if (Z.got == null) lab('地図を 回そう', 196, 186, { c: '#fcfcfc', z: 9 }); else { g.strokeStyle = YE; g.lineWidth = 2; g.beginPath(); g.arc(AC[0], AC[1], 26 + Math.sin(t * 6), 0, 7); g.stroke(); } } // はりは いつも 磁北（-8度）。地図の 磁北線を はりに そろえる
     if (sc.cmp) { comp(128, 112, 30, -tl, -tl, Math.sin(t * 9) * Math.exp(-t * 1.6) * .6, { noStr: 1, glow: 1 }); g.strokeStyle = YE; g.lineWidth = 2; g.beginPath(); g.arc(128, 112, 34 + Math.sin(t * 6), 0, 7); g.stroke(); }
   },
   // 「もっと知りたい」の答えの絵（45番）
@@ -263,17 +284,37 @@ Object.assign(ACT, {
     row(...TOWN.map((q, k) => btn(q[1] ? rb(q[0], q[1]) : q[0], () => pk(k), 'turn')));
     Z.drag = { move: (x, y) => { Z.dp = [x, y]; }, up: (x, y) => { Z.dp = null; const k = TOWN.findIndex(q => Math.hypot(x - q[2], y - q[3]) < 26); if (k >= 0) { se('turn'); pk(k); } } };
   },
-  tilt() { // 赤い 線を 西へ かたむける：線の 先を 指で 左へ 引っぱる（ボタンは 2度ずつ）。8度で 止まる
-    Z.tilt = 0; const done = () => { if (Z.tilt >= 8 && !Z.fin) { Z.tilt = 8; Z.fin = 1; se('good'); later(next, 1300); } };
-    row(btn('← 西へ', () => { if (Z.fin) return; Z.tilt += 2; done(); }, 'turn'), btn('東へ →', () => { if (!Z.fin) Z.bad = performance.now(); }, 'bad'));
-    Z.drag = { move: (x, y) => { if (Z.fin) return; const a = Math.atan2(x - 120, 184 - y) * 180 / Math.PI; if (a > 2) { if (!Z.bad || performance.now() - Z.bad > 600) { Z.bad = performance.now(); se('bad'); } return; } Z.tilt = Math.max(0, Math.min(8, Math.round(-a))); done(); } };
+  tilt() { // 赤い 線を 西へ かたむける：線の 先を 指で 左へ 引っぱる（ボタンは 2度ずつ）。8度で 止まる。miss が ある 時は おさらいの 問い（東へ 動かすと 見直しへ）
+    const q = S.miss != null; Z.tilt = 0;
+    const done = () => { if (Z.tilt >= 8 && !Z.fin) { Z.tilt = 8; Z.fin = 1; se('good'); later(q ? () => go(idx(S.hit)) : next, 1300); } };
+    const east = () => { if (Z.fin) return; Z.bad = performance.now(); if (q) { Z.fin = 1; later(() => go(idx(S.miss)), 900); } };
+    row(btn('← 西へ', () => { if (Z.fin) return; Z.tilt += 2; done(); }, 'turn'), btn('東へ →', east, 'bad'));
+    if (q) dkBtn(() => { dk = 1; go(idx(S.miss)); });
+    Z.drag = { move: (x, y) => { if (Z.fin) return; const a = Math.atan2(x - 120, 184 - y) * 180 / Math.PI; if (a > 2) { if (!Z.bad || performance.now() - Z.bad > 600) { se('bad'); east(); } return; } Z.tilt = Math.max(0, Math.min(8, Math.round(-a))); done(); } };
+  },
+  pull() { // じくの 先を 指で 引っぱって のばす（光る 先を おしても のびる）。北極星に とどいたら ta を 言う
+    Z.want = 1; Z.ext = 0;
+    Z.drag = { move: (x, y) => { if (Z.got != null) return; Z.ext = Math.max(Z.ext, Math.min(64, (x - NP[0]) * vx(AX) + (y - NP[1]) * vy(AX))); if (Z.ext >= 56) gotIt(); } };
+  },
+  trace() { // 2本の 線の 間を 指で なぞる（光る 所を おしても よい）
+    Z.want = 1; Z.tr = [];
+    Z.drag = { move: (x, y) => { if (Z.got != null || x < 160 || x > 238 || y < 94 || y > 194) return; Z.tr.push([x, y]); if (Z.tr.length > 8) gotIt(); } };
+  },
+  align() { // 地図を 回して 磁北線を 赤いはりに そろえる：地図を 指で 回す（ボタンは 10度ずつ）
+    Z.rot = 40; const chk = (lim = 5) => { if (Math.abs(Z.rot) < lim && Z.got == null) { Z.rot = 0; Z.drag = null; $('ctl').innerHTML = ''; gotIt(); } };
+    row(btn('↺ 左へ 回す', () => { if (Z.got == null) { Z.rot -= 10; chk(); } }, 'turn'), btn('右へ 回す ↻', () => { if (Z.got == null) { Z.rot += 10; chk(); } }, 'turn'));
+    let a0 = null, r0 = 0;
+    Z.drag = { move: (x, y) => { if (Z.got != null) return; const a = Math.atan2(x - AC[0], AC[1] - y) * 180 / Math.PI; if (a0 == null) { a0 = a; r0 = Z.rot; } Z.rot = r0 + dif(a, a0); chk(); }, up: () => { a0 = null; chk(10); } }; // 指を はなした 時は 10度より 近ければ そろう
   },
 });
+
+// 外で ためそう「北の ずれ」の ほうこくの 絵：日本の 図と、えらんだ 度の ずれ
+REPV.dec = R => { jmap(); lab('東京は 8度', 134, 124, { bg: '#fcfcfc', z: 9 }); g.fillStyle = '#10141c'; rr(g, 182, 14, 54, 172, 6); g.fill(); wedge(216, 168, 0, R.w, 122); lab('自分の 町', 209, 24, { c: '#fcfcfc', z: 9 }); lab('西へ', 198, 44, { c: '#fcfcfc', z: 10 }); lab(R.w + '度', 198, 66, { c: YE, z: 14 }); };
 
 // ---- コマ（n＝コンテの番号）
 const CZ = { v: 'night', k: 'cmp', zoom: 1 }, FAR = { v: 'w100', k: 'far' }, SN = (ex, t, sc, o) => Object.assign({ who: 'sen', ex, t, sc }, o);
 const E0 = { v: 'earth', ax: 1, pole: 1 }, E1 = Object.assign({ yl: 1, yt: 2 }, E0), AGAIN = 'おしい。もう 1回 絵を 見て みよう。', L = (ex, t, sc, o) => Object.assign({ who: 'lead', ex, t, sc }, o);
-const K = [
+const KA = [ // 前半「星の北と はりの北」（1〜28番）
   Q1[0],
   { n: 0, who: 'na', t: 'きみの 名前を 教えて ください。', sc: { v: 'name' }, act: 'name' },
   // 場面1：夜の広場と、動かない星
@@ -295,7 +336,7 @@ const K = [
   { n: 9, f: () => L('にっこり', pick.p6 === 1 ? '予想どおりだな。よく 考えた。' : 'おどろいたか。アカネ、おれも 昔、同じ 事を 言い切って おどろいた。', { v: 'night', k: 'cmp', zoom: 1, pred: 1 }, pick.p6 === 1 ? { t2: 'アカネ、おれも 昔、同じ 事を 言い切った。' } : {}) },
   { n: 10, who: 'me', ex: 'こまった', t: HAN + 'の コンパスが こわれて いるんですか？', sc: CZ },
   L('にっこり', 'こわれて いない。おれのも 出すぞ。くらべて みよう。', { v: 'night', k: 'two' }, { n: 11, act: 'tap', se: 'item', hs: 'pop' }),
-  L('ふつう', 'ここでは どの コンパスも 同じだけ ずれる。', { v: 'night', k: 'two', merge: 1 }, { n: 12 }),
+  L('ふつう', 'ここでは どの コンパスも 同じだけ ずれる。2つの ずれを おして みよう。', { v: 'night', k: 'two', pair: 1 }, { n: 12, act: 'tap', taps: 2, hs: 'pop', ta: 'ぴったり 重なった。どれも 同じ 8度だ。' }),
   { n: 13, id: 'ask13', who: 'me', ex: 'ふつう', t: '', sc: { v: 'night', k: 'pol' }, act: 'ask', done: 'aft15', opts: ['星が まちがって いるんですか？', '昼でも ずれるんですか？', 'どっちが 本当の 北なんですか？'] },
   { n: 14, f: () => L('にっこり', ['星も 正しい。' + HOKS + 'は 昔からの 北の 目印だ。', 'ずれる。星が 見えなくても、はりの 向きは 同じだ。', 'いい 問いだ。じつは どっちも 本当だ。'][pick.q || 0], { v: 'npic', k: pick.q || 0 }, { to: 'ask13' }) },
   L('ふつう', 'いいか ◯◯。北は 2つ ある。星の 北と、はりの 北だ。', { v: 'night', k: 'marks' }, { n: 15, id: 'aft15', act: 'tap', taps: 2, hs: 'pop' }),
@@ -304,67 +345,71 @@ const K = [
   L('ふつう', 'これが 地球だ。コマの ように 回って いる。', { v: 'earth', k: 'spin' }, { n: 17, act: 'hold', b: '回す（おしつづける）', need: 2.5, then: 'tap', quiet: 1, alt: 's17', after: 0, hs: 'lit', to: 'k18' }),
   L('ふつう', 'おしい。そっちは 南の はしだ。日本に 近い 方を さがして みよう。', { v: 'earth', k: 'spin' }, { n: 17, id: 's17', act: 'tap', quiet: 1, alt: 's17', after: 0, hs: 'lit', to: 'k18' }),
   L('にっこり', '地球が 回るから、星が 回って 見えたんだ。', { v: 'earth', ax: 1, auto: 1, inset: 1 }, { n: 18, id: 'k18', se: 'turn' }),
-  L('ふつう', 'じくの 先が ' + HOKT + 'だ。まっすぐ のばすと ' + HOKS + 'に とどく。', Object.assign({ star: 1 }, E0), { n: 19 }),
+  L('ふつう', 'じくの 先が ' + HOKT + 'だ。じくを のばすと、どこに とどくと 思う？', Object.assign({ k: 'pull' }, E0), { n: 19, act: 'pull', hs: 'lit', ta: 'そうだ。まっすぐ のばすと ' + HOKS + 'に とどく。' }),
   L('にっこり', 'だから 星の 北は、' + HOKT + 'へ 向かう 北だ。これが ' + SHIN + 'だ。', Object.assign({ star: 1, k: 'true', yl: 1, yt: 1 }, E0), { n: 20, act: 'tap', hs: 'pop' }),
-  L('ふつう', '森の 絵は 上が 北とは かぎらない。だが 紙の 地図は ちがう。', { v: 'pair' }, { n: 21 }),
-  L('ふつう', '山で 使う 紙の 地図は、上が ' + SHIN + 'に なるよう 作って ある。', Object.assign({ paper: 1 }, E1), { n: 22 }),
-  L('ふつう', 'はりは 地球の 北に 引かれる。そう 聞いた 事が あるか？ もう 少し くわしく 言うぞ。', Object.assign({ paper: 1 }, E1), { n: 23 }), // クエスト1の班長の大まかな説明を、リーダーが くわしくする（その質問を えらばなかった子もいるので「聞いた 事が あるか？」）
-  L('ふつう', '地球は 大きな じしゃくだ。その はしは、' + HOKT + 'と 少し ちがう 所に ある。', Object.assign({ k: 'mag', bar: 1 }, E0), { n: 23, act: 'tap', hs: 'magic' }),
-  L('にっこり', '赤いはりも じしゃくだ。地球の じしゃくの 力に そって ならぶ。', Object.assign({ k: 'ndl', bar: 1, fl: true }, E0), { n: 24, act: 'tap', hs: 'turn' }),
-  L('にっこり', 'その 向きが はりの 北だ。じしゃくの 北だから、' + JI + 'と いう。', Object.assign({ k: 'magn', fl: .4, rb: 1, rt: 1 }, E0), { n: 25, act: 'tap', hs: 'pop' }),
-  L('にっこり', '黄色い 線と 赤い すじの 間。これが 北の ずれだ。', Object.assign({ rb: 1, rt: 2, wedge: 1 }, E1), { n: 26 }),
-  L('ふつう', 'では ◯◯。山の 紙の 地図の 上は どっちの 北だ？', { v: 'kq', lb: [['星の北', '（しんぽく）'], ['はりの北', '（じほく）'], ['どっちでも', 'ない']] }, { n: 27, id: 'q27', act: 'quiz', opts: ['ア　星の北（' + SHIN + '）', 'イ　はりの北（' + JI + '）', 'ウ　どっちでも ない'], ok: 0, hit: 'h27', miss: 'm27' }),
-  L('にっこり', 'そうだ。地図は ' + SHIN + '、コンパスは ' + JI + 'だ。どっちも 本当の 北だ。', Object.assign({ paper: 1, rb: 1, rt: 2 }, E1), { n: 28, id: 'h27', to: 'k29' }),
-  L('ふつう', 'おしい。地図の 紙を もう 1回 見て みよう。', Object.assign({ paper: 1 }, E1), { n: 28, id: 'm27', to: 'q27' }),
-  // 場面4：ずれは場所で変わる
-  { n: 29, id: 'k29', ms: ['ミッション：ずれの 大きさを しらべる。', '日本の 上で コンパスを 動かそう。'], sc: { v: 'japan' } },
-  L('ふつう', '力の 向きは 場所で 少し ちがう。動かして たしかめて みよう。', { v: 'japan' }, { n: 30, act: 'towns' }),
-  L('にっこり', '南の ' + NAHA + 'で 6度。東京で 8度。北の ' + SAPP + 'で 10度だ。', { v: 'japan', k: 'three' }, { n: 31 }),
-  L('ふつう', '日本では、' + JI + 'は ' + SHIN + 'の どっちがわへ ずれる？', { v: 'kq', lb: [['左', '（西）'], ['右', '（東）'], ['ずれない']] }, { n: 32, id: 'q32', act: 'quiz', opts: ['ア　左（西）', 'イ　右（東）', 'ウ　ずれない'], ok: 0, hit: 'h32', miss: 'm32' }),
-  L('にっこり', 'そうだ。日本では 西へ 6度から 10度だ。', { v: 'japan', k: 'all' }, { n: 33, id: 'h32', to: 'k34' }),
-  L('ふつう', 'おしい。コンパスを 東京へ 動かして みよう。', { v: 'japan', town: 1 }, { n: 33, id: 'm32', to: 'q32' }),
-  // 場面5：小さなずれが、大きなまちがいになる
-  L('ふつう', 'あしたの 作戦だ。石は ' + SHIN + 'へ 100歩 先。地図で そう 分かった。', { v: 'w100' }, { n: 34, id: 'k34', ms: null }),
-  // リーダーのまちがい（作戦の決め方）「8度の ずれは 気に しなくて いい」→ 仙人が、歩くと どうなるかを きりにうつして見せる
-  L('にっこり', 'たった 100歩だ。8度の ずれは 気に しなくて いい。はりの 北へ 歩こう。', { v: 'w100', red: 1 }, { n: 35, act: 'are', hit: 'a35', to: 'c35' }),
-  { n: 35, id: 'a35', who: 'me', ex: 'おどろき', t: 'あれ？ ずれた まま 歩いて いいんですか？', sc: { v: 'w100', red: 1 } },
-  SN('にっこり', 'よく 気づいたのう、◯◯。', { v: 'w100', red: 1 }, { n: 35, se: 'good' }),
-  SN('ふつう', 'イヌイよ。その 作戦で 歩くと どう なるか、きりに うつして 見せよう。', { v: 'w100', red: 1 }, { n: 36, id: 'c35', se: 'magic' }),
-  SN('ふつう', '◯◯よ。100歩 歩くと、石から 何歩 ずれると 思う？', { v: 'w100', red: 1 }, { n: 36, act: 'quiz', key: 'p35', opts: ['ア　1歩', 'イ　14歩', 'ウ　50歩'] }),
-  { n: 36, ms: ['ミッション：100歩の 実験。', '「歩く」を おして たしかめよう。'], sc: { v: 'w100', red: 1 } },
-  SN('ふつう', '黄色が ' + SHIN + '、赤が はりの 北じゃ。間を よく 見て くれんか。', { v: 'w100', k: 'go' }, { n: 37, act: 'hold', b: '歩く（おしつづける）', need: 5 }),
-  SN('ふつう', '100歩で 14歩の ずれじゃ。きりの 中では 石を 通りすぎるのじゃ。', FAR, { n: 38 }),
-  SN('ふつう', '小さな ずれも、歩くほど 広がる。1000歩なら 140歩じゃ。', FAR, { n: 38 }),
-  L('こまった', 'すまない、◯◯。おれの 作戦が あまかった。歩く 前で よかった。', FAR, { n: 39, ms: null }),
-  L('こまった', 'じつは わかい ころも、これで 山小屋を 通りすぎた。また 同じ 事を した。', { v: 'hut' }, { n: 39 }),
-  L('ふつう', '山の そうなんで いちばん 多いのは 道まよいだ。10人に 3人が そうだ。', { v: 'hut' }, { n: 39 }),
-  { n: 40, who: 'me', ex: 'こまった', t: 'じゃあ、どうすれば いいんですか？', sc: { v: 'hut' } },
-  L('ふつう', '地図に はりの 北の 線を 引くぞ。赤い 線を 西へ 8度 かたむけて くれるか。', { v: 'paper' }, { n: 41, act: 'tilt' }),
-  L('にっこり', 'それが ' + JISEN + 'だ。はりの 北を 地図に うつした 線だ。', { v: 'paper', tilt: 8, tag: 1 }, { n: 42, se: 'pop' }),
-  L('にっこり', 'この 線と 赤いはりを そろえれば、地図は 正しく 使える。', { v: 'paper', tilt: 8, tag: 1, cmp: 1 }, { n: 43, se: 'item' }),
-  // 場面6：もっと知りたい（選べる）
-  { n: 44, id: 'q44', who: 'lead', ex: 'にっこり', t: 'ほかに 聞きたい ことは あるか、◯◯。', sc: { v: 'night', k: 'meet' }, act: 'askm', done: 'q46', opts: ['ずれは ずっと 同じですか？', '地球は なぜ じしゃくなんですか？', HOKS + 'の さがし方は？', '0度は どっちの 北ですか？'] },
-  { n: 45, f: () => L('にっこり', ['変わる。200年前の 日本では、ずれは ほぼ 0だった。', '地球の おくで、とけた 鉄が 流れて いるからだ。', 'ひしゃくの 形の 7つ星を さがす。先の 2つを 5つ分 のばした 所だ。', 'コンパスの 0度は ' + JI + 'だ。地図の 0度は ' + SHIN + 'だ。'][pick.q || 0], { v: 'ans', k: pick.q || 0 }, { to: 'q44', t2: ['じしゃくの 北は 今も 動いて いる。年に 40キロほどだ。', '77万年前は 北と 南が 反対だった。千葉の がけに、その あとが 残って いる。', '', '飛行場の 道の 数字も ' + JI + 'だ。' + JI + 'が 動くと、数字を 書き直す。'][pick.q || 0] }) }, // t2＝答えの続き（豆知識）。 // to は f の中に書く（外に書いても S に入らない）
-  // 場面7：おさらいと、次へ
-  L('ふつう', 'おさらいだ。「' + SHIN + '」と「' + JI + '」の 札を はめて みよう。', { v: 'kq', lb: [['地図は', 'しんぽく', 'コンパスは', 'じほく'], ['地図は', 'じほく', 'コンパスは', 'しんぽく']] }, { n: 46, id: 'q46', act: 'quiz', opts: ['ア　地図＝' + SHIN + '、コンパス＝' + JI, 'イ　地図＝' + JI + '、コンパス＝' + SHIN], ok: 0, hit: 'q47', miss: 'm46' }),
-  L('ふつう', '日本では、' + JI + 'は ' + SHIN + 'から どっちへ ずれる？', { v: 'kq', lb: [['東へ', '少し'], ['西へ', '少し'], ['ま反対']] }, { n: 47, id: 'q47', act: 'quiz', opts: ['ア　東へ 少し', 'イ　西へ 少し', 'ウ　ま反対'], ok: 1, hit: 'q48', miss: 'm47' }),
-  L('ふつう', '8度の ずれで 100歩 歩くと、何歩 ずれる？', { v: 'kq', lb: [['1歩'], ['14歩'], ['50歩']] }, { n: 48, id: 'q48', act: 'quiz', opts: ['ア　1歩', 'イ　14歩', 'ウ　50歩'], ok: 1, hit: 'q49', miss: 'm48' }),
-  L('ふつう', 'ずれを 直すために、地図に 引く 線の 名前は？', { v: 'kq', lb: [['じほく線'], ['北極線'], ['東西線']] }, { n: 49, id: 'q49', act: 'quiz', opts: ['ア　' + JISEN, 'イ　北極線', 'ウ　東西線'], ok: 0, hit: 'k51', miss: 'm49' }),
-  L('にっこり', AGAIN, Object.assign({ paper: 1, rb: 1, rt: 2 }, E1), { n: 50, id: 'm46', to: 'q46' }),
-  L('にっこり', AGAIN, { v: 'japan', k: 'three' }, { n: 50, id: 'm47', to: 'q47' }),
-  L('にっこり', AGAIN, { v: 'w100', k: 'far' }, { n: 50, id: 'm48', to: 'q48' }),
-  L('にっこり', AGAIN, { v: 'paper', tilt: 8, tag: 1 }, { n: 50, id: 'm49', to: 'q49' }),
-  { n: 51, id: 'k51', who: 'sen', ex: 'おどろき', t: '二つの 北を 知ったか！ きりの 王は、その ずれに ひそむのじゃ…。', sc: { v: 'night', k: 'dawn' } },
-  L('にっこり', 'よく 学んだな、◯◯。次は 立って、体で やるぞ。', { v: 'night', k: 'dawn', day: 1 }, { n: 51, act: 'tale', b: 'バッジを 受け取る', skip: 'bdg' }),
-  SN('ふつう', '500年前、海を わたる 船で、はりが 北の 星から ずれたのじゃ。', { v: 'tale', k: 'ship' }, { n: 51 }), // 仙人の昔話
-  SN('にっこり', '船乗りは あわてた。じゃが 船長は 進むと 決めた。そう 伝わって おるのじゃ。', { v: 'tale', k: 'ship' }, { n: 51, act: 'btn', b: 'バッジを 受け取る' }),
-  { n: 51, id: 'bdg', sc: { v: 'badge', t1: '「二つの 北」クリア！', t2: '二つの 北の バッジ' }, act: 'fin', se: 'badge' },
+  L('ふつう', '森の 絵は 上が 北とは かぎらない。紙の 地図の 上の はしを おして みよう。', { v: 'pair' }, { n: 21, act: 'tap', hs: 'pop', ta: '山で 使う 紙の 地図は、上が ' + SHIN + 'に なるよう 作って ある。' }),
+  L('ふつう', 'はりは 地球の 北に 引かれる。そう 聞いた 事が あるか？ もう 少し くわしく 言うぞ。', Object.assign({ paper: 1 }, E1), { n: 22 }), // クエスト1の班長の大まかな説明を、リーダーが くわしくする（その質問を えらばなかった子もいるので「聞いた 事が あるか？」）
+  L('ふつう', '地球は 大きな じしゃくだ。その はしは、' + HOKT + 'と 少し ちがう 所に ある。', Object.assign({ k: 'mag', bar: 1 }, E0), { n: 22, act: 'tap', hs: 'magic' }),
+  L('にっこり', '赤いはりも じしゃくだ。地球の じしゃくの 力に そって ならぶ。', Object.assign({ k: 'ndl', bar: 1, fl: true }, E0), { n: 23, act: 'tap', hs: 'turn' }),
+  L('にっこり', 'その 向きが はりの 北だ。じしゃくの 北だから、' + JI + 'と いう。', Object.assign({ k: 'magn', fl: .4, rb: 1, rt: 1 }, E0), { n: 24, act: 'tap', hs: 'pop' }),
+  L('にっこり', '黄色い 線と 赤い すじの 間を、指で なぞって みよう。', Object.assign({ rb: 1, rt: 2, wedge: 1, k: 'gap' }, E1), { n: 25, act: 'trace', hs: 'pop', ta: 'そこが 北の ずれだ。' }),
+  L('ふつう', 'では ◯◯。山の 紙の 地図の 上は どっちの 北だ？', { v: 'kq', lb: [['星の北', '（しんぽく）'], ['はりの北', '（じほく）'], ['どっちでも', 'ない']] }, { n: 26, id: 'q27', act: 'quiz', opts: ['ア　星の北（' + SHIN + '）', 'イ　はりの北（' + JI + '）', 'ウ　どっちでも ない'], ok: 0, hit: 'h27', miss: 'm27' }),
+  L('にっこり', 'そうだ。地図は ' + SHIN + '、コンパスは ' + JI + 'だ。どっちも 本当の 北だ。', Object.assign({ paper: 1, rb: 1, rt: 2 }, E1), { n: 27, id: 'h27', to: 'e28' }),
+  L('ふつう', 'おしい。地図の 紙を もう 1回 見て みよう。', Object.assign({ paper: 1 }, E1), { n: 27, id: 'm27', to: 'q27' }),
+  SN('にっこり', '◯◯よ。北は 2つ あると 分かったのう。この 先は、その ずれを しらべるのじゃ。', { v: 'night', k: 'marks', both: 1 }, { n: 28, id: 'e28', ms: null, act: 'btn', b: 'バッジを 受け取る' }),
+  { n: 28, id: 'bdg', sc: { v: 'badge', t1: '「星の北と はりの北」クリア！', t2: '星の 北の バッジ' }, act: 'fin', se: 'badge' },
 ];
-QUESTS.push(['クエスト「二つの 北」', K, 3]);
+const KB = [ // 後半「北の ずれ」（1〜24番。古い 番号−27）
+  Q1[0],
+  { n: 0, who: 'na', t: 'きみの 名前を 教えて ください。', sc: { v: 'name' }, act: 'name' },
+  SN('にっこり', '◯◯よ。北は 2つ あると 知ったのう。今夜は その ずれを しらべるのじゃ。', { v: 'night', k: 'meet' }, { n: 1 }),
+  // 場面4：ずれは場所で変わる
+  { n: 2, id: 'k29', ms: ['ミッション：ずれの 大きさを しらべる。', '日本の 上で コンパスを 動かそう。'], sc: { v: 'japan' } },
+  L('ふつう', '力の 向きは 場所で 少し ちがう。動かして たしかめて みよう。', { v: 'japan' }, { n: 3, act: 'towns' }),
+  L('にっこり', '南の ' + NAHA + 'で 6度。東京で 8度。北の ' + SAPP + 'で 10度だ。', { v: 'japan', k: 'three' }, { n: 4 }),
+  L('ふつう', '日本では、' + JI + 'は ' + SHIN + 'の どっちがわへ ずれる？', { v: 'kq', lb: [['左', '（西）'], ['右', '（東）'], ['ずれない']] }, { n: 5, id: 'q32', act: 'quiz', opts: ['ア　左（西）', 'イ　右（東）', 'ウ　ずれない'], ok: 0, hit: 'h32', miss: 'm32' }),
+  L('にっこり', 'そうだ。日本では 西へ 6度から 10度だ。', { v: 'japan', k: 'all' }, { n: 6, id: 'h32', to: 'k34' }),
+  L('ふつう', 'おしい。コンパスを 東京へ 動かして みよう。', { v: 'japan', town: 1 }, { n: 6, id: 'm32', to: 'q32' }),
+  // 場面5：小さなずれが、大きなまちがいになる
+  L('ふつう', 'あしたの 作戦だ。石は ' + SHIN + 'へ 100歩 先。地図で そう 分かった。', { v: 'w100' }, { n: 7, id: 'k34', ms: null }),
+  // リーダーのまちがい（作戦の決め方）「8度の ずれは 気に しなくて いい」→ 仙人が、歩くと どうなるかを きりにうつして見せる
+  L('にっこり', 'たった 100歩だ。8度の ずれは 気に しなくて いい。はりの 北へ 歩こう。', { v: 'w100', red: 1 }, { n: 8, act: 'are', hit: 'a35', to: 'c35' }),
+  { n: 8, id: 'a35', who: 'me', ex: 'おどろき', t: 'あれ？ ずれた まま 歩いて いいんですか？', sc: { v: 'w100', red: 1 } },
+  SN('にっこり', 'よく 気づいたのう、◯◯。', { v: 'w100', red: 1 }, { n: 8, se: 'good' }),
+  SN('ふつう', 'イヌイよ。その 作戦で 歩くと どう なるか、きりに うつして 見せよう。', { v: 'w100', red: 1 }, { n: 9, id: 'c35', se: 'magic' }),
+  SN('ふつう', '◯◯よ。100歩 歩くと、石から 何歩 ずれると 思う？', { v: 'w100', red: 1 }, { n: 9, act: 'quiz', key: 'p35', opts: ['ア　1歩', 'イ　14歩', 'ウ　50歩'] }),
+  { n: 9, ms: ['ミッション：100歩の 実験。', '「歩く」を おして たしかめよう。'], sc: { v: 'w100', red: 1 } },
+  SN('ふつう', '黄色が ' + SHIN + '、赤が はりの 北じゃ。間を よく 見て くれんか。', { v: 'w100', k: 'go' }, { n: 10, act: 'hold', b: '歩く（おしつづける）', need: 5 }),
+  SN('ふつう', '100歩で 14歩の ずれじゃ。きりの 中では 石を 通りすぎるのじゃ。', { v: 'w100', k: 'far', go: 1 }, { n: 11, act: 'hold', b: '1000歩 歩く（おしつづける）', need: 3, tip: '「1000歩 歩く」を おしつづけて みよう', ta: '小さな ずれも、歩くほど 広がる。1000歩なら 140歩じゃ。' }),
+  L('こまった', 'すまない、◯◯。おれの 作戦が あまかった。歩く 前で よかった。', FAR, { n: 12, ms: null }),
+  L('こまった', 'じつは わかい ころも、これで 山小屋を 通りすぎた。また 同じ 事を した。', { v: 'hut' }, { n: 12, t2: '山の そうなんで いちばん 多いのは 道まよいだ。10人に 3人が そうだ。' }),
+  { n: 13, who: 'me', ex: 'こまった', t: 'じゃあ、どうすれば いいんですか？', sc: { v: 'hut' } },
+  L('ふつう', '地図に はりの 北の 線を 引くぞ。赤い 線を 西へ 8度 かたむけて くれるか。', { v: 'paper' }, { n: 14, act: 'tilt' }),
+  L('にっこり', 'それが ' + JISEN + 'だ。はりの 北を 地図に うつした 線だ。', { v: 'paper', tilt: 8, tag: 1 }, { n: 15, se: 'pop' }),
+  L('ふつう', '地図を 回して、' + JISEN + 'を 赤いはりに そろえて みよう。', { v: 'paper', tilt: 8, tag: 1, al: 1 }, { n: 16, act: 'align', hs: 'item', ta: 'この 線と 赤いはりを そろえれば、地図は 正しく 使える。' }),
+  // 場面6：もっと知りたい（選べる）
+  { n: 17, id: 'q44', who: 'lead', ex: 'にっこり', t: 'ほかに 聞きたい ことは あるか、◯◯。', sc: { v: 'night', k: 'meet' }, act: 'askm', done: 'q46', opts: ['ずれは ずっと 同じですか？', '地球は なぜ じしゃくなんですか？', HOKS + 'の さがし方は？', '0度は どっちの 北ですか？'] },
+  { n: 18, f: () => L('にっこり', ['変わる。200年前の 日本では、ずれは ほぼ 0だった。', '地球の おくで、とけた 鉄が 流れて いるからだ。', 'ひしゃくの 形の 7つ星を さがす。先の 2つを 5つ分 のばした 所だ。', 'コンパスの 0度は ' + JI + 'だ。地図の 0度は ' + SHIN + 'だ。'][pick.q || 0], { v: 'ans', k: pick.q || 0 }, { to: 'q44', t2: ['じしゃくの 北は 今も 動いて いる。年に 40キロほどだ。', '77万年前は 北と 南が 反対だった。千葉の がけに、その あとが 残って いる。', '', '飛行場の 道の 数字も ' + JI + 'だ。' + JI + 'が 動くと、数字を 書き直す。'][pick.q || 0] }) }, // t2＝答えの続き（豆知識）。 // to は f の中に書く（外に書いても S に入らない）
+  // 場面7：おさらいと、次へ
+  L('ふつう', 'おさらいだ。「' + SHIN + '」と「' + JI + '」の 札を はめて みよう。', { v: 'kq', lb: [['地図は', 'しんぽく', 'コンパスは', 'じほく'], ['地図は', 'じほく', 'コンパスは', 'しんぽく']] }, { n: 19, id: 'q46', act: 'quiz', opts: ['ア　地図＝' + SHIN + '、コンパス＝' + JI, 'イ　地図＝' + JI + '、コンパス＝' + SHIN], ok: 0, hit: 'q47', miss: 'm46' }),
+  L('ふつう', '日本では、' + JI + 'は ' + SHIN + 'から どっちへ ずれる？ 赤い 線を 動かして みよう。', { v: 'paper', q: 1 }, { n: 20, id: 'q47', act: 'tilt', hit: 'q48', miss: 'm47' }),
+  L('ふつう', '8度の ずれで 100歩 歩くと、何歩 ずれる？', { v: 'kq', lb: [['1歩'], ['14歩'], ['50歩']] }, { n: 21, id: 'q48', act: 'quiz', opts: ['ア　1歩', 'イ　14歩', 'ウ　50歩'], ok: 1, hit: 'q49', miss: 'm48' }),
+  L('ふつう', 'ずれを 直すために、地図に 引く 線の 名前は？', { v: 'kq', lb: [['じほく線'], ['北極線'], ['東西線']] }, { n: 22, id: 'q49', act: 'quiz', opts: ['ア　' + JISEN, 'イ　北極線', 'ウ　東西線'], ok: 0, hit: 'k51', miss: 'm49' }),
+  L('にっこり', AGAIN, Object.assign({ paper: 1, rb: 1, rt: 2 }, E1), { n: 23, id: 'm46', to: 'q46' }),
+  L('にっこり', AGAIN, { v: 'japan', k: 'three' }, { n: 23, id: 'm47', to: 'q47' }),
+  L('にっこり', AGAIN, { v: 'w100', k: 'far' }, { n: 23, id: 'm48', to: 'q48' }),
+  L('にっこり', AGAIN, { v: 'paper', tilt: 8, tag: 1 }, { n: 23, id: 'm49', to: 'q49' }),
+  { n: 24, id: 'k51', who: 'sen', ex: 'おどろき', t: '二つの 北を 知ったか！ きりの 王は、その ずれに ひそむのじゃ…。', sc: { v: 'night', k: 'dawn' } },
+  L('にっこり', 'よく 学んだな、◯◯。次は 立って、体で やるぞ。', { v: 'night', k: 'dawn', day: 1 }, { n: 24, act: 'tale', b: 'バッジを 受け取る', skip: 'bdg' }),
+  SN('ふつう', '500年前、海を わたる 船で、はりが 北の 星から ずれたのじゃ。', { v: 'tale', k: 'ship' }, { n: 24 }), // 仙人の昔話
+  SN('にっこり', '船乗りは あわてた。じゃが 船長は 進むと 決めた。そう 伝わって おるのじゃ。', { v: 'tale', k: 'ship' }, { n: 24, act: 'btn', b: 'バッジを 受け取る' }),
+  { n: 24, id: 'bdg', sc: { v: 'badge', t1: '「二つの 北」クリア！', t2: '二つの 北の バッジ' }, act: 'fin', se: 'badge' },
+];
+QUESTS.push(['クエスト「星の北と はりの北」', KA, 3], ['クエスト「北の ずれ」', KB, 2]);
 
-// ---- 自分で確かめる：コマが1〜51そろうか、行き先・絵・音があるか、セリフが48字に入るか。セリフで「矢印」を使っていないか
-ok(K[K.length - 1].n === 51, '二つの北は51コマ'); check(K);
-K.forEach(s => ok(!/矢印/.test((s.f ? s.f() : s).t || ''), 'セリフに矢印'));
+// ---- 自分で確かめる：コマが そろうか（前半 1〜28、後半 1〜24）、行き先・絵・音があるか、セリフが48字に入るか。セリフで「矢印」を使っていないか
+ok(KA[KA.length - 1].n === 28, '星の北は28コマ'); check(KA); ok(KB[KB.length - 1].n === 24, '北のずれは24コマ'); check(KB);
+KA.concat(KB).forEach(s => ok(!/矢印/.test((s.f ? s.f() : s).t || ''), 'セリフに矢印'));
 ok(Math.abs(Math.tan(rad(DEC)) * 100 - 14) < .2, '8度で100歩は14歩'); ok(Math.abs(YD - RD - DEC) < 1e-6, '日本では はりの北が 8度 左');
-console.log('二つの北の検査 ok');
+console.log('星の北の検査 ok'); console.log('北のずれの検査 ok');
 go(0); // クエストをえらぶ画面を作り直す

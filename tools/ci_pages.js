@@ -4,7 +4,7 @@
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const TYPE = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg' };
-const QUESTS = 5; // 動くコンテのクエストの数。クエストを足したら直す
+const QUESTS = 6; // 動くコンテのクエストの数。クエストを足したら直す
 // 分かっていて、遊びでは起きない物（docs/引きつぎメモ.md の「まだの事」）。直したら消す
 const KNOWN = [
   'エラー：q2 コマ21 (k42 枝-1) ', // 「方位の 数字」21番：質問をえらぶコマに「わからない」は無いので、試しの道具だけで起きる
@@ -63,6 +63,14 @@ const srv = http.createServer((q, r) => {
     A(oks.length === QUESTS && st.bar === 'none' && st.n === QUESTS + 1 && st.low <= h + 2 && !errs.length, `第1章の 遊ぶ版 ${w}×${h}：検査 ${oks.length}／${QUESTS} ok、コマ送りを かくす、始まりの ボタン ${st.n}個が 画面に 入る、エラーなし` + (errs.length ? '：' + errs.slice(0, 3).join(' / ') : ''));
     await cx.close();
   }
+  // 版19：古い 記録（「二つの 北」が 1つだった ころ）を 入れて 開くと、クエストの 番号が 正しく 直るか
+  { const cx = await br.newContext({ viewport: { width: 375, height: 667 }, serviceWorkers: 'block' });
+    await cx.addInitScript(() => { if (!sessionStorage.once) { sessionStorage.once = 1; localStorage.cq2 = JSON.stringify({ name: 'テスト', done: { 0: 1, 3: 1, 4: 1 }, out: { 3: { s: 1 }, 4: { g: 15 } }, are: { '3:8': 1, '3:35': 1, '4:10': 1 }, star: { '2:16': 1, '3:9': 1, '3:38': 1 } }); } });
+    const p = await cx.newPage(); await p.goto(base + 'conte/'); await p.waitForTimeout(600); await p.reload(); await p.waitForTimeout(600); // 2回 開いても 2回は 直さない
+    const v = JSON.parse(await p.evaluate(() => localStorage.cq2)), J = o => JSON.stringify(o);
+    const want = { done: { 0: 1, 3: 1, 4: 1, 5: 1 }, out: { 3: { s: 1 }, 5: { g: 15 } }, are: { '3:8': 1, '4:8': 1, '5:10': 1 }, star: { '2:16': 1, '3:9': 1, '4:11': 1 } };
+    A(v.v === 2 && Object.keys(want).every(k => J(v[k]) === J(want[k])), '古い 記録の 直し（二つの 北を 2つに 分けた）' + (v.v === 2 ? '' : '：v が ない') + Object.keys(want).filter(k => J(v[k]) !== J(want[k])).map(k => ' ' + k + '=' + J(v[k])).join(''));
+    await cx.close(); }
   await br.close(); srv.close();
   console.log(fail ? `\n${fail} 個の検査が通らなかった` : '\nすべて通った');
   process.exitCode = fail ? 1 : 0;
