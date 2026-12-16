@@ -294,7 +294,7 @@ function go(k) {
   show(q ? 'me' : S.who, q || sh);
   speak(tx || (jm === k && m ? m.join(' ') : ''), S.who, q && [q, ans]);
   if (q) later(ans, voiceOn && window.speechSynthesis ? 1500 + q.length * 260 : 600 + q.length * 170); // 声が出ない機種でも進む
-  $('no').textContent = S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版15）'; // 版の番号：スマホが古い版を出していないか見分ける
+  $('no').textContent = S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版16）'; // 版の番号：スマホが古い版を出していないか見分ける
   ACT[S.act || 'next']();
   if (q || S.t2) { // 質問 → 答え → （あれば）2まいめ。2まいめを読むまで、ボタンは出さない
     const f = tapFn; if (S.t2) $('ctl').style.visibility = 'hidden';
@@ -678,7 +678,7 @@ const Q1 = [
   { n: 6, who: 'han', ex: 'ふつう', t: 'ぼくは <ruby>班<rt>はん</rt></ruby>長の アカネ。北なら 分かるよ。見ていてね。', sc: { v: 'map', p: 'A', k: 'meet' } },
   { n: 7, who: 'han', ex: 'ふつう', t: 'これは コンパス。北を さがす 道具だよ。', sc: { v: 'bird', p: 'A', zoom: 1 }, se: 'item' },
   { n: 8, who: 'han', ex: 'ふつう', t: '中の 赤いはりを おして みて。', sc: { v: 'bird', p: 'A', k: 'name' }, act: 'tap', hs: 'pop' },
-  { n: 9, who: 'han', ex: 'にっこり', t: '◯◯、ぼくを 回して みて。', sc: { v: 'bird', p: 'A' }, act: 'turn' },
+  { n: 9, who: 'han', ex: 'にっこり', t: '◯◯、ぼくを 1周 回して みて。', sc: { v: 'bird', p: 'A' }, act: 'turn' },
   { n: 10, who: 'han', ex: 'にっこり', t: L10, sc: { v: 'bird', p: 'A', auto: 1, line: 1 }, se: 'turn', sd: 600 },
   { n: 11, who: 'han', ex: 'ふつう', t: '赤いはりが 指す 方。そこが 北だよ。', sc: { v: 'bird', p: 'A', dot: 1 }, se: 'pop', sd: 2000 },
   { n: 12, ms: ['ミッション：北へ 行く。', '赤いはりの 指す 方へ 歩こう。'], sc: { v: 'map', p: 'A', k: 'north' }, act: 'follow', dir: 270 },
