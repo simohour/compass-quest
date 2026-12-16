@@ -3,7 +3,7 @@
 // 手元で走らせる時は playwright が要る（npm install --no-save playwright のあと npx playwright install chromium）。
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
-const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg' };
+const TYPE = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg' };
 const QUESTS = 5; // 動くコンテのクエストの数。クエストを足したら直す
 // 分かっていて、遊びでは起きない物（docs/引きつぎメモ.md の「まだの事」）。直したら消す
 const KNOWN = [
@@ -54,6 +54,13 @@ const srv = http.createServer((q, r) => {
     rc.filter(l => !/まで行ける$/.test(l)).forEach(l => console.log('    ' + l));
     A(rc.every(l => /まで行ける$/.test(l)), `動くコンテ ${w}×${h}：どのクエストも最後のコマまで行ける`);
     A(!errs.length, `動くコンテ ${w}×${h}：ページのエラーなし` + (errs.length ? '：' + [...new Set(errs)].slice(0, 5).join(' / ') : ''));
+    await cx.close();
+  }
+  // 第1章の 遊ぶ版（play.html）：同じ しくみを 読みこみ、コマ送りが かくれ、始まりの ボタンが 画面に 入る
+  for (const [w, h] of [[375, 667], [390, 844]]) {
+    const { p, cx, logs, errs } = await open('conte/play.html', w, h);
+    const oks = logs.filter(l => /検査 ok/.test(l)), st = await p.evaluate(() => ({ bar: getComputedStyle(document.getElementById('pv')).display, low: Math.max(...[...document.querySelectorAll('#ctl button')].map(b => b.getBoundingClientRect().bottom)), n: document.querySelectorAll('#ctl button').length }));
+    A(oks.length === QUESTS && st.bar === 'none' && st.n === QUESTS + 1 && st.low <= h + 2 && !errs.length, `第1章の 遊ぶ版 ${w}×${h}：検査 ${oks.length}／${QUESTS} ok、コマ送りを かくす、始まりの ボタン ${st.n}個が 画面に 入る、エラーなし` + (errs.length ? '：' + errs.slice(0, 3).join(' / ') : ''));
     await cx.close();
   }
   await br.close(); srv.close();

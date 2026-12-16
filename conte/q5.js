@@ -1,8 +1,9 @@
 // コンパスクエスト 第2版 動くコンテ：クエスト「体で 北を 向く」（コンテ＝docs/第2版_関門3_クエスト5・6のコンテ.md の クエスト5）
 // コマを動かす仕組みと絵の部品は conte.js、札のボタン（rq）は q3.js、ふりがなの言葉（JI・SHIN）と地球の絵（E1）は conte2.js のものを使う。
-// shortcut: 体を回す所は 左右のボタン（おしている間 回る）で代用。本物の方位センサーは、関門5の試しページで実機を確かめてから入れる。
-// shortcut: 平らの見はり・センサーの許可・「合わない」ボタン（8の字の直し）は まだ無い。関門5・6で入れる。
+// 体を回す所：方位センサー（版17。許可は 3番の［立った］で 聞く。平らの 見はり、「北が 合わない」で 8の字の 直し）。
+// shortcut: iPhone の 実機で 確かめるまで、左右の ボタン（おしている間 回る）も 残す。センサーと ボタンの 両方で 回れる。
 (() => {
+  const FIX8 = 'スマホを 空中で、8の字に 何回か 動かして みよう。'; // センサーの 北が ずれた 時の 直し方
   const YEL = '#F8C830', RED = '#E24B4A', NAVY = '#243042', WH = { c: '#fcfcfc', z: 8 };
   const nm = a => (a % 360 + 360) % 360, df = (a, b) => nm(a - b + 180) - 180;   // 0〜360に直す／2つの向きの差（-180〜180）
   const kf = (p, t) => { // 時間ごとの向き [[秒, 度], …] を なめらかに つなぐ
@@ -15,6 +16,8 @@
     Z.h = S.sc.h0 || 0; if (S.sc.lap) Z.sum = 0; // lap＝1周したら次へ（tick が数える）
     const mk = (l, d) => { const b = btn(l, e => { if (!e.detail) { Z.h += d * 45; if (S.sc.lap) Z.sum += 45; se('turn'); } }, ''); b.onpointerdown = () => { held = d; se('turn'); }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => { held = 0; }; b.oncontextmenu = e => e.preventDefault(); return b; }; // キーボードでは1回おすごとに45度
     row(mk('↺ 左へ 回る', -1), mk('右へ 回る ↻', 1));
+    if (!SEN.asked && window.DeviceOrientationEvent) { const b = btn('スマホの 向きを 使う', senAsk, 'nx'); b.className = 'dk'; $('ctl').append(b); } // 許可を まだ 聞いて いない時（とちゅうから 始めた時）
+    else if (senOn()) { const b = btn('北が 合わない', () => { Z.show('han', FIX8); speak(FIX8, 'han'); }, 'nx'); b.className = 'dk'; $('ctl').append(b); } // センサーの 直し（8の字）
     if (S.here) $('ctl').append(btn('ここだ', () => { const hit = Math.abs(df(Z.h, S.sc.tgt)) <= 25; se(hit ? 'good' : 'bad'); go(idx(hit ? S.hit : S.miss)); }, '')); // 自分で決める。±25度なら当たり
   };
 
@@ -79,8 +82,8 @@
     body(sc, Z, t) {
       const end = sc.path && t >= sc.path[sc.path.length - 1][0], wide = !sc.num && (sc.nomark || sc.seek), cx = wide ? CX : 76, cy = 94, pw = wide ? W : 152;
       let h = Z.h != null ? Z.h : sc.path ? kf(sc.path, t) : sc.h || 0;
-      if (S.act === 'body' && Z.h != null && sc.tgt != null && !S.here && !Z.fin) { // わくの中で止まったら合う（数字は その数に すいつく）
-        if (!held && Math.abs(df(h, sc.tgt)) <= (sc.tol || 25)) { if (Z.in == null) Z.in = t; if (t - Z.in >= (sc.dwell || .4)) { Z.fin = 1; Z.ft = t; h = Z.h = sc.tgt; se('good'); $('ctl').innerHTML = ''; later(next, sc.ringF ? 2600 : 1300); } }
+      if (S.act === 'body' && Z.h != null && sc.tgt != null && !S.here && !Z.fin) { // わくの中で止まったら合う（数字は その数に すいつく）。センサーで かたむいて いる 間は 合わない
+        if (!held && !(Z.sen && SEN.tilt) && Math.abs(df(h, sc.tgt)) <= (sc.tol || 25)) { if (Z.in == null) Z.in = t; if (t - Z.in >= (sc.dwell || .4)) { Z.fin = 1; Z.ft = t; h = Z.h = sc.tgt; se('good'); $('ctl').innerHTML = ''; later(next, sc.ringF ? 2600 : 1300); } }
         else Z.in = null;
       }
       const found = sc.seek && (Z.fin || end);
@@ -89,7 +92,8 @@
       g.save(); g.translate(cx, cy); g.rotate(rad(sc.me ? -h : 0)); trees(0, 0, [], 21, 150, 84); g.restore();   // 自分の図では、まわりの木も 北の目印といっしょに動く
       fig(cx, cy, 50, Object.assign({}, sc, { h, fin: Z.fin, light: sc.seek && !found ? (1 - Math.abs(df(h, 0)) / 180) ** 2 : 0, nomark: sc.nomark && !found, pillar: found || sc.pillar, mk: sc.seek || sc.pillar ? null : pick.mk || 0, ring: sc.ring || sc.ringF && Z.fin }), t);
       mist(0, 0, pw, 176, .25, t); g.restore();
-      if (sc.say && !Z.fin) lab(Z.in != null && sc.dwell > 1 ? 'そのまま 止まる…' : sc.say, cx, 10, { bg: '#fcfcfc', z: 9 });
+      if (Z.sen && SEN.tilt && !Z.fin) lab('スマホを 平らに', cx, 10, { bg: YEL, c: '#412402', z: 10 }); // かたむくと 向きが くるう
+      else if (sc.say && !Z.fin) lab(Z.in != null && sc.dwell > 1 ? 'そのまま 止まる…' : sc.say, cx, 10, { bg: '#fcfcfc', z: 9 });
       lab(sc.me ? '上から 見た きみ（上が 前）' : '上から 見た お手本', cx, 188, { c: '#fcfcfc', z: 9 });
       if (wide) return;
       if (sc.num) { lab((Z.fin && sc.tgt === 360 && t - Z.ft < .9 ? 360 : Math.round(nm(h)) % 360) + '度', 196, 26, { c: YEL, z: 22 }); lab('体の 向き', 196, 48, WH); } // 向きの数字
@@ -193,7 +197,7 @@
     // 場面1：立つ
     { n: 1, who: 'sen', ex: 'こまった', t: '◯◯よ。小さい 明かりでは、きりが もどって くるのじゃ。', sc: { v: 'pics', k: 'back' }, se: 'fog', sd: 800 },
     { n: 2, who: 'sen', ex: 'おどろき', t: '体を 北へ 向けて 止まる者の 前で、石は 大きく 光るのじゃ！', sc: { v: 'pics', k: 'shade' }, se: 'lit', sd: 1500 },
-    { n: 3, ms: MS('体で 北を 向く。', '立って やって みよう。'), sc: { v: 'pics', k: 'stand' }, act: 'btn', b: '立った' },
+    { n: 3, ms: MS('体で 北を 向く。', '立って やって みよう。'), sc: { v: 'pics', k: 'stand' }, act: 'btn', b: '立った', sen: 1 }, // ここで スマホの 向きの 許可を 聞く
     // 場面2：持ち方
     B('ふつう', 'スマホは おへその 前。おぼんのように 平らに 持つよ。', { v: 'hold', k: 'how' }, { n: 4, act: 'btn', b: '平らに 持った' }),
     B('ふつう', 'スマホの 頭は 前へ。画面は 上だよ。', { v: 'pics', k: 'top' }, { n: 5, act: 'btn', b: 'できた' }),
@@ -274,7 +278,7 @@
 
   // ---- 自分で確かめる：向きの計算、コマが30番までそろうか、行き先・絵・音・声の読み、枝のセリフ
   ok(nm(-90) === 270 && df(350, 0) === -10 && df(10, 360) === 10 && df(180, 0) === -180, '向きの差'); ok(kf([[1, 0], [3, 90]], 2) === 45 && kf([[1, 0], [3, 90]], 9) === 90, '向きのつなぎ');
-  ok(K5[K5.length - 1].n === 30, '30番まで'); ok(typeof SN === 'function' && typeof L === 'function', 'リーダーと仙人のコマの部品（conte2.js）'); check(K5);
+  ok(K5[K5.length - 1].n === 30, '30番まで'); ok(typeof SN === 'function' && typeof L === 'function', 'リーダーと仙人のコマの部品（conte2.js）'); check(K5); yk({ t: FIX8 });
   K5.filter(s => s.f).forEach(s => [0, 1, 2].forEach(v => { pick = { p15: v }; const q = s.f(), t = (q.t || '').replace(/<[^>]+>/g, ''); yk(q); ok(t.length <= 48, '長い：' + t); ok(VIEW[q.sc.v], '絵が無い'); })); pick = {};
   K5.forEach(s => { const sc = (s.f ? s.f() : s).sc; ok(s.act !== 'body' || sc.lap || sc.tgt != null, '回る目当てが無い：' + s.n); ok(!s.here || s.hit && s.miss, '「ここだ」の行き先が無い'); });
   console.log('体で北を向くの検査 ok');

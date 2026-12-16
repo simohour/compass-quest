@@ -143,6 +143,20 @@ const setName = () => { nameV = SV.name || 'きみ'; }; // 仲間は 名前を �
 const qi = () => QUESTS.findIndex(q => q[1] === ST);                                         // 今のクエストの番号（0〜）
 const cnt = (o, q) => Object.keys(o).filter(k => q == null || k.split(':')[0] == q).length;    // 記録の数（q を省くと全クエスト）
 const areN = q => QUESTS.filter((x, i) => q == null || i === q).reduce((a, x) => a + x[1].filter(s => s.act === 'are').length, 0); // 先ぱいがまちがえる場面の数
+// ---- 方位センサー（体を 回す所）。式は 試しページ try.html と 同じ（第1版で 実機の 動いた 物）。iPhone で 確かめるまで、回る ボタンも 残す
+const SEN = { h: null, t: 0, tilt: false, asked: 0 }, ORI = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
+const nrm = a => (a % 360 + 360) % 360, dif = (a, b) => nrm(a - b + 180) - 180;
+function onOri(e) {
+  let h; if (e.webkitCompassHeading != null) { if (e.webkitCompassAccuracy < 0) return; h = e.webkitCompassHeading; } // iPhone：磁北からの 度
+  else if (e.absolute && e.alpha != null) h = 360 - e.alpha; else return; // Android：平らに 持っている 前提の 式
+  SEN.tilt = Math.abs(e.beta) > 30 || Math.abs(e.gamma) > 30; SEN.h = SEN.h == null ? nrm(h) : nrm(SEN.h + dif(h, SEN.h) * .25); SEN.t = performance.now(); // ふるえを ならす
+}
+const senAsk = () => { // 許可を 聞く。iPhone は ボタンを おした 処理の 中から 呼ぶ
+  if (SEN.asked) return; SEN.asked = 1; const D = window.DeviceOrientationEvent; if (!isSecureContext || !D) return;
+  (D.requestPermission ? D.requestPermission() : Promise.resolve('granted')).then(r => { if (r === 'granted') addEventListener(ORI, onOri); }).catch(() => {});
+};
+const senOn = () => SEN.h != null && performance.now() - SEN.t < 1500; // 向きが 来ている
+const PLAY = document.body.classList.contains('play'); // 第1章の 遊ぶ版（play.html）。コマ送りを かくし、始まりの 画面に［はじめる］
 const start = q => { ST = q[1]; BG0 = q[2]; go(SV.name && ST[1].act === 'name' ? 2 : 1); };   // 名前を覚えていれば、名前のコマは とばす
 let ren = 0, praised = 0; // ren＝始まりの画面から名前を変えている。praised＝仙人の一言を もう出した
 // 予想の星：答えが分かるコマの番号 → 予想が当たっていたか（クエストの順）
@@ -190,7 +204,7 @@ const YOMI = {
   // 版13で足した読み（点検の直し）
   '春分': 'しゅんぶん', '秋分': 'しゅうぶん', '部品': 'ぶひん', '年下': 'としした', '子': 'こ', '門': 'もん',
   // 版17で足した読み（右手の 先の 物）
-  '公園': 'こうえん', '川': 'かわ', '店': 'みせ', '学校': 'がっこう', '2回': 'にかい',
+  '公園': 'こうえん', '川': 'かわ', '店': 'みせ', '学校': 'がっこう', '2回': 'にかい', '空中': 'くうちゅう', '8の字': 'はちのじ', '何回': 'なんかい',
   // 版14で足した読み（ほうこくの 方位）
   '合わせ': 'あわせ', '北東': 'ほくとう', '南東': 'なんとう', '南西': 'なんせい', '北西': 'ほくせい',
   '取': 'と', '切': 'き', '無': 'な', '感': 'かん', '多': 'おお', '進': 'すす', '置': 'お', '続': 'つづ', '残': 'のこ', '書': 'か', '広': 'ひろ', '伝': 'つた',
@@ -320,7 +334,7 @@ function go(k) {
   speak(tx || (jm === k && m ? m.join(' ') : ''), S.who, q && [q, ans], S.tip && tipOn);
   if (S.tip) later(tipOn, voiceOn && window.speechSynthesis ? 3000 + ((q || '') + tx).length * 300 : 300 + tx.length * 100); // 声が出ない時や、読み終わりの知らせが来ない機種でも 出す
   if (q) later(ans, voiceOn && window.speechSynthesis ? 1500 + q.length * 260 : 600 + q.length * 170); // 声が出ない機種でも進む
-  $('no').textContent = S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版17）'; // 版の番号：スマホが古い版を出していないか見分ける
+  $('no').textContent = PLAY ? (S.n ? '' : 'コンパスクエスト 第1章（版18）') : S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版18）'; // 版の番号：スマホが古い版を出していないか見分ける
   ACT[S.act || 'next']();
   if (q || S.t2) { // 質問 → 答え → （あれば）2まいめ。2まいめを読むまで、ボタンは出さない
     const f = tapFn; if (S.t2) $('ctl').style.visibility = 'hidden';
@@ -348,8 +362,9 @@ function dunno() { // 「わからない」：おさらいの問いは 音なし
 // コマごとの「きみがすること」
 const ACT = {
   next() { tapFn = next; },                                        // おして次へ
-  btn() { $('ctl').append(btn(S.b, next)); },
+  btn() { $('ctl').append(btn(S.b, () => { if (S.sen) senAsk(); next(); })); }, // sen＝この ボタンで センサーの 許可を 聞く
   pickq() {
+    if (PLAY) { const k = QUESTS.findIndex((q, i) => !SV.done[i]), b = btn(k > 0 ? 'つづきから（' + QUESTS[k][0].replace(/^クエスト\d?/, '') + '）' : 'はじめる', () => start(QUESTS[Math.max(0, k)])); b.className = 'on'; $('ctl').append(b); } // まだ クリアして いない いちばん 前の クエストから
     const gd = (on, m) => on ? '<span style="color:#f8c830">' + m + '</span>' : ''; // 金の印：●＝クリア、◆＝外で やった
     for (let i = 0; i < QUESTS.length; i += 2) row(...QUESTS.slice(i, i + 2).map((q, j) => { const b = btn(gd(SV.done[i + j], '●') + q[0].replace('「', gd(SV.out[i + j], '◆') + '<br>「'), () => start(q)); b.style.fontSize = '16px'; return b; }));
     if (SV.name) { const b = btn('名前を 変える（' + esc(nameV) + '）', () => { ST = Q1; BG0 = 4; ren = 1; go(1); }, 'nx'); b.className = 'dk'; $('ctl').append(b); }
@@ -465,7 +480,7 @@ const VIEW = {
   title(sc, Z, t) {
     g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); trees(CX, 150, [0], 6, 120); mist(0, 0, W, H, .5, t);
     spr(MEF, 78, 112, 3); spr(HANF, 126, 112, 3);
-    lab('コンパスクエスト', CX, 52, { z: 22, c: '#fcfcfc', bg: '#10141c' }); lab('動くコンテ　見たい クエストを えらぼう', CX, 82, { z: 10, c: '#fcfcfc', bg: '#10141c' }); lab('効果音：OtoLogic（CC BY 4.0）', CX, 190, { z: 8, c: '#fcfcfc', bg: '#10141c' });
+    lab('コンパスクエスト', CX, 52, { z: 22, c: '#fcfcfc', bg: '#10141c' }); lab(PLAY ? '第1章　きりの 森の しるべ石' : '動くコンテ　見たい クエストを えらぼう', CX, 82, { z: 10, c: '#fcfcfc', bg: '#10141c' }); lab('効果音：OtoLogic（CC BY 4.0）', CX, 190, { z: 8, c: '#fcfcfc', bg: '#10141c' });
     if (cnt(SV.done)) lab('●クリア　◆外で やった　予想の 星 ' + cnt(SV.star) + '　見やぶり ' + cnt(SV.are) + '／' + areN(), CX, 172, { z: 8, c: '#F8C830', bg: '#10141c' });
   },
   name(sc, Z, t) {
@@ -792,6 +807,10 @@ function check(L) { // コマのならびの検査（クエストごと）
 function tick(now) {
   const t = (now - t0) / 1000, dt = Math.min(.25, (now - lastT) / 1000); lastT = now;
   if (held && Z.h != null) { Z.h += held * 100 * dt; Z.sum += 100 * dt; }
+  if (S.act === 'body' && Z.h != null && senOn()) { // センサーの 向きで きみが 回る（ボタンで 回した 分は 上に 足される）
+    if (!Z.sen) { Z.sen = 1; Z.h = SEN.h; } else { const d = dif(SEN.h, Z.ls); Z.h += d; if (S.sc.lap) Z.sum += Math.abs(d); }
+    Z.ls = SEN.h;
+  }
   if (Z.sum >= 360 && !Z.fin) { Z.fin = 1; held = 0; se('good'); later(next, 700); } // 1周ぶん回したら次へ
   if (held && Z.acc != null) Z.acc += dt;
   if (S.need && Z.acc >= S.need && !Z.fin) { Z.fin = 1; held = 0; se('good'); $('ctl').innerHTML = ''; if (S.then === 'tap') Z.want = 1; else later(next, 700); } // おしつづけて、決まった分だけ進んだ
