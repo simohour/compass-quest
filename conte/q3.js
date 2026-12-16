@@ -1,6 +1,6 @@
 // コンパスクエスト 第2版 動くコンテ：クエスト3「方位の 数字」（コンテ＝Obsidian「第2版_関門3_クエスト2・3のコンテ.md」）
 // コマを動かす仕組みと絵の部品は conte.js のものを使う。ここは クエスト3だけの場所・絵・コマ。
-// shortcut: とびらや石を指でおす所は、札（ア・イ…）のボタンで代用。広場のまん中まで歩く所はボタン1つ。本番（関門6）で入れる。
+// とびらや 道は、札の ボタンの ほかに 絵を おしても えらべる。文字ばんの まん中へ 歩く所（10・13番）は、絵の まん中を おしても 行ける（版18）。
 (() => {
   const YEL = '#F8C830', RED = '#E24B4A', WH = { c: '#fcfcfc', z: 8 };
 
@@ -30,6 +30,7 @@
     b.onpointerdown = () => { held = 1; se('turn'); }; b.onpointerup = b.onpointerleave = b.onpointercancel = rel; b.oncontextmenu = e => e.preventDefault(); $('ctl').append(b);
   };
   // 横1列の札からえらぶ。ok が無ければ どれでも次へ。当たり＝hit、外れ＝miss のコマへ
+  ACT.mid = () => { Z.want = 1; $('ctl').append(btn(S.b, next)); }; // 文字ばんの まん中へ 歩く：絵の まん中を おす か ボタン
   ACT.rq = () => { row(...S.opts.map((o, k) => btn(o, () => {
     if (S.key) pick[S.key] = k; if (S.ok == null) return next();
     $('ctl').querySelectorAll('button').forEach(b => { b.disabled = true; }); later(() => go(idx(k === S.ok ? S.hit : S.miss)), 600);
@@ -72,6 +73,7 @@
       if (sc.stone) { disc(bx, by, 13, '#5F5E5A'); disc(bx, by, 11, '#B4B2A9'); }           // まん中の石
       const pa = N + 135, px = bx + vx(pa) * 40, py = by + vy(pa) * 40, HR = 12, cd = HR + 8, mx = bx + vx(h) * cd, my = by + vy(h) * cd;
       topv(px, py, pa + 180, 9, 'me');                                                    // きみは、字の無い ななめの所から見ている
+      if (S.act === 'mid' && S.sc === sc) { glow(bx, by, 7 + Math.sin(t * 4), YEL, .8); Z.hit = [bx, by, 18]; } // まん中を おすと 歩いて 行く（ボタンも ある）
       if (sc.han === 'e') topv(bx + vx(pa + 42) * 40, by + vy(pa + 42) * 40, pa + 222, 10, 'han');
       if (man) { topv(bx, by, h, HR, 'han', cd); comp(mx, my, 7, h, N, 0); }
       const far = R - cd - 8, L = sc.dot ? sm((t - 1.5) / 1) * far : 0; if (L > 0) dots(mx + vx(N) * 8, my + vy(N) * 8, N, L);
@@ -177,10 +179,10 @@
     { n: 8, f: () => B(pick.p7 ? 'ふつう' : 'にっこり', (pick.p7 ? '北を 向いて 右手の 方だったね。' : 'そうだね。') + '東は 90だよ。', dl('T1', { a: 90, nums: N1, num: 1, inset: 1, doors: 1 }), { se: 'pop', sd: 600 }) },
     ...door(9, '9', 'T1', 90, { a: 90, nums: N1 }, { ms: MS('数字の とびらを 開ける。', '90は 東。東の とびらを 開けよう。') }, 'おしい。そっちは 90では ないよ。'),
     // 場面3：180 と 270
-    { n: 10, ms: MS('次の とびらは「180」。', 'どっちかな？'), sc: dl('T2', { stone: '180', doors: 1, tags: 1, han: 'e' }), act: 'btn', b: 'まん中へ 行く' },
+    { n: 10, ms: MS('次の とびらは「180」。', 'どっちかな？'), sc: dl('T2', { stone: '180', doors: 1, tags: 1, han: 'e' }), act: 'mid', b: 'まん中へ 行く', after: 0 },
     B('ふつう', '北の 0から 回そう。180で 止めて みて。', dl('T2', { spin: [0, 180], nums: N1, fnum: { 180: '180' }, num: 1, clock: 1, doors: 1 }), { n: 11, act: 'spin' }),
     ...door(12, '12', 'T2', 180, { a: 180, nums: N2, num: 1, axis: 1 }, { who: 'han', ex: 'にっこり', t: '180は 南だよ。', se: 'pop' }, 'おしい。そっちは 180では ないよ。'),
-    { n: 13, ms: MS('次の とびらは「270」。', '回す 前に 当てて みよう。'), sc: dl('T3', { stone: '270', doors: 1, tags: 1, han: 'e' }), act: 'btn', b: 'まん中へ 行く' },
+    { n: 13, ms: MS('次の とびらは「270」。', '回す 前に 当てて みよう。'), sc: dl('T3', { stone: '270', doors: 1, tags: 1, han: 'e' }), act: 'mid', b: 'まん中へ 行く', after: 0 },
     B('にっこり', '270は 東・南・西の どれかな？ 先に 当てて みよう。', dl('T3', { a: 0, nums: N2, doors: 1 }), { n: 14, act: 'quiz', key: 'p14', opts: EW }),
     B('ふつう', '回して たしかめよう。270で 止めて みて。', dl('T3', { spin: [0, 270], nums: N2, fnum: { 270: '270 西' }, num: 1, clock: 1, doors: 1, gold: 'p14' }), { n: 15, act: 'spin' }),
     ...door(16, '16', 'T3', 270, { a: 270, nums: N3, num: 1 }, { who: 'han', ex: 'にっこり', t: '270は 西だよ。' }, 'おしい。そっちは 270では ないよ。'),

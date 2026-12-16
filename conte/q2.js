@@ -1,6 +1,6 @@
 // コンパスクエスト 第2版 動くコンテ：クエスト2「四つの 方位」（コンテ＝Obsidian「第2版_関門3_クエスト2・3のコンテ.md」）
 // コマを動かす仕組みと絵の部品は conte.js のものを使う。ここは クエスト2だけの場所・絵・コマ。
-// shortcut: コマ3の「北の道をえらんだ時だけ別のセリフ」は入れていない（どの道でも きりでもどる）。本番（関門6）で入れる。
+// コマ3：北の 道を えらんだ 時は 北の 石に 着き、セリフが「ここは 北の 石だ。…」に なる（版18で 入れた）。
 (() => {
   const YEL = '#F8C830', RED = '#E24B4A', WH = { c: '#fcfcfc', z: 9 }, WH0 = { c: '#412402', z: 9 }, NL = { c: '#fcfcfc', bg: RED, z: 11 }, DL = { bg: YEL, z: 11 };
 
@@ -102,7 +102,7 @@
       }
     },
   });
-  ACT.walk1 = () => pad(a => { if (!Z.walk && !Z.fin) { Z.walk = { a, t: performance.now() }; if (a !== S.sc.d) later(() => se('fog'), 700); } }); // 道を1つえらんで歩く
+  ACT.walk1 = () => pad(a => { if (!Z.walk && !Z.fin) { Z.walk = { a, t: performance.now() }; if (S.key) pick[S.key] = a; if (a !== S.sc.d && !(S.sc.nok && a === PL[S.sc.p].N)) later(() => se('fog'), 700); } }); // 道を1つえらんで歩く。nok＝北の 道は 北の 石に 着く
 
   // ---- コマ（n＝コンテの番号）
   const B = (ex, t, sc, o) => Object.assign({ who: 'han', ex, t, sc }, o), bd = (p, o) => Object.assign({ v: 'bird', p, side: p === 'A' }, o);
@@ -120,8 +120,10 @@
     { n: 0, who: 'na', t: 'きみの 名前を 教えて ください。', sc: { v: 'name' }, act: 'name' },
     // 場面1：のこり3つの石
     { n: 1, who: 'sen', ex: 'ふつう', t: '北の 石は ともった。次は 東、南、西の 石じゃ。', sc: { v: 'forest', k: 'next' } },
-    { n: 2, ms: MS('東の しるべ石へ 行く。', '東は どっちかな？'), sc: { v: 'map', p: 'A', k: 'self' }, act: 'walk1' },
-    { n: 3, who: 'me', ex: 'こまった', t: 'きりで 先が 見えない。東って どっちだ…？', sc: { v: 'map', p: 'A', k: 'meet' }, act: 'btn', b: 'コンパス' },
+    { n: 2, ms: MS('東の しるべ石へ 行く。', '東は どっちかな？'), sc: { v: 'map', p: 'A', k: 'self', nok: 1 }, act: 'walk1', key: 'w2' },
+    { n: 3, f: () => pick.w2 === PL.A.N // 北の 道を えらんだ 時は、北の 石に 着いて いる（版18）
+      ? { who: 'me', ex: 'こまった', t: 'ここは 北の 石だ。東って どっちだ…？', sc: { v: 'map', p: 'A', k: 'meet', atN: 1 }, act: 'btn', b: 'コンパス' }
+      : { who: 'me', ex: 'こまった', t: 'きりで 先が 見えない。東って どっちだ…？', sc: { v: 'map', p: 'A', k: 'meet' }, act: 'btn', b: 'コンパス' } },
     // 場面2：東（北を向いて、右手）
     B('ふつう', '東だね。まず コンパスで 北を さがそう。', bd('A', { zoom: 1 }), { n: 4, se: 'item' }),
     B('ふつう', '体ごと 北を 向くよ。赤いはりの 指す 方だね。', bd('A', { face: 1, dot: 1 }), { n: 5, se: 'turn', sd: 400 }),

@@ -522,11 +522,11 @@ const VIEW = {
         bx = mix(236, 140, sm(t / 1.6)); by = mix(102, 132, sm((t - .6) / 1)); who('me', hx, hy, 0, t); who('han', bx, by, 0, t, t < 1.6);
         if (t > 1.6) { lab('！', bx, by - 31, { z: 12, c: '#fcfcfc', bg: '#E24B4A' }); Z.hit = [bx, by - 10, 14]; }
       }
-      if (k === 'meet') { who('me', hx, hy, 0, t); who('han', bx, by, 0, t); }
+      if (k === 'meet') { if (sc.atN) { hx = CX + vx(P.N) * 84; hy = CY + vy(P.N) * 70 + 10; stone(CX + vx(P.N) * 106, CY + vy(P.N) * 70 + 8, 1, t); } who('me', hx, hy, 0, t); who('han', bx, by, 0, t); } // atN＝きみは 北の 石に 着いて いる
       if (k === 'self') { // 自分で道をえらぶ。sc.d の道なら進める。ほかは きりでもどる（sc.d が無ければ、どの道でも もどる）
         let walk = 0;
         if (Z.walk) {
-          const u = (now - Z.walk.t) / 1000, a = Z.walk.a, q = sm(u / 1.3), good = a === sc.d; walk = 1;
+          const u = (now - Z.walk.t) / 1000, a = Z.walk.a, q = sm(u / 1.3), good = a === sc.d || sc.nok && a === P.N; walk = 1;
           if (good || u < 1.7) { hx = mix(98, CX + vx(a) * 84, q); hy = mix(132, CY + vy(a) * 70 + 10, q); }
           if (good) { if (u > 1.4 && !Z.fin) { Z.fin = 1; next(); } }
           else { fog = u < 1.5 ? sm((u - .5) / .8) : 1 - sm((u - 1.7) / .7); if (u > 2.4) { Z.walk = null; walk = 0; if (!Z.fin) { Z.fin = 1; S.miss ? go(idx(S.miss)) : next(); } } }
