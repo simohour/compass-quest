@@ -147,6 +147,7 @@ const OUT = [
 ], MIYA = '◯◯よ。先ぱいの まちがいを 見やぶったのう。';
 const D8 = ['北', '北東', '東', '南東', '南', '南西', '西', '北西'], d8 = d => D8[Math.round(d / 45) % 8]; // 角度 → 8つの方位
 const winD = R => (R.h - R.c + 720) % 360; // まどの 向き（コンパスの北から 右回りの 度）。家も コンパスも 画面の上を 0として 回す
+const tipShow = () => { const e = $('say').querySelector('.tip'); if (e) e.classList.add('on'); }; // 黄色い字を 出す（点滅は CSS）
 const later = (fn, ms) => { const c = gen; setTimeout(() => { if (c === gen) fn(); }, ms); }; // コマが変わったら やめる
 const idx = v => ST.findIndex(s => typeof v === 'number' ? s.n === v : s.id === v);
 const next = () => go(S.to != null ? idx(S.to) : Math.min(ST.length - 1, cur + 1));
@@ -190,7 +191,7 @@ function yomi(html) { // 画面の文 → 声にする かなの文
 // ---- 読み上げ（声は、字の文を かなに直したもの）。声の高さと速さを人物ごとに変える
 const VO = { sen: [.5, .85], han: [1, 1], me: [1.5, 1.05], ms: [1.15, .95] };
 let talkEnd = 0, spk = 0, voiceOn = true;
-function speak(html, whoKey, pre) { // pre＝先に きみの声で読む質問 [文, 読み終わった時にすること]
+function speak(html, whoKey, pre, done) { // pre＝先に きみの声で読む質問 [文, 読み終わった時にすること]。done＝セリフを 読み終わった時にすること
   const sy = window.speechSynthesis, id = ++spk;
   const fix = h => { const y = yomi(h || ''); if (KJ.test(y)) console.error('声の読みが無い：' + y); return y.replace(/◯◯/g, nameV); }; // 名前は 入れた字のまま（読みが分からない）。漢字が残るのは、読みこみの時の検査が通らない枝のセリフ
   const s = fix(html), q = pre ? fix(pre[0]) : '', all = q + s;
@@ -203,7 +204,7 @@ function speak(html, whoKey, pre) { // pre＝先に きみの声で読む質問 
     return u;
   };
   if (q) sy.speak(mk(q, 'me', pre[1])); // iPhone は、おした処理の中で予約した声しか出ない。質問と答えを ここで続けて予約する（実機の試しページ try.html の E と同じ形）
-  if (s) sy.speak(mk(s, whoKey));
+  if (s) sy.speak(mk(s, whoKey, done));
 }
 
 // ---- 音（BGMと効果音）。第1版で実機の動いた方式のまま：音の装置は、画面をおした時に作る
@@ -286,13 +287,16 @@ function go(k) {
   const show = (wh, html) => { // 顔と名前とセリフを出す
     const ch = CH[wh]; $('pfw').style.visibility = ch ? 'visible' : 'hidden';
     if (ch) { $('pf').style.background = ch.bg; $('nm').innerHTML = ch.name || esc(nameV); }
-    $('say').innerHTML = html.replace(/◯◯/g, esc(nameV)); $('say').className = html && (!S.act || S.act === 'are' || Z.q || Z.p2) ? 'tap' : ''; // 「あれ？」のコマも、セリフをおせば先へ進む
+    $('say').innerHTML = html.replace(/◯◯/g, esc(nameV)); if (Z.tipOn) tipShow();
+    $('say').className = html && (!S.act || S.act === 'are' || Z.q || Z.p2) ? 'tap' : ''; // 「あれ？」のコマも、セリフをおせば先へ進む
   };
-  const sh = tx + (S.tip ? ' <span style="color:#f8c830">' + S.tip + '</span>' : ''); // tip＝何をするかの 黄色い字（声には しない）
+  const sh = tx + (S.tip ? '<span class="tip">' + S.tip + '</span>' : ''); // tip＝何をするかの 黄色い字。次の行に、声が 言い終わってから 点滅で出す（声には しない）
   Z.q = q ? 1 : 0; Z.p2 = !q && S.t2 ? 1 : 0; Z.show = show;
   const ans = () => { if (!Z.q) return; Z.q = 0; Z.p2 = S.t2 ? 1 : 0; show(S.who, sh); }; // 質問を読み終わったら、答えの人の顔とセリフに かえる
   show(q ? 'me' : S.who, q || sh);
-  speak(tx || (jm === k && m ? m.join(' ') : ''), S.who, q && [q, ans]);
+  const tipOn = () => { if (Z.tipOn || cur !== k) return; Z.tipOn = 1; tipShow(); };
+  speak(tx || (jm === k && m ? m.join(' ') : ''), S.who, q && [q, ans], S.tip && tipOn);
+  if (S.tip) later(tipOn, voiceOn && window.speechSynthesis ? 3000 + ((q || '') + tx).length * 300 : 300 + tx.length * 100); // 声が出ない時や、読み終わりの知らせが来ない機種でも 出す
   if (q) later(ans, voiceOn && window.speechSynthesis ? 1500 + q.length * 260 : 600 + q.length * 170); // 声が出ない機種でも進む
   $('no').textContent = S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版16）'; // 版の番号：スマホが古い版を出していないか見分ける
   ACT[S.act || 'next']();

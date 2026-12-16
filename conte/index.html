@@ -24,6 +24,9 @@ html,body{margin:0;height:100%;background:#000;color:#fcfcfc;font-family:"Hiragi
 #say{flex:1;font-size:18px;line-height:1.7;letter-spacing:.03em;word-break:keep-all;overflow-wrap:anywhere}
 #say.tap::after{content:"▼";float:right;font-size:12px;color:#f8c830;animation:bl 1s steps(2) infinite}
 @keyframes bl{50%{opacity:0}}
+.tip{display:block;color:#f8c830;visibility:hidden}
+.tip.on{visibility:visible;animation:tb 3.5s infinite}
+@keyframes tb{0%,85.7%{opacity:1}85.8%,100%{opacity:0}}
 rt{font-size:9px}
 #ctl{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;overflow-y:auto}
 .row{display:flex;gap:6px}
