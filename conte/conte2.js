@@ -22,7 +22,7 @@ function arrow(x, y, a, L, c, w) { line(x, y, a, L, c, w); const ex = x + vx(a) 
 function tag(s, read, x, y, bg, c) { lab(s, x, y, { z: 9, bg: bg || '#fcfcfc', c: c || '#412402' }); if (read) lab(read, x, y - 10, { z: 6, c: '#fcfcfc' }); } // 札（漢字の上に小さく読み）
 // 2本の線の間（北の ずれ）。(x,y)＝元、a＝黄色い線の向き、d＝左へのずれ、L＝長さ
 function wedge(x, y, a, d, L) {
-  if (d > 0) { g.fillStyle = 'rgba(239,159,39,.6)'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, L * .82, rad(a - d - 90), rad(a - 90)); g.fill(); }
+  if (d) { g.fillStyle = 'rgba(239,159,39,.6)'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, L * .82, rad(a - Math.max(d, 0) - 90), rad(a - Math.min(d, 0) - 90)); g.fill(); } // d＜0 は 東へ ずれる（江戸時代）
   line(x, y, a, L, YE, 2); line(x, y, a - d, L, RE, 2);
 }
 function zoomP(x, y, w, h, a, d, txt) { // 【かくだい】
@@ -99,6 +99,19 @@ function force(a) { // 【力のすじ】赤い細いすじ。場所ごとに少
   }
 }
 const yline = () => { g.strokeStyle = YE; g.lineWidth = 2; g.beginPath(); g.moveTo(JP[0], JP[1]); g.quadraticCurveTo((JP[0] + NP[0]) / 2 + 3, (JP[1] + NP[1]) / 2 - 2, NP[0], NP[1]); g.stroke(); };
+
+// ---- 東京の じしゃくの ずれ（度。東が＋、西が−）。出どころは docs/第2版_進め方と関門.md の 版27
+// MAGH：記録と 模型が ある ころ（IGRF-14 と、gufm1 に 合わせた arch3k）。MAGO：土や 岩から 調べた だいたい（CALS10k.2）
+const MAGH = [[2026, -7.9], [2000, -7.0], [1980, -6.5], [1960, -6.3], [1940, -5.8], [1920, -5.2], [1900, -4.4], [1880, -3.2], [1860, -2.2], [1840, -1.2], [1820, 0], [1800, .8], [1780, 1.6], [1760, 2.5], [1740, 3.3], [1720, 4.4], [1700, 5.2], [1680, 6], [1660, 6.1], [1640, 5.1], [1620, 3.9], [1600, 3.1]];
+const MAGO = [[1600, 3.1], [1400, 5], [1200, 2.5], [1000, -5], [800, -10.2], [600, -10.1], [400, -3.1], [200, 4.6], [0, 8], [-500, -5.2], [-1000, -11], [-2000, 4.9], [-3000, 5.3], [-4000, 7.7], [-5000, -6.1], [-6000, 7.2], [-7000, 10.8], [-8000, 1.1]];
+const magAt = (T, y) => { for (let i = 1; i < T.length; i++) if (y >= T[i][0]) { const a = T[i - 1], b = T[i], u = (a[0] - y) / (a[0] - b[0]); return a[1] + (b[1] - a[1]) * u; } return T[T.length - 1][1]; };
+const agoS = n => n >= 10000 ? Math.round(n / 1000) / 10 + '万年前' : n + '年前';
+function magPast(t) { // t 秒（記録 5.5秒 → だいたい 4秒 → 77万年前 3秒 → 1億年前）→ { y＝年の 字, d＝ずれ, f＝北と 南が 入れかわる 進み（0〜1）, v＝1億年前, c＝下の 字 }
+  if (t < 5.5) { const y = Math.round(2026 - 426 * sm(Math.max(0, t - .8) / 4.7)); return { y: y + '年', d: magAt(MAGH, y), c: 'はかった 記録が ある ころ' }; }
+  if (t < 9.5) { const y = 1600 - 9600 * Math.min(1, (t - 5.5) / 4); return { y: agoS(Math.round((2026 - y) / 100) * 100), d: magAt(MAGO, y), c: '土や 岩から 調べた だいたい' }; }
+  if (t < 12.5) return { y: '77万年前', d: 1.1, f: sm((t - 10) / 1.2), c: 'はりの 赤い 方が 南を 指した' };
+  return { y: '1億年前', d: 0, v: 1, c: '日本は まだ 今の 形では ない' };
+}
 
 // ---- 日本の図（ふだん見る向き。ここだけ上が真北）
 const TOWN = [['那覇', 'なは', 26, 176, 6, 26, -8], ['東京', '', 134, 100, 8, 24, -2], ['札幌', 'さっぽろ', 150, 40, 10, -30, -2]]; // [名前, 読み, x, y, ずれ, 札の位置]
@@ -253,7 +266,15 @@ Object.assign(VIEW, {
   // 「もっと知りたい」の答えの絵（45番）
   ans(sc, Z, t) {
     const k = sc.k;
-    if (k === 0) { const u = sm(t / 4); jmap(); comp(134, 100, 14, 0, -8 * u, 0, { noStr: 1 }); g.fillStyle = '#10141c'; rr(g, 182, 14, 54, 172, 6); g.fill(); wedge(216, 168, 0, 8 * u, 122); lab(Math.round(1800 + 220 * u) + '年', 209, 24, { c: '#fcfcfc', z: 11 }); lab(Math.round(8 * u) + '度', 198, 60, { c: YE, z: 14 }); }
+    if (k === 0) { // 東京の じしゃくの ずれを、2026年から 昔へ さかのぼる（2026-12-16 持ち主の 指示）。数字の 出どころは docs の 版27
+      const P = magPast(t); jmap(); if (P.v) { g.fillStyle = 'rgba(16,20,28,.6)'; g.fillRect(0, 0, 180, H); }
+      if (!P.v) comp(134, 100, 14, 0, P.d + 180 * (P.f || 0), 0, { noStr: 1 }); // はり。東が＋。77万年前は 赤い 方が 南へ 回る
+      g.fillStyle = '#10141c'; rr(g, 182, 14, 54, 172, 6); g.fill(); lab(P.y, 209, 24, { c: '#fcfcfc', z: P.y.length > 5 ? 9 : 11 });
+      if (P.v) lab('？', 209, 96, { c: '#fcfcfc', z: 30 });
+      else if (P.f != null) { lab('北と', 209, 70, { c: YE, z: 12 }); lab('南が', 209, 92, { c: YE, z: 12 }); lab('反対', 209, 114, { c: YE, z: 12 }); }
+      else { wedge(209, 172, 0, -P.d, 108); const a = Math.round(Math.abs(P.d)); lab(!a ? '0度' : (P.d < 0 ? '西 ' : '東 ') + a + '度', 209, 46, { c: YE, z: 12 }); }
+      lab(P.c, 90, 182, { bg: '#fcfcfc', z: 9 });
+    }
     if (k === 1) { g.fillStyle = '#10141c'; g.fillRect(0, 0, W, H); disc(CX, 100, 80, '#378ADD'); disc(CX, 100, 74, '#BA7517'); disc(CX, 100, 46, RE); for (let i = 0; i < 6; i++) { g.strokeStyle = '#F8C830'; g.lineWidth = 2; g.beginPath(); g.arc(CX, 100, 26 + i % 3 * 7, t * (1 + i % 2) + i, t * (1 + i % 2) + i + 1.6); g.stroke(); } disc(CX, 100, 18, YE); lab('とけた 鉄の 流れ', CX, 186, { c: '#fcfcfc', z: 10 }); } // 地球の切り口
     if (k === 2) { g.fillStyle = NIGHT; g.fillRect(0, 0, W, H); const D = [[206, 150], [180, 138], [158, 132], [134, 134], [126, 156], [98, 160], [94, 136]], a = D[5], b = D[6], u = sm(t / 3), e = [b[0] + (b[0] - a[0]) * 5 * u, b[1] + (b[1] - a[1]) * 5 * u]; // ひしゃくの形。先の2つを5つ分のばす
       g.strokeStyle = 'rgba(252,252,252,.4)'; g.lineWidth = 1; g.beginPath(); D.forEach(p => g.lineTo(p[0], p[1])); g.lineTo(D[3][0], D[3][1]); g.stroke(); D.forEach(p => disc(p[0], p[1], 2, '#fcfcfc'));
