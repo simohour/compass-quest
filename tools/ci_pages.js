@@ -60,7 +60,12 @@ const srv = http.createServer((q, r) => {
   for (const [w, h] of [[375, 667], [390, 844]]) {
     const { p, cx, logs, errs } = await open('conte/play.html', w, h);
     const oks = logs.filter(l => /検査 ok/.test(l)), st = await p.evaluate(() => ({ bar: getComputedStyle(document.getElementById('pv')).display, low: Math.max(...[...document.querySelectorAll('#ctl button')].map(b => b.getBoundingClientRect().bottom)), n: document.querySelectorAll('#ctl button').length }));
-    A(oks.length === QUESTS && st.bar === 'none' && st.n === QUESTS + 1 && st.low <= h + 2 && !errs.length, `第1章の 遊ぶ版 ${w}×${h}：検査 ${oks.length}／${QUESTS} ok、コマ送りを かくす、始まりの ボタン ${st.n}個が 画面に 入る、エラーなし` + (errs.length ? '：' + errs.slice(0, 3).join(' / ') : ''));
+    A(oks.length === QUESTS && st.bar === 'none' && st.n === 2 && st.low <= h + 2 && !errs.length, `第1章の 遊ぶ版 ${w}×${h}：検査 ${oks.length}／${QUESTS} ok、コマ送りを かくす、始めての 時の ボタン ${st.n}個（はじめから・設定）が 画面に 入る、エラーなし` + (errs.length ? '：' + errs.slice(0, 3).join(' / ') : ''));
+    // 版20：始まりの 画面の どの 画面も、ボタンが 画面に 入るか（つづき あり・クリアした クエスト・どこから 始める・設定）
+    const scr = await p.evaluate(() => { const low = () => Math.max(...[...document.querySelectorAll('#ctl button')].map(b => b.getBoundingClientRect().bottom)); SV.done = { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 }; SV.at = { q: 2, k: 0 }; go(0); const r = { top: low() };
+      menu('done'); r.done = low(); QUESTS.forEach((q, i) => { menu('scene', i); r['scene' + i] = low(); }); menu('set'); r.set = low(); return r; });
+    const over = Object.keys(scr).filter(k => scr[k] > h + 2);
+    A(!over.length, `第1章の 遊ぶ版 ${w}×${h}：始まりの 画面（つづき・クリアした クエスト・どこから・設定）の ボタンが 画面に 入る` + (over.length ? '：' + over.join(' ') : ''));
     await cx.close();
   }
   // 版19：古い 記録（「二つの 北」が 1つだった ころ）を 入れて 開くと、クエストの 番号が 正しく 直るか
