@@ -40,6 +40,7 @@
     // 文字ばんの広場を上から見た図。a＝班長が北から回った角度。右に 大きな数字・コンパスのアップ・時計
     dial(sc, Z, t) {
       const P = PL[sc.p], N = P.N, bx = 76, by = 88, R = 56, sp = sc.spin, cx = 196, man = sc.han !== 0 && sc.han !== 'e';
+      const OPN = sc.open != null ? sc.open : sc.kp && pick.g2 ? 90 : null; // 版31：はじめの「90」を 当てたら、kp の コマでは とびらが 開いた まま
       let a = sc.a || 0;
       if (sp) {
         a = spinA(sp);
@@ -65,14 +66,14 @@
       if (sc.tglow) { g.strokeStyle = 'rgba(248,200,48,' + (.5 + .4 * Math.sin(t * 5)) + ')'; g.lineWidth = 5; g.beginPath(); g.arc(bx, by, R - 3, 0, 7); g.stroke(); }
       if (sc.gold && Z.fin && pick[sc.gold] === 2) { g.strokeStyle = YEL; g.lineWidth = 3; g.beginPath(); g.arc(bx, by, R + 3 + Math.sin(t * 6), 0, 7); g.stroke(); } // 予想が当たっていた
       if (sc.doors) P.roads.forEach(A => { // とびら
-        const p = dp(A), op = sc.open != null && A === at(sc.p, sc.open), sh = sc.shake === A && t < 1.4 ? Math.sin(t * 40) * 1.5 : 0;
+        const p = dp(A), op = OPN != null && A === at(sc.p, OPN), sh = sc.shake === A && t < 1.4 ? Math.sin(t * 40) * 1.5 : 0;
         g.save(); g.translate(p[0] + sh, p[1]); g.rotate(rad(A)); if (op) glow(0, 0, 8 + Math.sin(t * 5), YEL, .8);
         g.fillStyle = '#412402'; g.fillRect(-12, -5, 24, 10); g.fillStyle = op ? YEL : '#854F0B'; g.fillRect(-11, -4, 22, 8); if (!op) { g.fillStyle = '#412402'; g.fillRect(-1, -4, 2, 8); } g.restore();
       });
       if (sc.st != null) [0, 1, 2, 3].forEach(i => { const p = dp(N + i * 90), on = i === sc.st; if (on) glow(p[0], p[1], 7 + Math.sin(t * 5), YEL, .9); spr(STONE, p[0] - 10, p[1] - 12, 2, i <= sc.st ? { r: i ? YEL : RED } : null); }); // 4つの石（光っているのが今の石）
       if (sc.stone) { disc(bx, by, 13, '#5F5E5A'); disc(bx, by, 11, '#B4B2A9'); }           // まん中の石
       const pa = N + 135, px = bx + vx(pa) * 40, py = by + vy(pa) * 40, HR = 12, cd = HR + 8, mx = bx + vx(h) * cd, my = by + vy(h) * cd;
-      topv(px, py, pa + 180, 9, 'me');                                                    // きみは、字の無い ななめの所から見ている
+      topv(px, py, pa + 180, 9, 'me'); if (sc.cmp) comp(px + vx(pa + 180) * 13, py + vy(pa + 180) * 13, 5, pa + 180, N, 0, { noStr: 1 }); // cmp＝きみが コンパスを 持つ                                                    // きみは、字の無い ななめの所から見ている
       if (S.act === 'mid' && S.sc === sc) { glow(bx, by, 7 + Math.sin(t * 4), YEL, .8); Z.hit = [bx, by, 18]; } // まん中を おすと 歩いて 行く（ボタンも ある）
       if (sc.han === 'e') topv(bx + vx(pa + 42) * 40, by + vy(pa + 42) * 40, pa + 222, 10, 'han');
       if (man) { topv(bx, by, h, HR, 'han', cd); comp(mx, my, 7, h, N, 0); }
@@ -85,11 +86,12 @@
         const s = sc.flip && +o === 0 ? fl : nums[o], x = bx + vx(A) * (R - 11), y = by + vy(A) * (R - 11), st = +o === 0 ? { c: '#fcfcfc', bg: RED, z: 9 } : { bg: hi ? YEL : '#fcfcfc', z: 9 };
         if (Math.abs(vx(A)) > .9 && s.includes(' ')) s.split(' ').forEach((w, i) => lab(w, x, y - 6 + i * 12, st)); else lab(s, x, y, st); // 左右の字は2行に（札やコンパスに重なるため）
       });
-      if (sc.tags) { tg4(sc.p).forEach(q => { const p = dp(+q[0]); lab(q[1], p[0], p[1], { bg: sc.open != null && +q[0] === at(sc.p, sc.open) ? YEL : '#fcfcfc', z: 11 }); }); Z.zones = tg4(sc.p).map(q => dp(+q[0]).concat(17)); }
+      if (sc.tags) { tg4(sc.p).forEach(q => { const p = dp(+q[0]); lab(q[1], p[0], p[1], { bg: OPN != null && +q[0] === at(sc.p, OPN) ? YEL : '#fcfcfc', z: 11 }); }); Z.zones = tg4(sc.p).map(q => dp(+q[0]).concat(17)); }
       if (sc.stone) lab(sc.stone, bx, by, { z: 9 });
       if (sc.q) lab('？', px, py - 16, { z: 12, c: '#fcfcfc', bg: '#378ADD' });
       if (Z.over != null && t - Z.over < 1.8) lab('行きすぎた。0から もう一度', bx, 12, { bg: '#fcfcfc', z: 9 });
       lab('上から 見た 広場', bx, 188, { c: '#fcfcfc', z: 9 });
+      if (sc.stone && sc.cmp) { spr(STONE, cx - 15, 14, 3); lab(sc.stone, cx, 31, { z: 10, bg: '#F1EFE8' }); lab('まん中の 石', cx, 56, WH); comp(cx, 108, 24, pa + 180, N, Math.sin(t * 3) * Math.exp(-t) * .5); lab('コンパスの アップ', cx, 156, WH); return; }
       if (sc.stone) { spr(STONE, cx - 25, 44, 5); lab(sc.stone, cx, 70, { z: 15, bg: '#F1EFE8' }); lab('まん中の 石', cx, 118, WH); return; }
       if (sc.num) { const v = Z.snap === 360 ? (t - Z.st < .6 ? 360 : 0) : sc.flip ? fl : sp || sc.demo != null || sc.ccw ? Math.floor(a / 10 + .001) * 10 : Math.round(a); lab(v + (sc.deg ? '度' : ''), cx, 20, { c: YEL, z: 22 }); } // 大きな数字
       if (man) {
@@ -169,17 +171,22 @@
     { n: 0, who: 'na', t: 'きみの 名前を 教えて ください。', sc: { v: 'name' }, act: 'name' },
     // 場面1：数字のとびら
     { n: 1, who: 'sen', ex: 'ふつう', t: '4つの 明かりで 道が 1本 見えた。先に とびらが あるのじゃ。', sc: { v: 'f3' } },
-    { n: 2, ms: MS('数字の とびらを 開ける。', '「90」は どっちかな？'), sc: dl('T1', { stone: '90', doors: 1, tags: 1, han: 0 }), act: 'rq', opts: opt('T1'), key: 'd2' },
-    { n: 3, f: () => ({ who: 'me', ex: 'こまった', t: (pick.d2 < 0 ? '' : '開かない。') + '90って 何の 数字だ…？', sc: dl('T1', { stone: '90', doors: 1, tags: 1, han: 0, q: 1, shake: pick.d2 < 0 ? null : +tg4('T1')[pick.d2 || 0][0] }), act: 'btn', b: 'コンパス', se: pick.d2 < 0 ? 'pop' : 'bad' }) }, // d2 が -1＝「わからない」をえらんだ
+    // 版31：はじめから コンパスを 出して おく（2026-12-17 持ち主）。当たったら とびらが 開いて ほめる。外れ・わからないは 今までの 話。pick.g2＝当たった 印
+    { n: 2, ms: MS('数字の とびらを 開ける。', '「90」は どっちかな？'), sc: dl('T1', { stone: '90', doors: 1, tags: 1, han: 0, cmp: 1 }), act: 'rq', opts: opt('T1'), key: 'd2' },
+    { n: 3, f: () => (pick.g2 = pick.d2 === oki('T1', 90) ? 1 : 0) ? { sc: dl('T1', { stone: '90', doors: 1, tags: 1, han: 0, cmp: 1, open: 90 }), act: 'auto', T: 2, se: 'lit' }
+        : { who: 'me', ex: 'こまった', t: (pick.d2 < 0 ? '' : '開かない。') + '90って 何の 数字だ…？', sc: dl('T1', { stone: '90', doors: 1, tags: 1, han: 0, cmp: 1, q: 1, shake: pick.d2 < 0 ? null : +tg4('T1')[pick.d2 || 0][0] }), se: pick.d2 < 0 ? 'pop' : 'bad', to: 'k4' } }, // d2 が -1＝「わからない」をえらんだ
+    { n: 3, who: 'me', ex: 'にっこり', t: '開いた！', sc: dl('T1', { stone: '90', doors: 1, tags: 1, han: 0, cmp: 1, open: 90 }) },
+    B('おどろき', 'すごいね、◯◯。1回で 当てたね。', dl('T1', { stone: '90', doors: 1, tags: 1, han: 'e', cmp: 1, open: 90 }), { n: 3, se: 'good' }),
+    B('にっこり', 'どうして 90が 東なのか、いっしょに たしかめよう。', dl('T1', { stone: '90', doors: 1, tags: 1, han: 'e', cmp: 1, open: 90 }), { n: 3 }),
     // 場面2：北が0。回ると数字がふえる
-    B('ふつう', '方位には 数字の 名前も あるんだ。足もとを 見て みよう。', dl('T1', { h: 0, zoom: 1, tglow: 1, doors: 1 }), { n: 4, se: 'item' }),
-    B('ふつう', '数え始めは 北。北が 0だよ。', dl('T1', { h: 0, faceN: 1, dot: 1, zero: 1, doors: 1 }), { n: 5, act: 'tap', hs: 'pop', se: 'turn', sd: 400 }),
-    B('にっこり', '◯◯、「回す」を おして ぼくを 回して みて。数字を 見ていてね。', dl('T1', { spin: [0, 90, 1], nums: N0, num: 1, clock: 1, doors: 1 }), { n: 6, act: 'spin' }),
-    B('ふつう', 'ここで 止まろう。ここが 90。ぼくは 今 どっちを 向いているかな？', dl('T1', { a: 90, nums: { 0: '0', 90: '90' }, num: 1, clock: 1, doors: 1 }), { n: 7, act: 'quiz', key: 'p7', opts: EW }),
-    { n: 8, f: () => B(pick.p7 ? 'ふつう' : 'にっこり', (pick.p7 ? '北を 向いて 右手の 方だったね。' : 'そうだね。') + '東は 90だよ。', dl('T1', { a: 90, nums: N1, num: 1, inset: 1, doors: 1 }), { se: 'pop', sd: 600 }) },
+    B('ふつう', '方位には 数字の 名前も あるんだ。足もとを 見て みよう。', dl('T1', { h: 0, zoom: 1, tglow: 1, doors: 1, kp: 1 }), { n: 4, id: 'k4', se: 'item' }),
+    B('ふつう', '数え始めは 北。北が 0だよ。', dl('T1', { h: 0, faceN: 1, dot: 1, zero: 1, doors: 1, kp: 1 }), { n: 5, act: 'tap', hs: 'pop', se: 'turn', sd: 400 }),
+    B('にっこり', '◯◯、「回す」を おして ぼくを 回して みて。数字を 見ていてね。', dl('T1', { spin: [0, 90, 1], nums: N0, num: 1, clock: 1, doors: 1, kp: 1 }), { n: 6, act: 'spin' }),
+    B('ふつう', 'ここで 止まろう。ここが 90。ぼくは 今 どっちを 向いているかな？', dl('T1', { a: 90, nums: { 0: '0', 90: '90' }, num: 1, clock: 1, doors: 1, kp: 1 }), { n: 7, act: 'quiz', key: 'p7', opts: EW }),
+    { n: 8, f: () => B(pick.p7 ? 'ふつう' : 'にっこり', (pick.p7 ? '北を 向いて 右手の 方だったね。' : 'そうだね。') + '東は 90だよ。', dl('T1', { a: 90, nums: N1, num: 1, inset: 1, doors: 1, kp: 1 }), { se: 'pop', sd: 600, to: pick.g2 ? 'k10' : null }) }, // 当たった 時は 9番（東の とびら）を とばす
     ...door(9, '9', 'T1', 90, { a: 90, nums: N1 }, { ms: MS('数字の とびらを 開ける。', '90は 東。東の とびらを 開けよう。') }, 'おしい。そっちは 90では ないよ。'),
     // 場面3：180 と 270
-    { n: 10, ms: MS('次の とびらは「180」。', 'どっちかな？'), sc: dl('T2', { stone: '180', doors: 1, tags: 1, han: 'e' }), act: 'mid', b: 'まん中へ 行く', after: 0 },
+    { n: 10, id: 'k10', ms: MS('次の とびらは「180」。', 'どっちかな？'), sc: dl('T2', { stone: '180', doors: 1, tags: 1, han: 'e' }), act: 'mid', b: 'まん中へ 行く', after: 0 },
     B('ふつう', '北の 0から 回そう。180で 止めて みて。', dl('T2', { spin: [0, 180], nums: N1, fnum: { 180: '180' }, num: 1, clock: 1, doors: 1 }), { n: 11, act: 'spin' }),
     ...door(12, '12', 'T2', 180, { a: 180, nums: N2, num: 1, axis: 1 }, { who: 'han', ex: 'にっこり', t: '180は 南だよ。', se: 'pop' }, 'おしい。そっちは 180では ないよ。'),
     { n: 13, ms: MS('次の とびらは「270」。', '回す 前に 当てて みよう。'), sc: dl('T3', { stone: '270', doors: 1, tags: 1, han: 'e' }), act: 'mid', b: 'まん中へ 行く', after: 0 },

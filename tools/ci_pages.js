@@ -7,7 +7,7 @@ const TYPE = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=u
 const QUESTS = 6; // 動くコンテのクエストの数。クエストを足したら直す
 // 分かっていて、遊びでは起きない物（docs/引きつぎメモ.md の「まだの事」）。直したら消す
 const KNOWN = [
-  'エラー：q2 コマ21 (k42 枝-1) ', // 「方位の 数字」21番：質問をえらぶコマに「わからない」は無いので、試しの道具だけで起きる
+  'エラー：q2 コマ21 (k45 枝-1) ', // 「方位の 数字」21番：質問をえらぶコマに「わからない」は無いので、試しの道具だけで起きる
 ];
 const WAIT_AUDIO = /\/audio\/(se_levelup|v\/g_[a-z0-9]+)\.mp3$/; // まだ作っていない第1版の音（tools/sw_check.js の WAIT と同じ）
 let fail = 0;
