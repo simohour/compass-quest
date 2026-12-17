@@ -360,7 +360,7 @@ function go(k) {
   speak(tx || (jm === k && m ? m.join(' ') : ''), S.who, q && [q, ans], S.tip && tipOn);
   if (S.tip) later(tipOn, voiceOn && window.speechSynthesis ? 3000 + ((q || '') + tx).length * 300 : 300 + tx.length * 100); // 声が出ない時や、読み終わりの知らせが来ない機種でも 出す
   if (q) later(ans, voiceOn && window.speechSynthesis ? 1500 + q.length * 260 : 600 + q.length * 170); // 声が出ない機種でも進む
-  $('no').textContent = PLAY ? (S.n ? '' : 'コンパスクエスト 第1章（版22）') : S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版22）'; // 版の番号：スマホが古い版を出していないか見分ける
+  $('no').textContent = PLAY ? (S.n ? '' : 'コンパスクエスト 第1章（版28）') : S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版28）'; // 版の番号：スマホが古い版を出していないか見分ける
   ACT[S.act || 'next']();
   if (q || S.t2) { // 質問 → 答え → （あれば）2まいめ。2まいめを読むまで、ボタンは出さない
     const f = tapFn; if (S.t2) $('ctl').style.visibility = 'hidden';
@@ -917,11 +917,7 @@ const QUESTS = [['クエスト1「北へ 行け」', Q1, 4]];
 
 // ---- 自分で確かめる：正解の札がコンテの通りか、北が上の場所は無いか、コマが1〜26そろうか、セリフが24字×2行に入るか
 const ok = (c, m) => { if (!c) throw new Error('コンテの検査：' + m); };
-<<<<<<< X
-const yk = q => [q.t, q.t2, q.ta, q.ms && q.ms.join(' ')].concat(q.act === 'ask' ? q.opts : []).forEach(h => { if (!h) return; ok(!/[一-龥々\d]/.test(yomi(h)), '声の読みが無い：' + yomi(h)); ok(!/[はへ]/.test(yomi(h).replace(/おへそ/g, '')), '声の読み（ひらがなの は・へ が 残ると「わ」「え」と 読まれる）：' + yomi(h)); ok(h.replace(/<rt>.*?<\/rt>|<[^>]+>/g, '').length <= 48 || h === (q.ms && q.ms.join(' ')), '長い：' + h); }); // 声の文に 漢字や数字が残っていないか。長さは24字×2行まで
-=======
-const yk = q => [q.t, q.t2, q.ta, q.tw, q.ms && q.ms.join(' ')].concat(q.act === 'ask' ? q.opts : []).forEach(h => { if (!h) return; ok(!/[一-龥々\d]/.test(yomi(h)), '声の読みが無い：' + yomi(h)); ok(h.replace(/<rt>.*?<\/rt>|<[^>]+>/g, '').length <= 48 || h === (q.ms && q.ms.join(' ')), '長い：' + h); }); // 声の文に 漢字や数字が残っていないか。長さは24字×2行まで
->>>>>>> X
+const yk = q => [q.t, q.t2, q.ta, q.tw, q.ms && q.ms.join(' ')].concat(q.act === 'ask' ? q.opts : []).forEach(h => { if (!h) return; ok(!/[一-龥々\d]/.test(yomi(h)), '声の読みが無い：' + yomi(h)); ok(!/[はへ]/.test(yomi(h).replace(/おへそ/g, '')), '声の読み（ひらがなの は・へ が 残ると「わ」「え」と 読まれる）：' + yomi(h)); ok(h.replace(/<rt>.*?<\/rt>|<[^>]+>/g, '').length <= 48 || h === (q.ms && q.ms.join(' ')), '長い：' + h); }); // 声の文に 漢字や数字が残っていないか。長さは24字×2行まで
 function check(L) { // コマのならびの検査（クエストごと）
   ST = L;
   for (let n = 0; n <= L[L.length - 1].n; n++) ok(idx(n) >= 0, 'コマ' + n + 'が無い');
