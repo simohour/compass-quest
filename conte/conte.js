@@ -329,7 +329,7 @@ function go(k) {
     const q = qi(); praised = !praised && areN(q) && cnt(SV.are, q) >= areN(q) ? 1 : 0;
     if (praised) { cur = k - 1; raw = { n: raw.n, who: 'sen', ex: 'にっこり', t: MIYA, sc: { v: 'badge', pre: 1 }, se: 'good' }; }
   } else praised = 0;
-  S = raw.f ? Object.assign({ n: raw.n }, raw.f()) : raw; if (S.act !== 'name') ren = 0;
+  S = raw.f ? Object.assign({ n: raw.n, id: raw.id }, raw.f()) : raw; if (S.act !== 'name') ren = 0; // f の コマも id を 持てる（2つの 道が その コマで 合う 時。版36）
   if (PLAY && cur && S.act !== 'name') { SV.at = { q: qi(), k: cur, n: S.n, p: pick }; save(); } // 遊ぶ版：コマごとに 自動で セーブ（次に 開いた 時の［つづきから］）
   if (dk && S.t2) S = Object.assign({}, S, { t2: '' }); // 「わからない」の後は、失敗の話（2まいめ）を出さない
   if (dk && S.dk) S = Object.assign({}, S, S.dk); // 「わからない」の時だけの セリフと 行き先（dk: { t, t2, to }）
@@ -360,7 +360,7 @@ function go(k) {
   speak(tx || (jm === k && m ? m.join(' ') : ''), S.who, q && [q, ans], S.tip && tipOn);
   if (S.tip) later(tipOn, voiceOn && window.speechSynthesis ? 3000 + ((q || '') + tx).length * 300 : 300 + tx.length * 100); // 声が出ない時や、読み終わりの知らせが来ない機種でも 出す
   if (q) later(ans, voiceOn && window.speechSynthesis ? 1500 + q.length * 260 : 600 + q.length * 170); // 声が出ない機種でも進む
-  $('no').textContent = PLAY ? (S.n ? '' : 'コンパスクエスト 第1章（版35）') : S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版35）'; // 版の番号：スマホが古い版を出していないか見分ける
+  $('no').textContent = PLAY ? (S.n ? '' : 'コンパスクエスト 第1章（版36）') : S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版36）'; // 版の番号：スマホが古い版を出していないか見分ける
   ACT[S.act || 'next']();
   if (q || S.t2) { // 質問 → 答え → （あれば）2まいめ。2まいめを読むまで、ボタンは出さない
     const f = tapFn; if (S.t2) $('ctl').style.visibility = 'hidden';
@@ -922,7 +922,7 @@ function check(L) { // コマのならびの検査（クエストごと）
   ST = L;
   for (let n = 0; n <= L[L.length - 1].n; n++) ok(idx(n) >= 0, 'コマ' + n + 'が無い');
   L.forEach(s => { const q = s.f ? s.f() : s, t = (q.t || '').replace(/<rt>.*?<\/rt>|<[^>]+>/g, ''); ok(t.length <= 48, '長い：' + t); yk(q); ok(VIEW[q.sc.v], '絵が無い：' + q.sc.v); ok(!q.act || ACT[q.act], 'することが無い：' + q.act); [q.se, q.hs].forEach(k => ok(!k || SND[k], '音が無い：' + k)); });
-  L.forEach(s => { const q = s.f ? s.f() : s; ok(!s.f || Object.keys(s).every(k => k === 'n' || k === 'f'), 'f のコマは n と f だけ（ほかは使われない）：' + s.n); [q.to, q.hit, q.miss, q.alt, q.done, q.skip, q.dk && q.dk.to].forEach(v => ok(v == null || idx(v) >= 0, '行き先が無い：' + v)); if (q.dk) yk(q.dk); });
+  L.forEach(s => { const q = s.f ? s.f() : s; ok(!s.f || Object.keys(s).every(k => k === 'n' || k === 'f' || k === 'id'), 'f のコマは n と f と id だけ（ほかは使われない）：' + s.n); [q.to, q.hit, q.miss, q.alt, q.done, q.skip, q.dk && q.dk.to].forEach(v => ok(v == null || idx(v) >= 0, '行き先が無い：' + v)); if (q.dk) yk(q.dk); });
   L.forEach(s => ok(s.act !== 'ask' || s.done, '質問のコマには、先へ進む 行き先（done）が いる：' + s.n));
   ST = Q1; pick = {};
 }
