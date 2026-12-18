@@ -319,6 +319,20 @@ Object.assign(VIEW, {
     }
   },
   // 3択の札（字だけ）。S.opts の数だけならべる
+  shen(sc, Z, t) { // 版41：しんかつ（900年 あまり 前の 中国の 学者）。南＝右、北＝左。はりの 南の はしは 真南より 少し 東（上）
+    const [two] = line2(Z, t), nd = (x, y, a, L) => { g.lineCap = 'round'; g.lineWidth = 3; g.strokeStyle = RE; g.beginPath(); g.moveTo(x, y); g.lineTo(x + vx(a + 180) * L, y + vy(a + 180) * L); g.stroke(); g.strokeStyle = '#B4B2A9'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + vx(a) * L, y + vy(a) * L); g.stroke(); disc(x, y, 2, '#fcfcfc'); }; // a＝南の はしの 向き（赤＝北の はし）
+    const top = (x, y, r, lb) => { g.fillStyle = '#10141c'; rr(g, x - r, y - r, r * 2, r * 2, 6); g.fill(); g.strokeStyle = '#fcfcfc'; g.lineWidth = 1; g.stroke(); dots(x - r + 6, y, 90, r * 2 - 12, YE); lab('南', x + r - 10, y + 12, { z: 8, bg: YE }); lab('北', x - r + 10, y + 12, { z: 8, c: '#fcfcfc', bg: RE }); lab('東', x, y - r + 9, { z: 7, c: '#fcfcfc' }); nd(x, y, 90 - DEC, r - 8); if (lb) lab(lb, x, y + r + 10, { z: 8, c: '#fcfcfc' }); };
+    g.fillStyle = '#2a1d12'; g.fillRect(0, 0, W, H); g.fillStyle = '#4a3a28'; g.fillRect(0, 150, W, 50);
+    if (sc.k === 'both') { top(66, 92, 46, '900年 あまり 前'); top(174, 92, 46, '今の 日本'); lab('同じ 向きに ずれる', CX, 176, { z: 10, c: '#412402', bg: YE }); return; }
+    glow(196, 60, 6 + Math.sin(t * 6), '#EF9F27', 1); g.fillStyle = '#E9D9B0'; g.fillRect(192, 66, 8, 22); // ろうそく
+    g.fillStyle = '#854F0B'; g.fillRect(40, 128, 170, 8); g.fillRect(50, 136, 6, 20); g.fillRect(194, 136, 6, 20); // つくえ
+    if (sc.k === 'ito') { g.fillStyle = '#633806'; g.fillRect(118, 40, 4, 88); g.fillRect(118, 40, 50, 4); g.strokeStyle = '#fcfcfc'; g.lineWidth = 1; g.beginPath(); g.moveTo(160, 44); g.lineTo(160, 96); g.stroke(); const w = Math.sin(t * 1.5) * 4 * Math.exp(-t * .3); g.save(); g.translate(160, 98); g.scale(1, .35); nd(0, 0, 90 + w, 26); g.restore(); lab('細い 糸', 186, 70, { z: 8, bg: '#fcfcfc' });
+      if (two) { g.fillStyle = '#E9D9B0'; rr(g, 26, 40, 80, 56, 4); g.fill(); lab('世界で いちばん', 66, 58, { z: 8 }); lab('古い 記録', 66, 76, { z: 9 }); glow(100, 44, 4, YE, 1); } }
+    else { g.fillStyle = '#378ADD'; rr(g, 56, 84, 30, 44, 6); g.fill(); disc(71, 74, 10, '#E8B98A'); g.fillStyle = '#10141c'; g.fillRect(63, 62, 16, 5); g.fillStyle = '#fcfcfc'; g.fillRect(67, 80, 8, 6); // 学者（白い ひげ）
+      g.fillStyle = '#E9D9B0'; rr(g, 94, 112, 60, 16, 3); g.fill(); g.fillStyle = '#412402'; for (let i = 0; i < 5; i++) g.fillRect(100 + i * 10, 115, 2, 10); lab('しんかつ', 71, 46, { z: 9, bg: '#fcfcfc' });
+      if (two) top(170, 66, 40); else if (t > 1) lab('？', 104, 66, { z: 18, c: '#fcfcfc', bg: '#378ADD' }); }
+    lab('900年 あまり 前の 中国', CX, 18, { z: 9, c: '#fcfcfc' });
+  },
   kq(sc, Z, t) {
     g.fillStyle = NAVY; g.fillRect(0, 0, W, H); const n = sc.lb.length, xs = n === 2 ? [66, 174] : [44, 120, 196], w = n === 2 ? 96 : 68;
     xs.forEach((x, k) => {
@@ -415,6 +429,10 @@ const KA = [ // 前半「星の北と はりの北」（1〜28番）
   L('にっこり', '赤いはりも じしゃくだ。地球の じしゃくの 力に そって ならぶ。', Object.assign({ k: 'ndl', bar: 1, fl: true }, E0), { n: 23, act: 'tap', hs: 'turn' }),
   L('にっこり', 'その 向きが はりの 北だ。じしゃくの 北だから、' + JI + 'と いう。', Object.assign({ k: 'magn', fl: .4, rb: 1, rt: 1 }, E0), { n: 24, act: 'tap', hs: 'pop' }),
   L('にっこり', '黄色い 線と 赤い すじの 間を、指で なぞって みよう。', Object.assign({ rb: 1, rt: 2, wedge: 1, k: 'gap' }, E1), { n: 25, act: 'trace', hs: 'pop', ta: 'そこが 北の ずれだ。' }),
+  SN('ふつう', 'この ずれに、900年 あまり 前に 気づいた 人が おる。中国の 学者、しんかつじゃ。', { v: 'shen' }, { n: 25, t2: 'はりの 南の はしが、真南より 少し 東へ ずれると 書き残したのじゃ。' }), // 版41：しんかつ（夢渓筆談）
+  SN('にっこり', 'はりを 1本の 細い 糸で つるして、しらべたそうじゃ。', { v: 'shen', k: 'ito' }, { n: 25, t2: 'はりの ずれを 書いた、世界で いちばん 古い 記録と 言われて おるのじゃ。' }),
+  ME('おどろき', 'え、900年も 前に？ 北の はしなら、少し 西…今の 日本と 同じだ！', { v: 'shen', k: 'both' }, { n: 25 }),
+  L('にっこり', '昔の 人も、同じ はりを 見て、首を かしげて いたんだな。', { v: 'shen', k: 'both' }, { n: 25 }),
   L('ふつう', 'では ◯◯。山の 紙の 地図の 上は どっちの 北だ？', { v: 'kq', lb: [['星の北', '（しんぽく）'], ['はりの北', '（じほく）'], ['どっちでも', 'ない']] }, { n: 26, id: 'q27', act: 'quiz', opts: ['ア　星の北（' + SHIN + '）', 'イ　はりの北（' + JI + '）', 'ウ　どっちでも ない'], ok: 0, hit: 'h27', miss: 'm27' }),
   L('にっこり', 'そうだ。地図は ' + SHIN + '、コンパスは ' + JI + 'だ。どっちも 本当の 北だ。', Object.assign({ paper: 1, rb: 1, rt: 2 }, E1), { n: 27, id: 'h27', to: 'e28' }),
   L('ふつう', 'おしい。地図の 紙を もう 1回 見て みよう。', Object.assign({ paper: 1 }, E1), { n: 27, id: 'm27', to: 'q27' }),
