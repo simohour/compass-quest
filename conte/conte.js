@@ -150,6 +150,7 @@ if (!SV.v) { // 版19：「二つの 北」を 前半（3番）と 後半（4番
 }
 if (!SV.vol || typeof SV.vol !== 'object') SV.vol = { b: 3, s: 3, v: 5 }; // 音の 大きさ（設定）。0〜5。0＝無音。BGM と 効果音は 3、声は 5 が 今までの 大きさ
 const setName = () => { nameV = SV.name || 'きみ'; }; // 仲間は 名前を よびすてで よぶ（2026-12-16 持ち主の指示）。名前が 空なら「きみ」
+const VER = 39; // 版の 番号（動くコンテと 遊ぶ版の 上に 出す。変えたら 上げる）
 const qi = () => QUESTS.findIndex(q => q[1] === ST);                                         // 今のクエストの番号（0〜）
 const cnt = (o, q) => Object.keys(o).filter(k => q == null || k.split(':')[0] == q).length;    // 記録の数（q を省くと全クエスト）
 const areN = q => QUESTS.filter((x, i) => q == null || i === q).reduce((a, x) => a + x[1].filter(s => s.act === 'are').length, 0); // 先ぱいがまちがえる場面の数
@@ -167,6 +168,8 @@ const senAsk = () => { // 許可を 聞く。iPhone は ボタンを おした �
 };
 const senOn = () => SEN.h != null && performance.now() - SEN.t < 1500; // 向きが 来ている
 const PLAY = document.body.classList.contains('play'); // 第1章の 遊ぶ版（play.html）。コマ送りを かくし、始まりの 画面に［はじめる］
+const ROLL_T = () => [['コンパスクエスト', '#F8C830', 16], ['第1章　きりの 森の しるべ石'], [''], ['とうじょう 人物', '#85B7EB'], [nameV], ['班長 アカネ'], ['リーダー イヌイ'], ['ラシンせんにん'], [''], ['効果音', '#85B7EB'], ['OtoLogic（CC BY 4.0）'], [''], ['遊んで くれて ありがとう', '#F8C830']]; // 版39：エンドロールの 字（効果音の クレジットは ここだけ）
+let ROLL = null; const roll = () => { ROLL = ROLL || [QUESTS[0][1][0], { n: 1, ms: null, sc: { v: 'roll' }, act: 'roll' }]; ST = ROLL; BG0 = 99; go(1); }; // 1コマだけの 流れ。0 は 始まりの 画面（［始まりへ］で go(0)）
 const start = q => { ST = q[1]; BG0 = q[2]; go(SV.name && ST[1].act === 'name' ? 2 : 1); };   // 名前を覚えていれば、名前のコマは とばす
 let ren = 0, praised = 0; // ren＝始まりの画面から名前を変えている。praised＝仙人の一言を もう出した
 // 予想の星：答えが分かるコマの番号 → 予想が当たっていたか（クエストの順）
@@ -333,7 +336,7 @@ function go(k) {
     if (praised) { cur = k - 1; raw = { n: raw.n, who: 'sen', ex: 'にっこり', t: MIYA, sc: { v: 'badge', pre: 1 }, se: 'good' }; }
   } else praised = 0;
   S = raw.f ? Object.assign({ n: raw.n, id: raw.id }, raw.f()) : raw; if (S.act !== 'name') ren = 0; // f の コマも id を 持てる（2つの 道が その コマで 合う 時。版36）
-  if (PLAY && cur && S.act !== 'name') { SV.at = { q: qi(), k: cur, n: S.n, p: pick }; save(); } // 遊ぶ版：コマごとに 自動で セーブ（次に 開いた 時の［つづきから］）
+  if (PLAY && cur && S.act !== 'name' && qi() >= 0) { SV.at = { q: qi(), k: cur, n: S.n, p: pick }; save(); } // 遊ぶ版：コマごとに 自動で セーブ（次に 開いた 時の［つづきから］）
   if (dk && S.t2) S = Object.assign({}, S, { t2: '' }); // 「わからない」の後は、失敗の話（2まいめ）を出さない
   if (dk && S.dk) S = Object.assign({}, S, S.dk); // 「わからない」の時だけの セリフと 行き先（dk: { t, t2, to }）
   bgm(S.n >= BG0 ? 'scroll' : 'title'); // クエストの前（始まり〜）と、クエストの中（最初のミッションから）
@@ -347,7 +350,7 @@ function go(k) {
   if (m) mc.innerHTML = '<b>' + m[0] + '</b>' + m[1].replace(/◯◯/g, esc(nameV));
   if (m && jm === k) later(() => se(ST[jm].clear ? 'clear' : 'pop'), 250); // おした音と重ならないよう、少しおくらせる
   $('dlg').style.visibility = S.who ? 'visible' : 'hidden';
-  $('dlg').style.display = S.act === 'pickq' ? 'none' : ''; // 始まりの画面は、セリフのわくを たたんで ボタンの場所を空ける（クエストが6つで3段になる）
+  $('dlg').style.display = S.act === 'pickq' || S.act === 'roll' ? 'none' : ''; // 始まりの画面は、セリフのわくを たたんで ボタンの場所を空ける（クエストが6つで3段になる）
   let tx = S.t || ''; if (soft) { const ok = S.who === 'lead' ? 'だいじょうぶだ。' : 'だいじょうぶ。'; tx = tx.replace(/^おしい。(そっちは[^。]*。)?/, ok); if (tx === ok) tx += 'もう 1回 見て みよう。'; } // 「わからない」には「おしい」と言わない
   const show = (wh, html) => { // 顔と名前とセリフを出す
     const ch = CH[wh]; $('pfw').style.visibility = ch ? 'visible' : 'hidden';
@@ -364,7 +367,7 @@ function go(k) {
   speak(tx || (jm === k && m ? m.join(' ') : ''), S.who, q && [q, ans], S.tip && tipOn);
   if (S.tip) later(tipOn, voiceOn && window.speechSynthesis ? 3000 + ((q || '') + tx).length * 300 : 300 + tx.length * 100); // 声が出ない時や、読み終わりの知らせが来ない機種でも 出す
   if (q) later(ans, voiceOn && window.speechSynthesis ? 1500 + q.length * 260 : 600 + q.length * 170); // 声が出ない機種でも進む
-  $('no').textContent = PLAY ? (S.n ? '' : 'コンパスクエスト 第1章（版37）') : S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版38）'; // 版の番号：スマホが古い版を出していないか見分ける
+  $('no').textContent = PLAY ? (S.n ? '' : 'コンパスクエスト 第1章（版' + VER + '）') : S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版' + VER + '）'; // 版39：遊ぶ版の 版の 字が 版37 で 止まって いたので、1つの 数（VER）から 出す // 版の番号：スマホが古い版を出していないか見分ける
   ACT[S.act || 'next']();
   if (q || S.t2) { // 質問 → 答え → （あれば）2まいめ。2まいめを読むまで、ボタンは出さない
     const f = tapFn; if (S.t2) $('ctl').style.visibility = 'hidden';
@@ -467,20 +470,21 @@ const ACT = {
   are() { $('ctl').append(btn('あれ？', () => { SV.are[qi() + ':' + S.n] = 1; save(); go(idx(S.hit)); }, 'sur')); tapFn = next; if (S.T) Z.timer = S.T; },                         // 先ぱいのまちがいに気づいたら おす。おさずに進むと、先ぱいが自分で気づく
   fin() { // バッジ → 外で ためそう カード（やった！／あとで）→ 次の クエストへ／始まりへ
     const q = qi(), nx = QUESTS[q + 1], o = OUT[q]; SV.done[q] = 1; if (PLAY) { if (nx) SV.at = { q: q + 1, k: 0 }; else delete SV.at; } save(); // つづきは 次の クエストの 始めから
-    const end = () => { $('ctl').innerHTML = ''; const home = btn('始まりへ', () => go(0)); nx ? row(btn('次の クエストへ', () => start(nx)), home) : $('ctl').append(home); };
+    const end = () => { $('ctl').innerHTML = ''; const home = btn('始まりへ', () => go(0)); nx ? row(btn('次の クエストへ', () => start(nx)), home) : PLAY ? $('ctl').append(btn('エンドロールへ', roll)) : $('ctl').append(home); }; // 版39：遊ぶ版は 最後の クエストの 後に エンドロール
     $('ctl').append(btn('次へ', () => {
       $('ctl').innerHTML = ''; Z.card = 1; Z.did = SV.out[q]; Z.dkw = o[0]; $('dlg').style.visibility = 'visible'; Z.show(o[0], o[1]); $('say').className = ''; speak(o[1], o[0]);
       if (o[2]) row(btn('ほうこく する', () => report(q, end, o[2])), btn('あとで', end));
       else row(btn('やった！', () => { SV.out[q] = Z.did = 1; save(); end(); }, 'good'), btn('あとで', end));
     }));
   },
+  roll() { const b = btn('始まりへ', () => go(0), 'nx'); $('ctl').append(b); }, // 版39：エンドロール（いつでも 始まりへ）
   tale() { row(btn(S.b1 || '昔話を 聞く', next), btn(S.b, () => go(idx(S.skip)))); },                                    // クエストの終わり：仙人の昔話（聞かなくても進める）
 };
 // ---- 遊ぶ版の 始まりの 画面（2026-12-16 持ち主の 指示）：［つづきから］［はじめから］［クリアした クエストから］＋［設定］
 let mnNext = null, setFrom = null; // mnNext＝名前を 変えた 後に もどる 画面。setFrom＝ゲームの 中から 設定を 開いた 時の もどり先（クエストと コマ）
 if (PLAY) { // ゲームの 中でも 上に 小さく 設定の アイコン（2026-12-16 持ち主の 指示）。おすと 設定、［もどる］で 同じ コマへ
   const b = document.createElement('button'); b.id = 'gear'; b.innerHTML = '⚙\uFE0E'; b.setAttribute('aria-label', '設定'); $('vo').before(b);
-  b.onclick = () => { se('nx'); if (S.act === 'pickq') return menu('set'); if (ren) return; // 名前を 変えて いる 間は 何も しない
+  b.onclick = () => { se('nx'); if (S.act === 'pickq') return menu('set'); if (S.act === 'roll') return; if (ren) return; // エンドロールの 間は 何も しない（版39）。 // 名前を 変えて いる 間は 何も しない
     if (!setFrom) setFrom = { q: qi(), k: cur, n: S.n, p: pick }; mnNext = 'set'; go(0); };
 }
 const qName = i => QUESTS[i][0].replace(/^クエスト\d?/, '');
@@ -494,8 +498,9 @@ function scenes(Q) { // クエストの 中の 始められる 所：最初と�
   Q[1].forEach((s, k) => { const m = s.ms && s.ms[0]; if (!m || /クリア/.test(m) || seen[m]) return; seen[m] = 1; r.push([m.replace(/^ミッション：/, '').replace(/。$/, ''), k]); });
   return r;
 }
+let ura = 0; // 版39：裏ワザで 全部の クエストを えらべる（ページを 開いて いる 間だけ）
 function menu(m, a) {
-  Z.mn = m; if (a != null) Z.mq = a; mnNext = null; $('ctl').innerHTML = '';
+  Z.mn = m; if (a != null) Z.mq = a; mnNext = null; $('ctl').innerHTML = ''; Z.tt = null; Z.jt = Z.jt || [0, 0];
   const on = b => { b.className = 'on'; return b; }, back = to => { const b = btn('もどる', () => menu(to), 'nx'); b.className = 'dk'; $('ctl').append(b); };
   const gd = (x, c) => x ? '<span style="color:#f8c830">' + c + '</span>' : '';
   if (m === 'top') {
@@ -503,8 +508,14 @@ function menu(m, a) {
     const go1 = at ? () => resume(at) : any && nq >= 0 ? () => start(QUESTS[nq]) : null;
     if (go1) $('ctl').append(on(btn('つづきから（' + qName(at ? at.q : nq) + '）', go1)));
     const b = btn('はじめから', () => { if (go1 && !confirm('つづきの 場所は 消えて、第1章の 最初から 始まります。よいですか？')) return; delete SV.at; save(); start(QUESTS[0]); }); $('ctl').append(go1 ? b : on(b));
-    if (any) $('ctl').append(btn('クリアした クエストから', () => menu('done')));
     $('ctl').append(btn('設定', () => menu('set'), 'nx'));
+    // 版39（持ち主の 指示）：設定の 下に 全部の クエストを 3列で。クリアして いない 物は うすく、えらべない。裏ワザ（2人を 2回ずつ おす）で 全部 えらべる
+    const gr = document.createElement('div'); gr.id = 'qgrid';
+    QUESTS.forEach((q, j) => { const ok = SV.done[j] || ura, b = btn(gd(SV.done[j], '●') + gd(SV.out[j], '◆') + (j + 1) + '<br>' + qName(j).replace(/[「」]/g, ''), () => menu('scene', j)); b.disabled = !ok; gr.append(b); });
+    $('ctl').append(gr);
+    Z.tt = (x, y) => { const k = [[96, 130], [144, 130]].findIndex(c => Math.abs(x - c[0]) < 22 && Math.abs(y - c[1]) < 24); if (k < 0) return; // 2人の 絵を おした：はねて 笑う
+      const tc = Z.tc = Z.tc || [0, 0]; tc[k]++; Z.jt[k] = performance.now(); se(tc[k] % 2 ? 'ok' : 'pop');
+      if (!ura && tc[0] >= 2 && tc[1] >= 2) { ura = 1; Z.ul = performance.now(); Z.jt = [Z.ul, Z.ul]; se('magic'); menu('top'); } };
     return;
   }
   if (m === 'done') { // クリアした クエスト（2つずつ）
@@ -516,7 +527,7 @@ function menu(m, a) {
     const Q = QUESTS[Z.mq], sc = scenes(Q);
     $('ctl').append(on(btn('最初から', () => start(Q))));
     sc.forEach(([t, k]) => { const b = btn(t, () => { ST = Q[1]; BG0 = Q[2]; pick = {}; go(k); }); b.style.cssText = 'min-height:42px;padding:3px 6px;font-size:16px'; $('ctl').append(b); });
-    return back('done');
+    return back('top');
   }
   if (m === 'set') { // 設定：BGM・効果音・声の 大きさ（0＝無音）と 名前
     const lv = (lab, k, test) => {
@@ -526,7 +537,8 @@ function menu(m, a) {
       const r = document.createElement('div'); r.className = 'row'; r.append(btn('−', () => ch(-1), ''), v, btn('＋', () => ch(1), '')); $('ctl').append(r); show();
     };
     lv('BGM', 'b', () => {}); lv('効果音', 's', () => se('ok')); lv('声', 'v', () => speak('この 大きさで 話すよ。', 'han'));
-    $('ctl').append(btn('名前を 変える（' + esc(nameV) + '）', () => { mnNext = 'set'; ST = Q1; BG0 = 4; ren = 1; go(1); }, 'nx'));
+    const nmB = btn('名前を 変える（' + esc(nameV) + '）', () => { mnNext = 'set'; ST = Q1; BG0 = 4; ren = 1; go(1); }, 'nx');
+    if (setFrom) $('ctl').append(nmB); else { const rl = btn('エンドロール', roll, 'nx'); [nmB, rl].forEach(b => b.style.cssText = 'font-size:15px;padding:4px'); nmB.style.flex = '1.6'; row(nmB, rl); } // 版39：効果音の クレジットは エンドロールだけに 出す（持ち主の 指示）。いつでも 見られる ように 設定に 入口
     if (setFrom) { const b = btn('ゲームに もどる', () => { const a = setFrom; setFrom = null; resume(a); }, 'nx'); b.className = 'on'; return $('ctl').append(b); } // ゲームの 中から 開いた 時は、同じ コマへ もどる
     return back('top');
   }
@@ -623,6 +635,7 @@ $('stage').onpointermove = e => { if (!drg) return; if (!drg.on && Math.hypot(e.
 $('stage').onpointerup = $('stage').onpointercancel = e => { if (!drg) return; const d = drg; drg = null; if (d.on) { Z.nodrag = performance.now(); if (d.d.up && d.d === Z.drag) d.d.up(...cvXY(e)); } };
 $('stage').onclick = e => {
   if (Z.nodrag && performance.now() - Z.nodrag < 400) return; // 引っぱり 終わりの「おした」
+  if (Z.tt) return Z.tt(...cvXY(e)); // 版39：始まりの 画面の 2人を おした
   if (Z.oz) { // ほうこく：右手の 先の 物の 絵を おした
     const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H, i = Math.floor((x - 4) / 58) + (y > 104 ? 4 : 0);
     if (y > 28 && y < 184 && x > 4 && x < 236) Z.oz(Math.min(7, i)); return;
@@ -657,9 +670,17 @@ const RV = {}; // 鳥瞰図の右がわを、コンパスのアップ以外に�
 const VIEW = {
   title(sc, Z, t) {
     g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); trees(CX, 150, [0], 6, 120); mist(0, 0, W, H, .5, t);
-    spr(MEF, 78, 112, 3); spr(HANF, 126, 112, 3);
-    lab('コンパスクエスト', CX, 52, { z: 22, c: '#fcfcfc', bg: '#10141c' }); lab(PLAY ? (Z.mn === 'set' ? '設定' : Z.mn === 'done' ? 'クリアした クエスト' : Z.mn === 'scene' ? qName(Z.mq) + '　どこから 始める？' : QUESTS.every((q, i) => SV.done[i]) ? '第1章 クリア！　また 遊べるよ' : '第1章　きりの 森の しるべ石') : '動くコンテ　見たい クエストを えらぼう', CX, 82, { z: 10, c: '#fcfcfc', bg: '#10141c' }); lab('効果音：OtoLogic（CC BY 4.0）', CX, 190, { z: 8, c: '#fcfcfc', bg: '#10141c' });
+    const now = performance.now(), jt = Z.jt || [0, 0]; [[MEF, 78], [HANF, 126]].forEach(([F, x], k) => { // おされたら はねて、目を 細めて 笑う（版39）
+      const u = (now - jt[k]) / 450, y = 112 - (u < 1 ? Math.sin(u * Math.PI) * 12 : 0); spr(F, x, y, 3);
+      if (u < 1.6) { [3, 8].forEach(i => { g.fillStyle = PAL.f; g.fillRect(x + i * 3, y + 18, 3, 3); g.fillStyle = PAL.D; g.fillRect(x + i * 3 - 1, y + 19, 5, 1); }); lab(Z.tc && Z.tc[k] % 2 === 0 ? '♪' : '！', k ? x + 44 : x - 8, y + 10, { z: 14, c: '#fcfcfc', bg: '#10141c' }); } });
+    if (Z.ul && now - Z.ul < 2600) lab('ぜんぶの クエストが ひらいた！', CX, 100, { z: 10, c: '#10141c', bg: '#F8C830' });
+    lab('コンパスクエスト', CX, 52, { z: 22, c: '#fcfcfc', bg: '#10141c' }); lab(PLAY ? (Z.mn === 'set' ? '設定' : Z.mn === 'done' ? 'クリアした クエスト' : Z.mn === 'scene' ? qName(Z.mq) + '　どこから 始める？' : QUESTS.every((q, i) => SV.done[i]) ? '第1章 クリア！　また 遊べるよ' : '第1章　きりの 森の しるべ石') : '動くコンテ　見たい クエストを えらぼう', CX, 82, { z: 10, c: '#fcfcfc', bg: '#10141c' }); if (!PLAY) lab('効果音：OtoLogic（CC BY 4.0）', CX, 190, { z: 8, c: '#fcfcfc', bg: '#10141c' }); // 遊ぶ版は エンドロールだけ（版39）
     if (cnt(SV.done)) lab('●クリア　◆外で やった　予想の 星 ' + cnt(SV.star) + '　見やぶり ' + cnt(SV.are) + '／' + areN(), CX, 172, { z: 8, c: '#F8C830', bg: '#10141c' });
+  },
+  roll(sc, Z, t) { // 版39：エンドロール。下から 字が 上がって、最後に「おわり」
+    g.fillStyle = '#10141c'; g.fillRect(0, 0, W, H); for (let i = 0; i < 40; i++) { g.fillStyle = '#fcfcfc'; g.globalAlpha = .3 + .5 * Math.abs(Math.sin(t * .7 + i)); g.fillRect(hsh(i, 5) * W | 0, hsh(i, 6) * H | 0, 1, 1); } g.globalAlpha = 1;
+    const L = ROLL_T(), y0 = 210 - t * 20; L.forEach(([s, c, z], i) => { const y = y0 + i * 22; if (y > -10 && y < 212) lab(s, CX, y, { z: z || 11, c: c || '#fcfcfc' }); });
+    if (y0 + L.length * 22 < 40) { const a = sm((40 - y0 - L.length * 22) / 30); if (a > .5) lab('おわり', CX, 100, { z: 22, c: '#F8C830' }); }
   },
   name(sc, Z, t) {
     g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); trees(CX, CY, [0, 180], 7, 125); disc(CX, 112, 46, '#FAEEDA'); spr(MEF, CX - 36, 62, 6);
