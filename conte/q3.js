@@ -244,12 +244,46 @@
       comp(40, 44, 22, 0, a - 90, 0, { noStr: 1 }); lab('北', 40 + vx(a - 90) * 32, 44 + vy(a - 90) * 32, { c: '#fcfcfc', bg: RED, z: 9 });
       if (u > .3) lab('90度（東）へ', 150, 16, { bg: YEL, z: 10 });
       lab('飛行場', 204, 188, WH);
+      if (sc.k === 'both' && t > 1.6) { lab('27', CX + 6 + vx(a) * 58, 112 + vy(a) * 58, { c: '#fcfcfc', bg: '#5f646c', z: 20 }); lab('反対から とぶと 27（270度）', 82, 188, { bg: '#fcfcfc', z: 9 }); } // 版37：同じ 道の 反対の はし
+      if (sc.k === 'wind') { // 版37：風見の ふくろ。風は 東から。飛行機は 風に 向かって とぶ
+        const x = 196, y = 132, b = a + 180 + Math.sin(t * 3) * 6; g.fillStyle = '#412402'; g.fillRect(x - 1, y - 30, 2, 30);
+        for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#fcfcfc' : '#EF9F27'; const d0 = 2 + i * 6, w0 = 5 - i; g.beginPath(); g.moveTo(x + vx(b) * d0 - vy(b) * w0, y - 30 + vy(b) * d0 + vx(b) * w0); g.lineTo(x + vx(b) * (d0 + 6) - vy(b) * (w0 - 1), y - 30 + vy(b) * (d0 + 6) + vx(b) * (w0 - 1)); g.lineTo(x + vx(b) * (d0 + 6) + vy(b) * (w0 - 1), y - 30 + vy(b) * (d0 + 6) - vx(b) * (w0 - 1)); g.lineTo(x + vx(b) * d0 + vy(b) * w0, y - 30 + vy(b) * d0 - vx(b) * w0); g.fill(); }
+        for (let i = 0; i < 3; i++) { const k = (t * .8 + i / 3) % 1, sx = 186 + vx(a) * 60 - vx(a) * 110 * k + i * 6, sy = 60 + i * 26 + vy(a) * 60 - vy(a) * 110 * k; g.strokeStyle = 'rgba(252,252,252,.7)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx - vx(a) * 12, sy - vy(a) * 12); g.stroke(); }
+        lab('風は 東から', 196, 150, { bg: '#fcfcfc', z: 9 }); lab('風に 向かって とぶ', 70, 188, { bg: '#fcfcfc', z: 9 });
+      }
+    },
+    // 版37：度を 使う 所。k＝0：船と 飛行機（進む 向きを 度で 言う）／1：山で 地図と コンパス
+    uses(sc, Z, t) {
+      const dial = (x, y, d, s) => { disc(x, y, 15, '#412402'); disc(x, y, 13, '#F1EFE8'); g.fillStyle = '#412402'; for (let i = 0; i < 4; i++) g.fillRect(Math.round(x + vx(i * 90) * 10) - 1, Math.round(y + vy(i * 90) * 10) - 1, 2, 2);
+        g.strokeStyle = '#BA7517'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + vx(d) * 11, y + vy(d) * 11); g.stroke(); lab('北', x, y - 21, { c: '#fcfcfc', bg: RED, z: 8 }); lab(s, x, y + 23, { bg: YEL, z: 9 }); };
+      if (!sc.k) {
+        g.fillStyle = '#85B7EB'; g.fillRect(0, 0, W, H); g.fillStyle = '#378ADD'; g.fillRect(0, 120, CX, 80); g.fillStyle = '#fcfcfc'; g.fillRect(CX, 0, 2, H);
+        const sx = 30 + (t * 8) % 40, sy = 150 - (t * 8) % 40; g.fillStyle = '#633806'; g.beginPath(); g.moveTo(sx - 16, sy); g.lineTo(sx + 16, sy); g.lineTo(sx + 11, sy + 8); g.lineTo(sx - 11, sy + 8); g.fill(); g.fillStyle = '#F1EFE8'; g.fillRect(sx - 1, sy - 18, 2, 18); g.beginPath(); g.moveTo(sx + 1, sy - 17); g.lineTo(sx + 12, sy - 3); g.lineTo(sx + 1, sy - 3); g.fill();
+        dots(sx + 14, sy - 6, 45, 30, '#fcfcfc'); dial(80, 50, 45, '45度'); lab('船', 30, 108, { bg: '#fcfcfc', z: 10 });
+        const px = 150 + ((t * 14) % 70), py = 150; g.fillStyle = '#F1EFE8'; g.fillRect(px - 14, py - 3, 28, 6); g.fillRect(px - 4, py - 14, 6, 28); g.fillRect(px - 13, py - 8, 3, 16); // 東へ とぶ 飛行機（右が 東の 向き）
+        dial(196, 50, 90, '90度'); lab('飛行機', 150, 108, { bg: '#fcfcfc', z: 10 }); lab('進む 向きを 度で 言う', CX, 188, { bg: '#fcfcfc', z: 10 });
+      } else {
+        g.fillStyle = '#85B7EB'; g.fillRect(0, 0, W, H); g.fillStyle = '#5F5E5A'; g.beginPath(); g.moveTo(110, 170); g.lineTo(178, 40); g.lineTo(246, 170); g.fill(); g.fillStyle = '#fcfcfc'; g.beginPath(); g.moveTo(166, 63); g.lineTo(178, 40); g.lineTo(190, 63); g.fill();
+        g.fillStyle = '#639922'; g.fillRect(0, 160, W, 40); const u = sm((t - .6) / 1.4); dots(52, 160, 50, u * 150, '#EF9F27');
+        who('me', 46, 186, 0, t); g.fillStyle = '#FAEEDA'; g.fillRect(14, 120, 30, 22); g.fillStyle = '#412402'; g.fillRect(14, 120, 30, 2); g.fillStyle = '#97C459'; g.fillRect(17, 125, 10, 6); g.fillStyle = '#888780'; g.beginPath(); g.moveTo(30, 138); g.lineTo(36, 126); g.lineTo(42, 138); g.fill(); g.fillStyle = '#85B7EB'; g.fillRect(16, 134, 12, 2); lab('地図', 29, 112, { bg: '#fcfcfc', z: 8 });
+        dial(84, 120, 50, '50度'); lab('山で 地図と コンパス', CX, 16, { bg: '#fcfcfc', z: 10 });
+      }
     },
     // とびらが6まい ならぶ道（22番）
+    // 版37：しれんの 道（2026-12-18 持ち主「分かりづらい」）。道の 上に とびらが 6まい。とびらの 札は 聞かれる 事（数字か 方位）。おくに 4つの 石
     gates(sc, Z, t) {
-      g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); roads(CX, 200, [0], 210, 22); trees(CX, CY, [0, 180], 9, 128);
-      for (let i = 0; i < 6; i++) { const y = 146 - i * 24; g.fillStyle = '#412402'; g.fillRect(CX - 18, y - 5, 36, 10); g.fillStyle = '#854F0B'; g.fillRect(CX - 17, y - 4, 34, 8); lab(String(i + 1), CX - 30, y, { bg: '#fcfcfc', z: 9 }); }
-      who('me', CX - 13, 196, 1, t); who('han', CX + 13, 196, 1, t); mist(0, 0, W, H, .45, t);
+      g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); [[144, 150], [144, 98], [20, 112], [226, 128], [22, 60], [224, 30]].forEach(q => tree(q[0], q[1]));
+      const P = [[36, 186], [92, 170], [196, 170], [196, 120], [92, 120], [92, 70], [196, 70], [144, 16]], SG = ['180度', '西', '90度', '0度', '南', '270度'];
+      g.strokeStyle = '#FAEEDA'; g.lineWidth = 14; g.lineCap = g.lineJoin = 'round'; g.beginPath(); P.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](q[0], q[1] - 6)); g.stroke(); // すごろくの ような 道
+      [-12, -4, 4, 12].forEach((d, i) => { const x = 144 + d, y = 12; glow(x, y, 4, '#F8C830', .5 + .3 * Math.sin(t * 3 + i)); g.fillStyle = '#888780'; g.fillRect(x - 3, y - 4, 6, 8); }); lab('4つの 石', 84, 12, { bg: '#fcfcfc', z: 9 });
+      for (let i = 0; i < 6; i++) {
+        const [x, y] = P[i + 1], hw = 15, h = 26, u = sm((t - .3 - i * .25) / .3); if (u <= 0) continue; g.globalAlpha = u;
+        g.fillStyle = '#5F5E5A'; g.fillRect(x - hw - 4, y - h, 4, h); g.fillRect(x + hw, y - h, 4, h); g.fillRect(x - hw - 5, y - h - 4, 2 * hw + 10, 4); // 石の わく
+        g.fillStyle = '#854F0B'; g.fillRect(x - hw, y - h, 2 * hw, h); g.fillStyle = '#633806'; g.fillRect(x - 1, y - h, 2, h); disc(x - 4, y - h / 2, 1.5, '#F8C830'); disc(x + 4, y - h / 2, 1.5, '#F8C830'); g.globalAlpha = 1; // 2まい とびら
+        lab(SG[i], x, y - h - 11, { bg: YEL, z: 11 }); lab(String(i + 1), x - hw - 13, y - 10, { bg: '#fcfcfc', z: 10 });
+      }
+      who('me', 24, 196, 1, t); who('han', 48, 196, 1, t); mist(0, 0, W, H, .25, t);
+      lab('とびら 6まい', 196, 190, { bg: '#fcfcfc', z: 10 });
     },
   });
 
@@ -338,10 +372,16 @@
     B('にっこり', 'はい！ ◯◯、いっしょに 見つけようね。', { v: 'sky2', k: 1 }, { n: 19 }),
     Ld('にっこり', 'アカネ、続きを たのむ。', { v: 'sky2', k: 1 }, { n: 19, id: 'k19' }),
     { n: 20, id: 'ask20', who: 'me', ex: 'ふつう', t: '', sc: dl('T3', { a: 0, nums: ND, doors: 1, open: 270 }), act: 'ask', done: 'aft22', nb: '先へ 進む', opts: ['度は どこで 使うの？', '数字は 何の 役に 立つの？', '左へ 回ったら どうなるの？'] },
-    { n: 21, f: () => B('にっこり', ['飛行場だよ。東へ とび立つ 道には「09」と 書いて ある。90度の 事だよ。', '東と 南の 間も、数字なら ぴたりと 言えるよ。', '360から へって いくよ。西へは 左回りの 方が 近いね。'][pick.q || 0],
-        [{ v: 'rwy' }, dl('T3', { a: 135, nums: N3, num: 1, deg: 1 }), dl('T3', { ccw: 1, nums: N3, num: 1, deg: 1 })][pick.q || 0], { to: 'ask20' }) },
+    { n: 21, f: () => B('にっこり', ['度は いろんな 所で 使うよ。船や 飛行機は、進む 向きを 度で 言うんだ。', '東と 南の 間も、数字なら ぴたりと 言えるよ。', '360から へって いくよ。西へは 左回りの 方が 近いね。'][pick.q || 0],
+        [{ v: 'uses' }, dl('T3', { a: 135, nums: N3, num: 1, deg: 1 }), dl('T3', { ccw: 1, nums: N3, num: 1, deg: 1 })][pick.q || 0], { to: pick.q ? 'ask20' : null }) },
+    // 版37：「度は どこで 使うの？」は 飛行場だけに 聞こえた（2026-12-18 持ち主）。いろいろな 所を 短く 言ってから、飛行場を くわしく
+    B('ふつう', '山で 地図と コンパスを 使う 時も、行く 向きを 度で はかるよ。', { v: 'uses', k: 1 }, { n: 21 }),
+    B('にっこり', '中でも おもしろいのが 飛行場。とび立つ 道に、大きな 数字が 書いて あるんだ。', { v: 'rwy' }, { n: 21 }),
+    B('ふつう', '東へ とび立つ 道には「09」。90度の 事だよ。おしまいの 0を とって 書くんだ。', { v: 'rwy' }, { n: 21 }),
+    B('ふつう', '同じ 道を 反対から とぶと、西向きの 270度。だから 反対の はしは「27」だよ。', { v: 'rwy', k: 'both' }, { n: 21 }),
+    B('にっこり', '飛行機は 風に 向かって とび立つ。だから 飛行場では、風の 向きも 度で 知らせるんだ。', { v: 'rwy', k: 'wind' }, { n: 21, to: 'ask20' }),
     // 場面5：数字のしれん（数字 ⇄ 方位）
-    { n: 22, id: 'aft22', ms: MS('数字の しれんを こえる。', '4つの 数字を おぼえたかな？'), sc: { v: 'gates' }, act: 'btn', b: '最初の とびらへ' },
+    { n: 22, id: 'aft22', ms: MS('数字の しれんを こえる。', '4つの 数字を おぼえたかな？'), who: 'han', ex: 'にっこり', t: 'この 先に とびらが 6まい。数字か 方位を 聞かれるよ。', t2: 'おぼえた 4つの 数字で、ぜんぶ 開けよう。', sc: { v: 'gates' }, act: 'btn', b: '最初の とびらへ' },
     ...door(23, '23', 'R1', 180, { a: 0 }, { who: 'han', ex: 'ふつう', t: '1まいめ。「180度」の とびらは どれかな？' }),
     B('ふつう', '2まいめ。西は 何度かな？', dl('R2', { a: 0, nums: NM }), { n: 24, id: 'q24', act: 'quiz', opts: D3, ok: 2, hit: 'q25', miss: 'h24' }),
     ...road(25, '25', 'R3', 90, { face: 2, side: -1 }, 'ふつう', '3まいめ。「90度」の 道は どれかな？'),
