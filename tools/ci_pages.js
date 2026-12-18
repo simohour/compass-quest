@@ -67,6 +67,14 @@ const srv = http.createServer((q, r) => {
     const over = Object.keys(scr).filter(k => scr[k] > h + 2);
     const gear = await p.evaluate(() => { const g = document.getElementById('gear'); if (!g) return 'アイコンが 無い'; ST = QUESTS[1][1]; BG0 = QUESTS[1][2]; go(5); const n = S.n; g.click(); if (Z.mn !== 'set') return '設定が 開かない'; [...document.querySelectorAll('#ctl button')].find(b => /ゲームに もどる/.test(b.textContent)).click(); return S.n === n && ST === QUESTS[1][1] ? '' : 'もどらない'; });
     A(!gear, `第1章の 遊ぶ版 ${w}×${h}：ゲームの 中の 設定の アイコン → 設定 →［ゲームに もどる］で 同じ コマ` + (gear ? '：' + gear : ''));
+    // 版37：セリフの 読み返し。前の セリフへ もどって 次へ 進み、今の 話へ もどる。コマ・えらんだ 答え・セーブは そのまま
+    const rvw = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)); ST = QUESTS[2][1]; BG0 = QUESTS[2][2]; pick = { t: 1 }; go(ST.findIndex(x => x.id === 'r19')); await W(500); tap(); await W(500); tap(); await W(500);
+      const k = cur, s = $('say').textContent, at = JSON.stringify(SV.at), pk = JSON.stringify(pick), n = LOG.length, b = $('rvb');
+      if (n < 2 || b.style.visibility !== 'inherit') return '［◀ 前の 話］が 出ない（' + n + '）'; b.click(); if (rv !== n - 2 || !$('rvo').textContent.includes(LOG[n - 2].h.replace(/<[^>]+>/g, '').slice(0, 4))) return '前の セリフが 出ない';
+      const lo = Math.max(...[...document.querySelectorAll('#rvc button')].map(x => x.getBoundingClientRect().bottom)); if (lo > innerHeight + 2) return 'ボタンが 画面から はみ出す'; $('rvp').click(); tap(); tap();
+      if (rv !== n - 1) return '次へ 進めない'; [...document.querySelectorAll('#rvc button')].find(x => x.textContent === '今の 話へ').click();
+      return rv !== -1 || document.body.classList.contains('rvw') ? 'もどれない' : cur !== k || $('say').textContent !== s || JSON.stringify(SV.at) !== at || JSON.stringify(pick) !== pk ? 'コマか 答えか セーブが 変わった' : ''; });
+    A(!rvw, `第1章の 遊ぶ版 ${w}×${h}：セリフの 読み返し（前の 話 → 前・次 → 今の 話へ）で、コマ・答え・セーブは そのまま` + (rvw ? '：' + rvw : ''));
     // 版22：まどの 向きの ほうこく。スマホで しらべる（センサーの 向きを まねて 送る）→ 120度。向きが 来ない 時は ボタンで 回す 形へ もどる
     await cx.grantPermissions(['accelerometer', 'gyroscope', 'magnetometer']); // 新しい Chromium は 許可を 聞くので、先に 許す
     const win = await p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), B = t => [...document.querySelectorAll('#ctl button')].find(b => b.textContent.includes(t)), low = () => Math.max(...[...document.querySelectorAll('#ctl button')].map(b => b.getBoundingClientRect().bottom));

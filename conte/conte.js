@@ -215,7 +215,7 @@ const YOMI = {
   '分か': 'わか', '分け': 'わけ', '出た': 'でた', '出る': 'でる', '出': 'だ', '指す': 'さす', '指し': 'さし', '開け': 'あけ', '開か': 'あか', '開い': 'あい', '大き': 'おおき', '正': 'ただ',
   // 版11で足した読み（人物の見直しの新しいセリフ）
   '真北': 'しんぽく', '磁北線': 'じほくせん', '磁北': 'じほく', '北極星': 'ほっきょくせい', '北極点': 'ほっきょくてん', '那覇': 'ナハ', '札幌': 'さっぽろ', '指南魚': 'しなんぎょ', '飛行場': 'ひこうじょう', '作戦': 'さくせん', '季節': 'きせつ', '学者': 'がくしゃ', '船長': 'せんちょう', '船乗り': 'ふなのり', '中国': 'ちゅうごく', '千葉': 'ちば', '最初': 'さいしょ', '昔話': 'むかしばなし', '日数': 'にっすう', '半日': 'はんにち', '真東': 'まひがし',
-  '365日': 'さんびゃくろくじゅうごにち', '360日': 'さんびゃくろくじゅうにち', '1年': 'いちねん', '10人': 'じゅうにん', '3人': 'さんにん', '500年前': 'ごひゃくねんまえ', '77万年前': 'ななじゅうななまんねんまえ', '1000年': 'せんねん', '09': 'ゼロきゅう',
+  '365日': 'さんびゃくろくじゅうごにち', '360日': 'さんびゃくろくじゅうにち', '1年': 'いちねん', '10人': 'じゅうにん', '3人': 'さんにん', '500年前': 'ごひゃくねんまえ', '77万年前': 'ななじゅうななまんねんまえ', '1000年': 'せんねん', 
   'わたり鳥': 'わたりどり', '先ぱい': 'せんぱい', '答え合わせ': 'こたえあわせ', '部屋': 'へや', '写真': 'しゃしん', '家': 'いえ', 'さがし方': 'さがしかた', '話す': 'はなす', '教わ': 'おそわ', '外れ': 'はずれ', '決め方': 'きめかた', '目かくし': 'めかくし', '初め': 'はじめ',
   '事': 'こと', '説': 'せつ', '海': 'うみ', '鳥': 'とり', '魚': 'さかな', '車': 'くるま', '船': 'ふね', '水': 'みず', '木': 'き', '朝': 'あさ', '昼': 'ひる', '春': 'はる', '夏': 'なつ', '秋': 'あき', '冬': 'ふゆ', '円': 'えん', '年': 'ねん', '役': 'やく', '楽': 'らく', '何': 'なに', '後': 'あと', '目': 'め',
   // 版13で足した読み（点検の直し）
@@ -229,6 +229,7 @@ const YOMI = {
   '取': 'と', '切': 'き', '無': 'な', '感': 'かん', '多': 'おお', '進': 'すす', '置': 'お', '続': 'つづ', '残': 'のこ', '書': 'か', '広': 'ひろ', '伝': 'つた',
   '教': 'おし', '消': 'き', '明': 'あ', '行': 'い', '見': 'み', '回': 'まわ', '向': 'む', '歩': 'ある', '曲': 'ま', '引': 'ひ', '晴': 'は', '言': 'い', '当': 'あ', '思': 'おも', '止': 'と', '決': 'き', '近': 'ちか', '動': 'うご', '早': 'はや', '考': 'かんが', '問': 'と', '知': 'し', '使': 'つか', '作': 'つく', '通': 'とお', '聞': 'き', '変': 'か', '流': 'なが', '直': 'なお', '学': 'まな', '立': 'た', '持': 'も', '強': 'つよ',
 };
+const RWE = ['', 'ワン', 'ツー', 'スリー', 'フォー', 'ファイブ', 'シックス', 'セブン', 'エイト', 'ナイン']; // 飛行場の 番号 01〜09 は 飛行機の 仕事の 言い方（ゼロワン〜ゼロナイン。2026-12-18 持ち主）
 const DG = ['', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'ハチ', 'きゅう']; // 8 は かたかな（ひゃくはちじゅう を「ひゃく わ ちじゅう」と 切らせない）
 function num(n) { // 0〜9999 の読み
   if (!n) return 'ゼロ';
@@ -239,9 +240,10 @@ function num(n) { // 0〜9999 の読み
 const KJ = /[一-龥々]/, YRE = new RegExp(Object.keys(YOMI).sort((a, b) => b.length - a.length).join('|') + '|\\d+度?', 'g');
 function yomi(html) { // 画面の文 → 声にする かなの文
   return html.replace(/<ruby>[^<]{2,}<rt>(.*?)<\/rt><\/ruby>/g, (m, r) => /[はへ]/.test(r) ? kata(r) : r).replace(/<rt>.*?<\/rt>|<[^>]+>/g, '') // 2字より長い ふりがなは、読みの方を使う（真北＝しんぽく）。は・へ の 入る 読み（那覇＝なは）は かたかなに
-    .replace(YRE, (m, o, s) => YOMI[m] || (KJ.test(s[o + m.length] || '') ? m : (/^0\d/.test(m) ? 'ゼロ' : '') + num(parseInt(m)) + (m.endsWith('度') ? 'ど' : ''))) // 表に無い「数字＋漢字」は そのまま残して検査で止める
+    .replace(YRE, (m, o, s) => YOMI[m] || (KJ.test(s[o + m.length] || '') ? m : (/^0\d$/.test(m) ? 'ゼロ' + RWE[+m] : num(parseInt(m))) + (m.endsWith('度') ? 'ど' : ''))) // 表に無い「数字＋漢字」は そのまま残して検査で止める
     .replace(/[「」（）…]/g, ' ').replace(/へ(?=は?(\s|[、。？！]|$))/g, 'え').replace(/は(?=\s|[、。？！]|$)/g, 'わ') // 文節の終わりの「は」「へ」は 音のとおり「わ」「え」に
-    .replace(/(^|[\s、。？！])([はへ][ぁ-ゖー]+)/g, (m, a, w) => a + kata(w)); // 文節の 頭の「は」「へ」（話を・はりの・部屋）は かたかなに する。ひらがなの ままだと 声が「は（わ）＋なしを」と 切って「わなし」と 読む（2026-12-16 持ち主が 見つけた）
+    .replace(/(^|[\s、。？！])([はへ][ぁ-ゖー]+)/g, (m, a, w) => a + kata(w))
+    .replace(/([ぁ-ゖ])いん(だ|です)/g, '$1い ん$2'); // 「分けやすいんだ」が「わけやすんだ」と い が 落ちて 聞こえた（2026-12-18 持ち主、iPhone）。い と ん の 間を 少し 空ける // 文節の 頭の「は」「へ」（話を・はりの・部屋）は かたかなに する。ひらがなの ままだと 声が「は（わ）＋なしを」と 切って「わなし」と 読む（2026-12-16 持ち主が 見つけた）
 }
 const kata = w => w.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60)).replace(/ヲ$/, 'を'); // 終わりの「を」だけ ひらがなに もどす（ヲを「うぉ」と 読む 声が ある）
 
@@ -351,6 +353,7 @@ function go(k) {
     if (ch) { $('pf').style.background = ch.bg; $('nm').innerHTML = ch.name || esc(nameV); }
     $('say').innerHTML = html.replace(/◯◯/g, esc(nameV)); if (Z.tipOn) tipShow();
     $('say').className = html && (!S.act || S.act === 'are' || Z.q || Z.p2) ? 'tap' : ''; // 「あれ？」のコマも、セリフをおせば先へ進む
+    logSay(wh, html, wh === S.who ? S.ex : 'にっこり'); if (rv >= 0) rvDraw(); // 読み返しの 記録（版37）。読み返し中は、顔と 名前を 読み返しの 方に もどす
   };
   const sh = tx + (S.tip ? '<span class="tip">' + S.tip + '</span>' : ''); // tip＝何をするかの 黄色い字。次の行に、声が 言い終わってから 点滅で出す（声には しない）
   Z.q = q ? 1 : 0; Z.p2 = !q && S.t2 ? 1 : 0; Z.show = show;
@@ -553,8 +556,38 @@ function report(q, end, k) { // 外で ためそう：ほうこくする。k＝w
   if (k === 'win') { say('winQ'); return row(btn('スマホで しらべる', () => { senAsk(); sensor(); }, 'good'), btn('ボタンで 回す', () => { say('win'); draw(); })); } // 許可は ボタンを おした 処理の 中で 聞く（iPhone）
   say('b1'); draw();
 }
-function tap() { if (tapFn && performance.now() - t0 > 350) { se('nx'); tapFn(); } }
+function tap() { if (rv >= 0) { se('nx'); return rvGo(1); } if (tapFn && performance.now() - t0 > 350) { se('nx'); tapFn(); } } // 読み返し中は、おすと 次の セリフ
 $('dlg').onclick = tap;
+// ---- 版37：セリフの 読み返し（2026-12-18 持ち主「コメントを読み返したい時に、前の会話に戻ったり進んだりできるようにしたい」）
+// 見るだけ。コマも、えらんだ 答え（pick）も、セーブ（SV）も 動かさない。セリフの わくに［◀ 前の 話］、読み返し中は 下に［◀ 前］［次 ▶］［今の 話へ］
+const LOG = []; let rv = -1; // LOG＝出た セリフ（だれ・文・顔）。rv＝読み返して いる 番号（-1＝読み返して いない）
+function logSay(w, h, ex) {
+  h = (h || '').replace(/<span class="tip">[\s\S]*?<\/span>/g, ''); if (!CH[w] || !h.trim()) return;
+  const L = LOG[LOG.length - 1]; if (L && L.w === w && L.h === h) return; // 同じ セリフを 2回 記録しない（声の 読み直しなど）
+  LOG.push({ w, h, ex }); if (LOG.length > 300) { LOG.shift(); if (rv > 0) rv--; } rvBtn();
+}
+function rvDraw() {
+  const L = LOG[rv], ch = CH[L.w]; $('pfw').style.visibility = 'visible'; $('pf').style.background = ch.bg; $('nm').innerHTML = ch.name || esc(nameV);
+  $('rvo').innerHTML = '<span class="rvn">読み返し ' + (rv + 1) + '／' + LOG.length + '</span>' + L.h.replace(/◯◯/g, esc(nameV));
+  $('rvp').disabled = rv === 0;
+}
+function rvGo(d) { // d＝-1 前、+1 次。いちばん 新しい セリフの 次は、今の 話に もどる
+  if (rv + d > LOG.length - 1) return rvEnd();
+  rv = Math.max(0, rv + d); rvDraw(); const L = LOG[rv]; speak(L.h, L.w);
+}
+function rvEnd() {
+  rv = -1; document.body.classList.remove('rvw'); if (window.speechSynthesis) speechSynthesis.cancel(); talkEnd = 0;
+  const w = Z.q ? 'me' : Z.dkw || S.who, ch = CH[w]; $('pfw').style.visibility = ch ? 'visible' : 'hidden'; if (ch) { $('pf').style.background = ch.bg; $('nm').innerHTML = ch.name || esc(nameV); }
+  rvBtn();
+}
+function rvBtn() { const b = $('rvb'); if (b) b.style.visibility = LOG.length > 1 && rv < 0 && S && S.act !== 'pickq' ? 'inherit' : 'hidden'; } // inherit＝わくの 顔の 所が 見える 時だけ 出す
+if (PLAY) {
+  const o = document.createElement('div'); o.id = 'rvo'; $('dlg').append(o);
+  const b = document.createElement('button'); b.id = 'rvb'; b.innerHTML = '◀ 前の 話'; b.setAttribute('aria-label', '前の セリフを 読み返す'); $('pfw').append(b);
+  b.onclick = e => { e.stopPropagation(); if (LOG.length < 2 || rv >= 0) return; se('nx'); rv = LOG.length - 2; document.body.classList.add('rvw'); rvDraw(); speak(LOG[rv].h, LOG[rv].w); rvBtn(); };
+  const c = document.createElement('div'); c.id = 'rvc'; c.className = 'row'; $('ctl').after(c);
+  const p = btn('◀ 前', () => rvGo(-1), 'nx'); p.id = 'rvp'; c.append(p, btn('次 ▶', () => rvGo(1), 'nx'), btn('今の 話へ', rvEnd, 'nx'));
+}
 // ---- 指で 引っぱる（Z.drag＝{ move(x, y), up(x, y) }。絵の 中の 位置で 呼ぶ）。引っぱった 後の「おした」は 数えない
 const cvXY = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
 let drg = null;
@@ -949,7 +982,7 @@ function tick(now) {
   tg.clearRect(0, 0, W, H); Z.hit = Z.alt = Z.zones = null; VIEW[S.sc.v](S.sc, Z, t);
   if (Z.want && Z.hit && !S.quiet) { const b = Math.floor(now / 300) % 2 * 2; g.strokeStyle = '#F8C830'; g.lineWidth = 2; g.beginPath(); g.arc(Z.hit[0], Z.hit[1], Z.hit[2] + b, 0, 7); g.stroke(); const hx = Z.hit[0] + Z.hit[2] * .5, hy = Z.hit[1] + Z.hit[2] * .4 + b; [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(q => spr(HAND, hx + q[0], hy + q[1], 2, { w: '#412402' })); spr(HAND, hx, hy, 2); } // ここをおす
   if (Z.star && t > .9) { const k = sm((t - .9) / .4); star5(222, 18, 11 * k + Math.sin(t * 5), 1); if (k >= 1) lab('予想の 星', 214, 36, { z: 8, c: '#F8C830', bg: '#10141c' }); } // 予想が当たった しるし（絵の右上）
-  const fw = Z.q ? 'me' : Z.dkw || S.who; if (CH[fw]) face(CH[fw], Z.q || Z.dkw ? 'にっこり' : S.ex, now < talkEnd && Math.floor(now / 120) % 2 === 0, now / 1000);
+  const RL = rv >= 0 && LOG[rv], fw = RL ? RL.w : Z.q ? 'me' : Z.dkw || S.who; if (CH[fw]) face(CH[fw], RL ? RL.ex : Z.q || Z.dkw ? 'にっこり' : S.ex, now < talkEnd && Math.floor(now / 120) % 2 === 0, now / 1000);
   requestAnimationFrame(tick);
 }
 $('rs').onclick = () => { if (confirm('この スマホに 残した 記録（名前・クリア・星・しるし）を 全部 消します。よいですか？')) { try { localStorage.removeItem('cq2'); } catch {} location.reload(); } };

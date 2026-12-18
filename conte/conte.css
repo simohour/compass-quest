@@ -36,3 +36,14 @@ button:focus-visible,input:focus-visible{outline:3px solid #f8c830}
 /* 遊ぶ版：コマ送りと 記録を 消す ボタンは かくす（試しの 時だけ 使う） */
 .play #pv,.play #nx,.play #rs{display:none}
 #bar #gear{font-size:16px;padding:0 8px} /* 遊ぶ版の 設定の アイコン（上の 列） */
+/* 版37：セリフの 読み返し（遊ぶ版） */
+#dlg{position:relative}
+#rvb{display:block;margin:4px auto 0;font-size:11px;padding:2px 6px;min-height:0;border-width:2px;visibility:hidden}
+#rvo{display:none;position:absolute;left:92px;right:8px;top:6px;bottom:6px;background:#000;font-size:18px;line-height:1.7;letter-spacing:.03em;word-break:keep-all;overflow-wrap:anywhere;overflow-y:auto}
+.rvn{display:block;font-size:11px;color:#f8c830;line-height:1.4}
+#rvc{display:none}
+body.rvw #rvo{display:block}
+body.rvw #rvc{display:flex}
+body.rvw #ctl{display:none}
+body.rvw #dlg{border-color:#f8c830;visibility:visible!important;display:flex!important}
+body.rvw #stage{pointer-events:none}
