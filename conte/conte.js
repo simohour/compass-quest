@@ -421,12 +421,15 @@ const ACT = {
     if (!S.stay) dkBtn(() => { pick[S.key] = -1; dk = 1; next(); });
   },
   ask() { // 質問をえらぶ。次のコマで、きみの声 → 答えの声。答えの後は このコマへ もどる（to）。何回でも 聞ける。聞いた質問には ✓。1つ聞いたら［あるく］など（nb）で 先へ（done）。全部に ✓ が ついたら 自動で 先へ（版21）
-    const sn = pick['as' + cur] = pick['as' + cur] || {};
+    const sn = pick['as' + cur] = pick['as' + cur] || {}, NP = Math.ceil(S.opts.length / 3), pg = (pick['ap' + cur] || 0) % NP; // 質問が 4つより 多い 時は 3つずつ 見せて［ほかの 質問 ▶］で めくる（版37。小さい 画面に 入れる ため）
     if (S.opts.every((o, k) => sn[k])) return later(() => go(idx(S.done)), 300);
-    S.opts.forEach((o, k) => $('ctl').append(btn((sn[k] ? '✓ ' : '') + o, () => { pick.q = k; sn[k] = 1; askQ = o; next(); })));
-    if (!Object.keys(sn).length) return;
-    $('ctl').querySelectorAll('button').forEach(b => b.style.cssText = 'min-height:40px;padding:3px 8px;font-size:16px'); // ボタンが 4つに なるので 少し 小さくして、小さい画面でも 全部 見えるように
-    const no = btn(S.nb || 'あるく', () => go(idx(S.done))); no.className = 'dk'; $('ctl').append(no); // nb＝先へ 進む ボタンの 字（無ければ「あるく」。2026-12-16 持ち主の 指示で「質問は ない」から 変えた）。「わからない」と 同じ 小さめの ボタン
+    S.opts.forEach((o, k) => { if (NP > 1 && Math.floor(k / 3) !== pg) return; $('ctl').append(btn((sn[k] ? '✓ ' : '') + o, () => { pick.q = k; sn[k] = 1; askQ = o; next(); })); });
+    const tail = [];
+    if (NP > 1) { const mo = btn('ほかの 質問 ▶', () => { pick['ap' + cur] = pg + 1; $('ctl').innerHTML = ''; ACT.ask(); }, 'nx'); mo.className = 'dk'; mo.id = 'askmore'; tail.push(mo); }
+    if (Object.keys(sn).length) { const no = btn(S.nb || 'あるく', () => go(idx(S.done))); no.className = 'dk'; tail.push(no); } // nb＝先へ 進む ボタンの 字（無ければ「あるく」。2026-12-16 持ち主の 指示で「質問は ない」から 変えた）。「わからない」と 同じ 小さめの ボタン
+    if (!tail.length) return;
+    tail.length > 1 ? row(...tail) : $('ctl').append(tail[0]);
+    $('ctl').querySelectorAll('button').forEach(b => b.style.cssText = 'min-height:34px;padding:2px 8px;font-size:15px'); // ボタンが 4だんに なるので 少し 小さくして、小さい画面（高さ667）でも 全部 見えるように（版37で 40→34。前は 22px はみ出して いた）
   },
   quiz() { // 3択。ok が無い問いは、どれをえらんでも次で教える
     S.opts.forEach((o, k) => $('ctl').append(btn(o, () => {
@@ -825,6 +828,14 @@ const VIEW = {
       comp(cx, cy, 20, 20, a, Math.sin(t * 9) * Math.exp(-t * 1.5) * .6, { noStr: 1 }); dots(cx + vx(a) * 22, cy + vy(a) * 22, a, sm((t - 1) / 1.5) * (Math.hypot(px - cx, py - cy) - 30));
     }
     if (sc.k === 1) { g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); trees(CX, CY, [0, 180], 5, 125); glow(CX, 92, 27 + Math.sin(t * 3) * 2, '#F8C830', .5); spr(STONE, CX - 25, 64, 5, { r: '#E24B4A' }); mist(0, 0, W, H, .62 - .5 * sm(t / 3), t); veil(.5 - sm(t / 3)); } // ともすと きりが晴れる
+    if (sc.k === 3) { g.fillStyle = '#10141c'; g.fillRect(0, 0, W, H); comp(CX, 100, 58, 0, 300, Math.sin(t * 9) * Math.exp(-t * 1.5) * .3, { noStr: 1 }); // はいいろの はしは 南（北は 上に しない）
+      lab('北', CX + vx(300) * 76, 100 + vy(300) * 76, { c: '#fcfcfc', bg: '#E24B4A', z: 12 }); if (t > 1) lab('南', CX + vx(120) * 76, 100 + vy(120) * 76, { bg: '#fcfcfc', z: 12 }); }
+    if (sc.k === 4) { g.fillStyle = '#243042'; g.fillRect(0, 0, W, H); g.fillStyle = '#E9D9B0'; rr(g, 40, 40, 160, 110, 6); g.fill(); g.fillStyle = '#B89C66'; g.fillRect(34, 36, 8, 118); g.fillRect(198, 36, 8, 118); // 昔の まき物と ？
+      g.strokeStyle = '#8a7a58'; g.lineWidth = 1; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(170 - i * 22, 52); g.lineTo(170 - i * 22, 138); g.stroke(); }
+      glow(CX, 95, 22, '#F8C830', .25 + .1 * Math.sin(t * 3)); lab('？', CX, 95, { c: '#412402', z: 40 }); lab('昔の 中国', CX, 172, { c: '#fcfcfc', z: 11 }); lab('考えた 人は 分からない', CX, 188, { c: '#fcfcfc', z: 9 }); }
+    if (sc.k === 5) { g.fillStyle = '#C0DD97'; g.fillRect(0, 0, 120, H); g.fillStyle = '#10141c'; g.fillRect(120, 0, 120, H); // 昼の 太陽と 夜の 星
+      glow(60, 70, 18 + Math.sin(t * 3), '#F8C830', 1); lab('太陽', 60, 104, { bg: '#fcfcfc', z: 11 }); for (let i = 0; i < 18; i++) { g.fillStyle = '#fcfcfc'; g.globalAlpha = .4 + .5 * Math.abs(Math.sin(t + i)); g.fillRect(124 + hsh(i, 3) * 112 | 0, hsh(i, 4) * 150 | 0, 1, 1); } g.globalAlpha = 1;
+      star5(180, 64, 9, 1); lab('星', 180, 90, { bg: '#fcfcfc', z: 11 }); spr(MEF, 48, 150, 2); spr(MEF, 168, 150, 2); }
     if (sc.k === 2) { g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); trees(CX, CY, [0, 180], 8, 125); spr(HANF, 90, 84, 5); comp(CX, 56, 19, 0, 270, 0, { noStr: 1 }); spr(MEF, 44, 150 - Math.abs(Math.sin(t * 6)) * 8, 2); mist(0, 0, W, H, .5, t); } // 班長がコンパスを高く上げる
   },
   // 仙人の昔話の絵
@@ -922,8 +933,15 @@ const Q1 = [
   { n: 15, f: () => pick.a14 == null || pick.a14 === PL.B.N
       ? { who: 'han', ex: 'にっこり', t: LOK, sc: { v: 'bird', p: 'B', tags: 1, dot: 1, hl: 1 }, se: 'good' }
       : { who: 'han', ex: 'ふつう', t: 'おしい。赤いはりを もう 1回 見て みよう。', t2: pick.a14 < 0 ? '' : 'ぼくも 初めは かんで 道を えらんで、まよったんだ。', sc: { v: 'bird', p: 'B', tags: 1, dot: 1, ndl: 1 }, act: 'road', key: 'a14', stay: 1, se: 'bad' } }, // t2＝班長の失敗談（きみの外れのフォロー）
-  { n: 16, id: 'ask16', who: 'me', ex: 'ふつう', t: '', sc: { v: 'walk', d: 135, N0: 135, N1: 135 }, act: 'ask', done: 'aft18', opts: ['赤いはりは なぜ 北を 指すの？', '北へ 行くと 何が あるの？', 'ぼくにも 持たせて！'] },
-  { n: 17, f: () => ({ who: 'han', ex: 'にっこり', t: ['はりは じしゃく。地球の 北に 引かれるんだ。', 'しるべ石だよ。明かりを ともすと きりが 晴れるんだ。', '今は 見て おぼえよう。後で ◯◯にも 持って もらうね。'][pick.q || 0], sc: { v: 'pic', k: pick.q || 0 }, to: 'ask16' }) },
+  { n: 16, id: 'ask16', who: 'me', ex: 'ふつう', t: '', sc: { v: 'walk', d: 135, N0: 135, N1: 135 }, act: 'ask', done: 'aft18', opts: ['赤いはりは なぜ 北を 指すの？', 'コンパスは だれが 考えたの？', '北へ 行くと 何が あるの？', 'はいいろの 方の はしは？', 'コンパスが ない 時は どうするの？', 'ぼくにも 持たせて！'] }, // 版37：後の 話の たねに なる 質問を 足した（2026-12-18 持ち主「この後のミッションで出てくる質問や小ネタに繋がるような質問や回答を」）
+  { n: 17, f: () => { const q = Math.max(0, pick.q || 0), A = [ // [答え, 2行め, 絵]。2行めは 後の 場面の たね（答えは 先に 言わない）
+      ['はりは じしゃく。地球の 北に 引かれるんだ。', 'くわしい しくみは、ぼくも まだ べんきょうして いる ところなんだ。', 0], // → 四つの 方位（はりと 地球）、星の北と はりの北
+      ['昔の 中国で 生まれたと 言われて いるよ。', 'でも、最初に 考えた 人の 名前は 分かって いないんだ。', 4], // → 昔話の 指南魚（仙人）
+      ['しるべ石だよ。明かりを ともすと きりが 晴れるんだ。', '', 1],
+      ['南を 指して いるよ。北の ちょうど 反対だね。', '昔は、南を 指す 方を 見て いた 人も いたんだって。', 3], // → 昔話の 指南魚、四つの 方位の 南
+      ['太陽や 星でも、方位は 分かるんだ。', 'この 先の しれんで、少しずつ おぼえて いこうね。', 5], // → 四つの 方位の 太陽、星の北、体で 北を 向く
+      ['今は 見て おぼえよう。後で ◯◯にも 持って もらうね。', '', 2]][q];
+    return { who: 'han', ex: 'にっこり', t: A[0], t2: A[1], sc: { v: 'pic', k: A[2] }, to: 'ask16' }; } },
   { n: 18, id: 'aft18', sc: { v: 'walk', d: 135, N0: 135, N1: 180, T: 3.5 }, act: 'auto', T: 3.9 },
   { n: 18, who: 'han', ex: 'ふつう', t: 'また 分かれ道だね。コンパスを 出す 前に 当てて みよう。北は どっちかな？', sc: { v: 'map', p: 'C', k: 'fork' }, act: 'road', key: 'a18' },
   { n: 19, f: () => { // 予想が当たり／外れてから選び直して正解／外れ
