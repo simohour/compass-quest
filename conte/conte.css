@@ -40,7 +40,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #f8c830}
 #bar #gear{font-size:16px;padding:0 8px} /* 遊ぶ版の 設定の アイコン（上の 列） */
 /* 版37：セリフの 読み返し（遊ぶ版） */
 #dlg{position:relative}
-#rvb{display:block;margin:4px auto 0;font-size:11px;padding:2px 6px;min-height:0;border-width:2px;visibility:hidden}
+#bar #rvl,#bar #rvr{font-size:12px;padding:0 7px;color:#9098a0;border-color:#5f646c;visibility:hidden} /* 版40：上の 列の 小さい ◀ ▶（読み返し） */
+#bar #rvl:disabled,#bar #rvr:disabled{opacity:.35}
 #rvo{display:none;position:absolute;left:92px;right:8px;top:6px;bottom:6px;background:#000;font-size:18px;line-height:1.7;letter-spacing:.03em;word-break:keep-all;overflow-wrap:anywhere;overflow-y:auto}
 .rvn{display:block;font-size:11px;color:#f8c830;line-height:1.4}
 #rvc{display:none}

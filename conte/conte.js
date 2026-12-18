@@ -150,7 +150,7 @@ if (!SV.v) { // 版19：「二つの 北」を 前半（3番）と 後半（4番
 }
 if (!SV.vol || typeof SV.vol !== 'object') SV.vol = { b: 3, s: 3, v: 5 }; // 音の 大きさ（設定）。0〜5。0＝無音。BGM と 効果音は 3、声は 5 が 今までの 大きさ
 const setName = () => { nameV = SV.name || 'きみ'; }; // 仲間は 名前を よびすてで よぶ（2026-12-16 持ち主の指示）。名前が 空なら「きみ」
-const VER = 39; // 版の 番号（動くコンテと 遊ぶ版の 上に 出す。変えたら 上げる）
+const VER = 40; // 版の 番号（動くコンテと 遊ぶ版の 上に 出す。変えたら 上げる）
 const qi = () => QUESTS.findIndex(q => q[1] === ST);                                         // 今のクエストの番号（0〜）
 const cnt = (o, q) => Object.keys(o).filter(k => q == null || k.split(':')[0] == q).length;    // 記録の数（q を省くと全クエスト）
 const areN = q => QUESTS.filter((x, i) => q == null || i === q).reduce((a, x) => a + x[1].filter(s => s.act === 'are').length, 0); // 先ぱいがまちがえる場面の数
@@ -335,7 +335,9 @@ function go(k) {
     const q = qi(); praised = !praised && areN(q) && cnt(SV.are, q) >= areN(q) ? 1 : 0;
     if (praised) { cur = k - 1; raw = { n: raw.n, who: 'sen', ex: 'にっこり', t: MIYA, sc: { v: 'badge', pre: 1 }, se: 'good' }; }
   } else praised = 0;
+  if (rv >= 0) rvEnd(); // 版40：読み返し中に 別の コマへ 行く 時（⚙ など）は 読み返しを 終える
   S = raw.f ? Object.assign({ n: raw.n, id: raw.id }, raw.f()) : raw; if (S.act !== 'name') ren = 0; // f の コマも id を 持てる（2つの 道が その コマで 合う 時。版36）
+  rvBtn();
   if (PLAY && cur && S.act !== 'name' && qi() >= 0) { SV.at = { q: qi(), k: cur, n: S.n, p: pick }; save(); } // 遊ぶ版：コマごとに 自動で セーブ（次に 開いた 時の［つづきから］）
   if (dk && S.t2) S = Object.assign({}, S, { t2: '' }); // 「わからない」の後は、失敗の話（2まいめ）を出さない
   if (dk && S.dk) S = Object.assign({}, S, S.dk); // 「わからない」の時だけの セリフと 行き先（dk: { t, t2, to }）
@@ -608,7 +610,7 @@ function logSay(w, h, ex) {
 function rvDraw() {
   const L = LOG[rv], ch = CH[L.w]; $('pfw').style.visibility = 'visible'; $('pf').style.background = ch.bg; $('nm').innerHTML = ch.name || esc(nameV);
   $('rvo').innerHTML = '<span class="rvn">読み返し ' + (rv + 1) + '／' + LOG.length + '</span>' + L.h.replace(/◯◯/g, esc(nameV));
-  $('rvp').disabled = rv === 0;
+  $('rvp').disabled = rv === 0; rvBtn();
 }
 function rvGo(d) { // d＝-1 前、+1 次。いちばん 新しい セリフの 次は、今の 話に もどる
   if (rv + d > LOG.length - 1) return rvEnd();
@@ -619,11 +621,16 @@ function rvEnd() {
   const w = Z.q ? 'me' : Z.dkw || S.who, ch = CH[w]; $('pfw').style.visibility = ch ? 'visible' : 'hidden'; if (ch) { $('pf').style.background = ch.bg; $('nm').innerHTML = ch.name || esc(nameV); }
   rvBtn();
 }
-function rvBtn() { const b = $('rvb'); if (b) b.style.visibility = LOG.length > 1 && rv < 0 && S && S.act !== 'pickq' ? 'inherit' : 'hidden'; } // inherit＝わくの 顔の 所が 見える 時だけ 出す
+function rvBtn() { // 版40：上の 列の 小さい ◀ ▶。始まりの 画面と エンドロールでは かくす。おせない 時は うすく
+  const l = $('rvl'), r = $('rvr'); if (!l) return; const on = S && S.act !== 'pickq' && S.act !== 'roll' && LOG.length > 1;
+  l.style.visibility = r.style.visibility = on ? 'visible' : 'hidden'; l.disabled = rv === 0 || (rv < 0 && LOG.length < 2); r.disabled = rv < 0;
+}
+function rvBack() { if (rv >= 0) return rvGo(-1); if (LOG.length < 2) return; rv = LOG.length - 2; document.body.classList.add('rvw'); rvDraw(); speak(LOG[rv].h, LOG[rv].w); } // ◀：読み返しを 始める／もっと 前へ
 if (PLAY) {
   const o = document.createElement('div'); o.id = 'rvo'; $('dlg').append(o);
-  const b = document.createElement('button'); b.id = 'rvb'; b.innerHTML = '◀ 前の 話'; b.setAttribute('aria-label', '前の セリフを 読み返す'); $('pfw').append(b);
-  b.onclick = e => { e.stopPropagation(); if (LOG.length < 2 || rv >= 0) return; se('nx'); rv = LOG.length - 2; document.body.classList.add('rvw'); rvDraw(); speak(LOG[rv].h, LOG[rv].w); rvBtn(); };
+  // 版40（持ち主の 指示）：わくの［◀ 前の 話］は 目立つので やめ、上の 列（⚙・声・音 の 横）に 小さい ◀ ▶ だけ。◀＝前の 話、▶＝次の 話（今の 話まで）
+  const l = btn('◀', e => { e.stopPropagation(); rvBack(); }, 'nx'), r = btn('▶', e => { e.stopPropagation(); if (rv >= 0) rvGo(1); }, 'nx');
+  l.id = 'rvl'; r.id = 'rvr'; l.setAttribute('aria-label', '前の 話を 読み返す'); r.setAttribute('aria-label', '次の 話へ'); $('gear').before(l, r);
   const c = document.createElement('div'); c.id = 'rvc'; c.className = 'row'; $('ctl').after(c);
   const p = btn('◀ 前', () => rvGo(-1), 'nx'); p.id = 'rvp'; c.append(p, btn('次 ▶', () => rvGo(1), 'nx'), btn('今の 話へ', rvEnd, 'nx'));
 }
