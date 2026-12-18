@@ -130,6 +130,110 @@
       lab('こよみ', CX, 43, { c: '#fcfcfc', z: 11 }); lab('1年', CX, 80, { z: 18 }); lab('365日', CX, 116, { z: 26 });
       if (sc.mark) { g.strokeStyle = YEL; g.lineWidth = 2; g.beginPath(); g.ellipse(CX, 116, 46 + Math.sin(t * 6), 20, 0, 0, 7); g.stroke(); }
     },
+    // ---- 版37：360の わけの 場面の 絵（2026-12-18 持ち主「エピソードが 増えている 所に コンテを」）。話に 合わせて 絵を かえる
+    // エジプトの こよみ：30日の 月が 12で 360日、おまけの 5日（add＝「後から 足した」を 光らせる）
+    egy(sc, Z, t) {
+      g.fillStyle = '#243042'; g.fillRect(0, 0, W, H); lab('大昔の エジプトの こよみ', CX, 14, { c: '#fcfcfc', z: 10 });
+      for (let i = 0; i < 12; i++) {
+        const u = sm((t - .2 - i * .12) / .25); if (u <= 0) continue; const x = 18 + (i % 6) * 35, y = 32 + Math.floor(i / 6) * 38;
+        g.globalAlpha = u; g.fillStyle = '#412402'; g.fillRect(x, y, 31, 34); g.fillStyle = '#F1EFE8'; g.fillRect(x + 1, y + 8, 29, 25); g.fillStyle = '#378ADD'; g.fillRect(x + 1, y + 1, 29, 7); g.globalAlpha = 1;
+        lab('30日', x + 15.5, y + 21, { z: 9 });
+      }
+      const v = sm((t - 1.8) / .5);
+      if (v > 0) { g.globalAlpha = v; g.strokeStyle = '#fcfcfc'; g.lineWidth = 1; g.beginPath(); g.moveTo(18, 112); g.lineTo(18, 117); g.lineTo(226, 117); g.lineTo(226, 112); g.stroke(); g.globalAlpha = 1; lab('30日 × 12 ＝ 360日', CX, 128, { c: '#fcfcfc', z: 11 }); }
+      const w = sm((t - 2.6) / .5), on = sc.add && t > 3.2;
+      for (let i = 0; i < 5; i++) { if (w <= 0) break; const x = 66 + i * 23, y = 146; if (on) glow(x + 9, y + 9, 12, YEL, .35 + .25 * Math.sin(t * 5)); g.globalAlpha = w; g.fillStyle = '#412402'; g.fillRect(x, y, 19, 19); g.fillStyle = YEL; g.fillRect(x + 1, y + 1, 17, 17); g.globalAlpha = 1; lab('1', x + 9.5, y + 10, { z: 9 }); }
+      if (w > 0) lab(on ? '後から 足す ＋5日' : 'おまけの 5日', CX, 182, { c: on ? '#412402' : '#fcfcfc', bg: on ? YEL : null, z: 10 });
+    },
+    // うるう年。k＝0：4年に 1度 2月29日／1：365日と 4分の1。4年で 1日／2：100年・400年の 決まり／3：3000年 あまりで 1日 ずれる
+    leap(sc, Z, t) {
+      g.fillStyle = '#243042'; g.fillRect(0, 0, W, H); const k = sc.k || 0, BL = '#378ADD';
+      const cal1 = (x, y, top, big, hi, u) => { // 小さな こよみ
+        g.globalAlpha = u; g.fillStyle = '#412402'; g.fillRect(x - 25, y - 34, 50, 68); g.fillStyle = '#F1EFE8'; g.fillRect(x - 24, y - 22, 48, 55); g.fillStyle = BL; g.fillRect(x - 24, y - 33, 48, 11); g.globalAlpha = 1;
+        if (u >= 1) { lab(top, x, y - 27, { c: '#fcfcfc', z: 8 }); lab(big, x, y + 18, { z: 10 }); if (hi) { glow(x, y - 4, 13, YEL, .45 + .25 * Math.sin(t * 5)); lab('2月29日', x, y - 4, { bg: YEL, z: 9 }); } }
+      };
+      if (k === 0) {
+        lab('うるう年', CX, 16, { c: YEL, z: 14 });
+        ['1年め', '2年め', '3年め', '4年め'].forEach((s, i) => cal1(33 + i * 58, 92, s, i < 3 ? '365日' : '366日', i === 3 && t > 2.4, sm((t - .2 - i * .45) / .3)));
+        if (t > 2.6) lab('4年に 1度、1日 ふえる', CX, 160, { c: '#fcfcfc', z: 11 });
+      }
+      if (k === 1) { // 4分の1 が 4つ あつまって 1日
+        lab('本当の 1年 ＝ 365日と 4分の1', CX, 16, { c: '#fcfcfc', z: 11 }); const m = sm((t - 2.4) / 1.2);
+        ['1年め', '2年め', '3年め', '4年め'].forEach((s, i) => {
+          const u = sm((t - .3 - i * .4) / .3); if (u <= 0) return; const x = mix(33 + i * 58, CX, m), y = mix(84, 104, m);
+          g.globalAlpha = u; g.fillStyle = i % 2 ? '#EF9F27' : YEL; g.beginPath(); g.moveTo(x, y); g.arc(x, y, 22, rad(i * 90 - 90), rad(i * 90)); g.fill(); g.globalAlpha = 1;
+          if (m <= 0) lab(s, 33 + i * 58, 124, { c: '#fcfcfc', z: 9 });
+        });
+        if (m > 0) { g.globalAlpha = m; g.strokeStyle = '#fcfcfc'; g.lineWidth = 1; g.beginPath(); g.arc(CX, 104, 23, 0, 7); g.stroke(); g.globalAlpha = 1; }
+        if (m >= 1) { lab('4年で 1日', CX, 146, { c: '#fcfcfc', z: 12 }); lab('2月29日', CX, 168, { bg: YEL, z: 11 }); }
+      }
+      if (k === 2) { // 決まり。○は 黄、×は 青（赤は はりと 北だけ）
+        lab('うるう年の 決まり', CX, 16, { c: '#fcfcfc', z: 11 });
+        [['4年に 1度', '1日 足す', '○', '2024年'], ['100年に 1度', '足さない', '×', '2100年'], ['400年に 1度', '足す', '○', '2000年']].forEach((q, i) => {
+          const r0 = sc.r0 || 0, u = i >= (sc.r || 3) ? 0 : i < r0 ? 1 : sm((t - .3 - (i - r0) * 1.1) / .4); if (u <= 0) return; const y = 52 + i * 50;
+          g.globalAlpha = u; g.fillStyle = '#F1EFE8'; rr(g, 12, y - 20, 216, 40, 6); g.fill(); g.globalAlpha = 1;
+          lab(q[0], 62, y - 6, { z: 11 }); lab('れい：' + q[3], 62, y + 10, { z: 8 }); lab(q[1], 152, y, { z: 11 }); lab(q[2], 206, y, { z: 22, c: q[2] === '○' ? '#BA7517' : BL });
+        });
+      }
+      if (k === 3) { // こよみ（青）と 本当の 1年（黄）が、3000年 あまりで 1日 ずれる
+        lab('3000年 あまりで 1日 ずれる', CX, 16, { c: '#fcfcfc', z: 11 }); const u = sm((t - .4) / 2.4), x1 = mix(20, 220, u), d = 10 * u;
+        g.fillStyle = YEL; g.fillRect(20, 70, x1 - 20, 10); g.fillStyle = BL; g.fillRect(20, 92, Math.max(0, x1 - 20 - d), 10);
+        lab('本当の 1年', 48, 60, { c: '#fcfcfc', z: 8 }); lab('こよみ', 38, 112, { c: '#fcfcfc', z: 8 });
+        [['今', 20], ['1000年', 87], ['2000年', 153], ['3000年', 220]].forEach(q => { g.fillStyle = '#9098a0'; g.fillRect(q[1], 122, 1, 6); lab(q[0], Math.min(214, Math.max(14, q[1])), 136, { c: '#9098a0', z: 8 }); });
+        if (u >= 1) { g.strokeStyle = '#fcfcfc'; g.lineWidth = 1; g.beginPath(); g.moveTo(210, 104); g.lineTo(210, 110); g.moveTo(220, 104); g.lineTo(220, 110); g.stroke(); lab('1日', 206, 150, { bg: YEL, z: 10 });
+          lab('だから 今も、こよみを 合わせて いる', CX, 176, { c: YEL, z: 10 }); }
+      }
+    },
+    // 太陽は 星空の 中を 1日に ほぼ 1度 進み、1年で 1周
+    sky(sc, Z, t) {
+      g.fillStyle = '#10141c'; g.fillRect(0, 0, W, H); const cx = CX, cy = 106, R = 66;
+      for (let i = 0; i < 36; i++) { const a = i * 10, b = .4 + .4 * hsh(i, 3); g.globalAlpha = b; disc(cx + vx(a) * R, cy + vy(a) * R, 1.2, '#fcfcfc'); g.globalAlpha = 1; }
+      const p = Math.min(360, Math.max(0, (t - .6) * 45)); g.strokeStyle = 'rgba(248,200,48,.55)'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, R, rad(-90), rad(p - 90)); g.stroke();
+      glow(cx + vx(p) * R, cy + vy(p) * R, 7, YEL, 1); disc(cx, cy, 9, '#378ADD'); disc(cx - 2, cy - 2, 4, '#639922'); lab('地球', cx, cy + 18, { c: '#fcfcfc', z: 8 });
+      lab(p < 360 ? Math.floor(p) + '日め' : '1年で 1周', cx, cy - 30, { c: YEL, z: 12 }); lab('太陽は 1日に ほぼ 1度', CX, 14, { c: '#fcfcfc', z: 10 });
+    },
+    // バビロニア：60が 6つで 360
+    b60(sc, Z, t) {
+      g.fillStyle = '#243042'; g.fillRect(0, 0, W, H); const cx = CX, cy = 104, R = 60;
+      for (let i = 0; i < 6; i++) { const u = sm((t - .3 - i * .35) / .3); if (u <= 0) continue; g.globalAlpha = u; g.fillStyle = i % 2 ? '#EF9F27' : YEL; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R, rad(i * 60 - 90), rad(i * 60 - 30)); g.fill(); g.globalAlpha = 1; lab('60', cx + vx(i * 60 + 30) * 38, cy + vy(i * 60 + 30) * 38, { z: 13 }); }
+      lab('バビロニア', CX, 14, { c: '#fcfcfc', z: 10 }); if (t > 2.6) lab('60が 6つで 360', CX, 184, { c: YEL, z: 13 });
+    },
+    // 時計の 60分・60秒
+    c60(sc, Z, t) {
+      g.fillStyle = '#243042'; g.fillRect(0, 0, W, H); const cx = CX, cy = 96, R = 56;
+      disc(cx, cy, R + 3, '#412402'); disc(cx, cy, R, '#F1EFE8'); g.fillStyle = '#412402';
+      for (let i = 0; i < 60; i++) { const a = i * 6, r0 = i % 5 ? R - 4 : R - 9; g.save(); g.translate(cx + vx(a) * (r0 + (R - r0) / 2), cy + vy(a) * (r0 + (R - r0) / 2)); g.rotate(rad(a)); g.fillRect(-.5, -(R - r0) / 2, i % 5 ? 1 : 2, R - r0); g.restore(); }
+      g.strokeStyle = '#412402'; g.lineCap = 'round'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + vx(t * 12) * 40, cy + vy(t * 12) * 40); g.stroke();
+      g.strokeStyle = '#378ADD'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + vx(t * 72) * 48, cy + vy(t * 72) * 48); g.stroke(); disc(cx, cy, 3, '#412402');
+      lab('1時間 ＝ 60分', 64, 176, { c: '#fcfcfc', z: 10 }); lab('1分 ＝ 60秒', 176, 176, { c: '#fcfcfc', z: 10 });
+    },
+    // 360は 2・3・4・5・6で われる
+    div(sc, Z, t) {
+      g.fillStyle = '#243042'; g.fillRect(0, 0, W, H); lab('360は 分けやすい', CX, 13, { c: '#fcfcfc', z: 10 });
+      [[2, 44, 58], [3, 120, 58], [4, 196, 58], [5, 82, 138], [6, 158, 138]].forEach((q, i) => {
+        const [n, x, y] = q, u = sm((t - .3 - i * .45) / .3); disc(x, y, 25, '#412402'); disc(x, y, 24, '#FAEEDA'); if (u <= 0) return;
+        g.strokeStyle = '#EF9F27'; g.lineWidth = 2; for (let j = 0; j < n; j++) { const a = j * 360 / n; g.beginPath(); g.moveTo(x, y); g.lineTo(x + vx(a) * 24 * u, y + vy(a) * 24 * u); g.stroke(); }
+        if (u >= 1) lab(n + 'つ → ' + 360 / n, x, y + 36, { c: YEL, z: 10 });
+      });
+    },
+    // 同じ 空：大昔（ピラミッド）と 今（3人）。k＝1：3人だけ、流れ星（いつか 見つけたら）
+    sky2(sc, Z, t) {
+      g.fillStyle = '#10141c'; g.fillRect(0, 0, W, H);
+      for (let i = 0; i < 40; i++) { g.globalAlpha = .4 + .5 * Math.abs(Math.sin(t * (.6 + hsh(i, 5)) + i)); g.fillStyle = '#fcfcfc'; g.fillRect(Math.floor(hsh(i, 7) * W), Math.floor(hsh(i, 9) * 130), hsh(i, 2) > .8 ? 2 : 1, hsh(i, 2) > .8 ? 2 : 1); } g.globalAlpha = 1;
+      g.fillStyle = '#1d2a1d'; g.fillRect(0, 168, W, 32);
+      if (!sc.k) { g.fillStyle = '#7a6440'; g.beginPath(); g.moveTo(14, 168); g.lineTo(58, 120); g.lineTo(102, 168); g.fill(); lab('大昔', 58, 184, { c: '#fcfcfc', z: 9 }); lab('今', 176, 192, { c: '#fcfcfc', z: 9 }); }
+      const x0 = sc.k ? 90 : 150; spr(SP.me[1], x0, 146, 2); spr(SP.han[1], x0 + 26, 146, 2); spr(SP.lead[1], x0 + 52, 146, 2);
+      if (sc.k) { const u = ((t - .8) % 4) / 1.1; if (u > 0 && u < 1) { const x = mix(200, 110, u), y = mix(20, 66, u); g.strokeStyle = 'rgba(252,252,252,' + (1 - u) + ')'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 26, y - 13); g.stroke(); glow(x, y, 2, YEL, 1 - u * .5); } }
+    },
+    // 説の 一覧。k＝0：大きな ？だけ（わけは 分かって いない）
+    setsu(sc, Z, t) {
+      g.fillStyle = '#243042'; g.fillRect(0, 0, W, H); lab('360の わけ', CX, 14, { c: '#fcfcfc', z: 11 });
+      if (sc.k !== 0) [['こよみ', '360日', 62, 56], ['太陽', '1日 1度', 178, 56], ['バビロニア', '60が 6つ', 62, 148], ['分けやすい', '2・3・4・5・6', 178, 148]].forEach((q, i) => {
+        const u = sm((t - .2 - i * .3) / .3); if (u <= 0) return; g.globalAlpha = u; g.fillStyle = '#F1EFE8'; rr(g, q[2] - 52, q[3] - 26, 104, 52, 6); g.fill(); g.globalAlpha = 1;
+        lab('説', q[2] - 38, q[3] - 14, { bg: '#378ADD', c: '#fcfcfc', z: 8 }); lab(q[0], q[2] + 6, q[3] - 10, { z: 10 }); lab(q[1], q[2], q[3] + 10, { z: 10 });
+      });
+      const s = sc.k === 0 ? 34 : 22; glow(CX, 102, s * .9, YEL, .3 + .15 * Math.sin(t * 3)); lab('？', CX, 102, { c: YEL, z: s * 1.6 });
+    },
     // 飛行場：東（90度）へ とび立つ道には「09」と書いてある（道は上にも右にも向けない）
     rwy(sc, Z, t) {
       const a = 300, u = sm((t - 1) / 2.2);
@@ -207,31 +311,32 @@
     B('こまった', 'ぼく、ずっと 360日だと 思ってた…。', CAL, { n: 19 }),
     Ld('にっこり', 'ははは。◯◯の 言う とおり、1年は 365日だ。', CAL, { n: 19, se: 'sur', to: 'r19' }),
     Ld('ふつう', 'アカネ、1年は 365日だ。', CAL, { n: 19, id: 'c19', se: 'sur' }),
-    Ld('ふつう', 'それに、360の わけは はっきり 分かって いないんだ。', { v: 'cake' }, { n: 19, id: 'r19' }),
+    Ld('ふつう', 'それに、360の わけは はっきり 分かって いないんだ。', { v: 'setsu', k: 0 }, { n: 19, id: 'r19' }),
     Ld('にっこり', 'ただ、アカネの 話も まるで ちがう わけじゃない。説の 一つなんだ。', { v: 'cal' }, { n: 19 }),
-    Ld('ふつう', '大昔の エジプトでは、30日の 月が 12で 360日。のこりの 5日は おまけの 日だった。', { v: 'cal' }, { n: 19 }),
+    Ld('ふつう', '大昔の エジプトでは、30日の 月が 12で 360日。のこりの 5日は おまけの 日だった。', { v: 'egy' }, { n: 19 }),
     // 版35：365 と 360 の 差は「ずれ」の 話かも、と いう 説と、うるう年（2026-12-17 持ち主）
-    Ld('ふつう', '1年を 360日と 見て、たりない 5日は 後から 足した。そう 考える 人も いる。', { v: 'cal' }, { n: 19 }),
-    B('おどろき', 'あ、それ うるう年に にてる！ 4年に 1回、2月が 1日 ふえるんですよね。', { v: 'cal' }, { n: 19 }),
-    Ld('にっこり', 'よく 知って いたな。', { v: 'cal' }, { n: 19, t2: '1年は 365日 ぴったりでは ない。本当は 365日と 4分の1 ほどだ。' }),
-    Ld('ふつう', 'だから 4年に 1度、2月29日を 足す。それでも まだ 少し ずれる。', { v: 'cal' }, { n: 19 }),
-    Ld('ふつう', 'それで、100年に 1度は 足さない。でも 400年に 1度は 足す。', { v: 'cal' }, { n: 19 }),
-    Ld('ふつう', 'それでも 3000年 あまりで 1日 ずれる。', { v: 'cal' }, { n: 19, t2: '世界は 今も、ずれを 合わせながら 回って いるんだ。' }),
-    B('おどろき', 'ぴったりには ならないんだ…。', { v: 'cal' }, { n: 19 }),
-    Ld('ふつう', 'ほかの 説も ある。太陽は 星空の 中を、1日に ほぼ 1度ずつ 進む。', { v: 'cake' }, { n: 19, t2: '1年で ぐるっと 1周。だから 円も 360に 分けた、と いう 説だ。' }),
-    Ld('ふつう', 'バビロニアの 人は、60を ひとまとまりに 数えた。60が 6つで 360だ。', { v: 'cake' }, { n: 19 }),
-    B('おどろき', 'リーダー、時計の 60分や 60秒も、そこから 来てるんですか？', { v: 'cake' }, { n: 19 }),
-    Ld('にっこり', 'そう 言われて いる。', { v: 'cake' }, { n: 19, t2: 'それに 360は、2でも 3でも 4でも 5でも 6でも われる。分けやすいんだ。' }),
-    Ld('にっこり', '大昔の 人も、今の おれたちと 同じ 空を 見上げて、考えたんだろうな。', { v: 'cake' }, { n: 19 }),
-    Ld('ふつう', 'どれが 本当か、今も だれにも 分からない。おれも 知らない。', { v: 'cake' }, { n: 19 }),
-    { n: 19, f: () => B('こまった', 'ごめん、◯◯。聞いた 話を、たしかめずに 言ったよ。' + (pick.s19 ? '気づいて くれて ありがとう。' : '次は 先に たしかめるね。'), { v: 'cake' }) },
-    Ld('こまった', 'おれも 前に、聞いた 話を そのまま 年下の 子に 教えて、後で 直した。', { v: 'cake' }, { n: 19 }),
+    Ld('ふつう', '1年を 360日と 見て、たりない 5日は 後から 足した。そう 考える 人も いる。', { v: 'egy', add: 1 }, { n: 19 }),
+    B('おどろき', 'あ、それ うるう年に にてる！ 4年に 1回、2月が 1日 ふえるんですよね。', { v: 'leap', k: 0 }, { n: 19 }),
+    Ld('にっこり', 'よく 知って いたな。', { v: 'leap', k: 1 }, { n: 19, t2: '1年は 365日 ぴったりでは ない。本当は 365日と 4分の1 ほどだ。' }),
+    Ld('ふつう', 'だから 4年に 1度、2月29日を 足す。それでも まだ 少し ずれる。', { v: 'leap', k: 2, r: 1 }, { n: 19 }),
+    Ld('ふつう', 'それで、100年に 1度は 足さない。でも 400年に 1度は 足す。', { v: 'leap', k: 2, r0: 1 }, { n: 19 }),
+    Ld('ふつう', 'それでも 3000年 あまりで 1日 ずれる。', { v: 'leap', k: 3 }, { n: 19, t2: '世界は 今も、ずれを 合わせながら 回って いるんだ。' }),
+    B('おどろき', 'ぴったりには ならないんだ…。', { v: 'leap', k: 3 }, { n: 19 }),
+    Ld('ふつう', 'ほかの 説も ある。太陽は 星空の 中を、1日に ほぼ 1度ずつ 進む。', { v: 'sky' }, { n: 19, t2: '1年で ぐるっと 1周。だから 円も 360に 分けた、と いう 説だ。' }),
+    Ld('ふつう', 'バビロニアの 人は、60を ひとまとまりに 数えた。60が 6つで 360だ。', { v: 'b60' }, { n: 19 }),
+    B('おどろき', 'リーダー、時計の 60分や 60秒も、そこから 来てるんですか？', { v: 'c60' }, { n: 19 }),
+    Ld('にっこり', 'そう 言われて いる。', { v: 'c60' }, { n: 19 }),
+    Ld('にっこり', 'それに 360は、2でも 3でも 4でも 5でも 6でも われる。分けやすいんだ。', { v: 'div' }, { n: 19 }),
+    Ld('にっこり', '大昔の 人も、今の おれたちと 同じ 空を 見上げて、考えたんだろうな。', { v: 'sky2' }, { n: 19 }),
+    Ld('ふつう', 'どれが 本当か、今も だれにも 分からない。おれも 知らない。', { v: 'setsu' }, { n: 19 }),
+    { n: 19, f: () => B('こまった', 'ごめん、◯◯。聞いた 話を、たしかめずに 言ったよ。' + (pick.s19 ? '気づいて くれて ありがとう。' : '次は 先に たしかめるね。'), { v: 'setsu' }) },
+    Ld('こまった', 'おれも 前に、聞いた 話を そのまま 年下の 子に 教えて、後で 直した。', { v: 'setsu' }, { n: 19 }),
     Ld('ふつう', 'では ◯◯。360の わけは、どっちだ？', { v: 'cake' }, { n: 19, id: 'q19', act: 'quiz', opts: ['1年が 360日だから', 'はっきりとは 分かって いない'], ok: 1, hit: 'o19', miss: 'x19' }),
     Ld('ふつう', 'おしい。説は いくつも あって、まだ 決まって いない。', CAL, { n: 19, id: 'x19', to: 'q19', dk: { t: 'それで いい。分からない 事は、分からないと 言おう。', t2: 'じつは、だれにも はっきり 分かって いないんだ。', to: 'm19' } }),
-    Ld('にっこり', 'そうだ。分からない 事を 分からないと 言える。それも 力だ。', { v: 'cake' }, { n: 19, id: 'o19' }),
-    Ld('にっこり', 'いつか ◯◯と アカネで 本当の わけを 見つけたら、おれにも 教えて くれるか。', { v: 'cake' }, { n: 19, id: 'm19' }),
-    B('にっこり', 'はい！ ◯◯、いっしょに 見つけようね。', { v: 'cake' }, { n: 19 }),
-    Ld('にっこり', 'アカネ、続きを たのむ。', { v: 'cake' }, { n: 19, id: 'k19' }),
+    Ld('にっこり', 'そうだ。分からない 事を 分からないと 言える。それも 力だ。', { v: 'setsu' }, { n: 19, id: 'o19' }),
+    Ld('にっこり', 'いつか ◯◯と アカネで 本当の わけを 見つけたら、おれにも 教えて くれるか。', { v: 'sky2', k: 1 }, { n: 19, id: 'm19' }),
+    B('にっこり', 'はい！ ◯◯、いっしょに 見つけようね。', { v: 'sky2', k: 1 }, { n: 19 }),
+    Ld('にっこり', 'アカネ、続きを たのむ。', { v: 'sky2', k: 1 }, { n: 19, id: 'k19' }),
     { n: 20, id: 'ask20', who: 'me', ex: 'ふつう', t: '', sc: dl('T3', { a: 0, nums: ND, doors: 1, open: 270 }), act: 'ask', done: 'aft22', nb: '先へ 進む', opts: ['度は どこで 使うの？', '数字は 何の 役に 立つの？', '左へ 回ったら どうなるの？'] },
     { n: 21, f: () => B('にっこり', ['飛行場だよ。東へ とび立つ 道には「09」と 書いて ある。90度の 事だよ。', '東と 南の 間も、数字なら ぴたりと 言えるよ。', '360から へって いくよ。西へは 左回りの 方が 近いね。'][pick.q || 0],
         [{ v: 'rwy' }, dl('T3', { a: 135, nums: N3, num: 1, deg: 1 }), dl('T3', { ccw: 1, nums: N3, num: 1, deg: 1 })][pick.q || 0], { to: 'ask20' }) },

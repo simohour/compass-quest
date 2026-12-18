@@ -185,6 +185,7 @@ Object.assign(VIEW, {
       const u = Z.got != null ? sm((t - Z.got) / 1) : 0; if (Z.got == null) Z.hit = [JP[0], JP[1], 9];
       comp(mix(200, JP[0], u), mix(150, JP[1], u), mix(20, 11, u), RD, u >= 1 ? RD : 40 + Math.sin(t * 2) * 25 * (1 - u) + (RD - 40) * u, 0, { noStr: 1 });
     }
+    if (sc.hold) { glow(JP[0], JP[1], 13, YE, .35 + .2 * Math.sin(t * 4)); comp(JP[0], JP[1], 11, RD, RD + Math.sin(t * 9) * Math.exp(-t * 1.6) * 30, 0, { noStr: 1 }); lab('コンパス', JP[0] + 34, JP[1] + 16, { bg: '#fcfcfc', z: 9 }); } // 版37：はりが 地球の 力の すじと 手を つなぐ（クエスト2の 17番）
     if (sc.wedge) { wedge(JP[0], JP[1], YD, DEC, 30); zoomP(162, 96, 74, 96, YA, DEC, '北の ずれ'); }
     if (k === 'gap') { // 2本の 間を 指で なぞる（かくだいの 中）。なぞった あとは だいだい色
       if (Z.tr && Z.tr.length > 1) { g.strokeStyle = 'rgba(239,159,39,.9)'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); Z.tr.forEach(p => g.lineTo(p[0], p[1])); g.stroke(); }
