@@ -31,6 +31,7 @@ function spr(rows, x, y, s, pal) {
   x = Math.round(x); y = Math.round(y);
   rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const c = (pal && pal[r[i]]) || PAL[r[i]]; if (c) { g.fillStyle = c; g.fillRect(x + i * s, y + j * s, s, s); } } });
 }
+function line2(Z, t) { const two = !!(S && S.t2 && !Z.p2 && !Z.q); return [two, two ? t - (Z.t2s == null ? (Z.t2s = t) : Z.t2s) : 0]; } // 版38：2まいめの セリフを 見せて いる 時か（絵を かえる）と、その 時からの 秒
 function disc(x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, Math.max(0, r), 0, 7); g.fill(); }
 function glow(x, y, r, c, a) { if (a <= 0) return; g.globalAlpha = a * .3; disc(x, y, r * 1.9, c); g.globalAlpha = a * .55; disc(x, y, r * 1.35, c); g.globalAlpha = a; disc(x, y, r, c); g.globalAlpha = 1; }
 function dots(x, y, a, L, c) { g.fillStyle = c || '#E24B4A'; for (let d = 0; d < L; d += 6) g.fillRect(Math.round(x + vx(a) * d) - 1, Math.round(y + vy(a) * d) - 1, 3, 3); } // 点線
@@ -363,7 +364,7 @@ function go(k) {
   speak(tx || (jm === k && m ? m.join(' ') : ''), S.who, q && [q, ans], S.tip && tipOn);
   if (S.tip) later(tipOn, voiceOn && window.speechSynthesis ? 3000 + ((q || '') + tx).length * 300 : 300 + tx.length * 100); // 声が出ない時や、読み終わりの知らせが来ない機種でも 出す
   if (q) later(ans, voiceOn && window.speechSynthesis ? 1500 + q.length * 260 : 600 + q.length * 170); // 声が出ない機種でも進む
-  $('no').textContent = PLAY ? (S.n ? '' : 'コンパスクエスト 第1章（版37）') : S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版37）'; // 版の番号：スマホが古い版を出していないか見分ける
+  $('no').textContent = PLAY ? (S.n ? '' : 'コンパスクエスト 第1章（版37）') : S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版38）'; // 版の番号：スマホが古い版を出していないか見分ける
   ACT[S.act || 'next']();
   if (q || S.t2) { // 質問 → 答え → （あれば）2まいめ。2まいめを読むまで、ボタンは出さない
     const f = tapFn; if (S.t2) $('ctl').style.visibility = 'hidden';
@@ -373,6 +374,29 @@ function go(k) {
       if (f) f();
     };
   } else $('ctl').style.visibility = '';
+}
+// 版38：質問の ボタンの 小さい 絵（関門3の コンテで「3つの 質問（小さい 絵つき）」と 決めて いたのに、まだ 字だけ だった）。c＝24×24 の 下書き
+const ICO = {
+  needle: (c, hi) => { c.lineCap = 'round'; c.lineWidth = 4; if (hi) { c.fillStyle = 'rgba(248,200,48,.5)'; c.beginPath(); c.arc(6, 18, 6, 0, 7); c.fill(); } c.strokeStyle = '#B4B2A9'; c.beginPath(); c.moveTo(12, 12); c.lineTo(5, 19); c.stroke(); c.strokeStyle = '#E24B4A'; c.beginPath(); c.moveTo(12, 12); c.lineTo(19, 5); c.stroke(); c.fillStyle = '#412402'; c.beginPath(); c.arc(12, 12, 2, 0, 7); c.fill(); },
+  gray: c => ICO.needle(c, 1),
+  scroll: c => { c.fillStyle = '#E9D9B0'; c.fillRect(4, 4, 16, 16); c.fillStyle = '#B89C66'; c.fillRect(3, 2, 18, 3); c.fillRect(3, 19, 18, 3); c.fillStyle = '#412402'; c.font = 'bold 13px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', 12, 13); },
+  stone: c => { c.fillStyle = '#5f646c'; c.fillRect(6, 4, 12, 18); c.fillStyle = '#c9ced6'; c.fillRect(8, 6, 8, 14); c.fillStyle = '#F8C830'; c.fillRect(10, 9, 4, 6); },
+  sun: c => { c.strokeStyle = '#EF9F27'; c.lineWidth = 2; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; c.beginPath(); c.moveTo(12 + Math.cos(a) * 8, 12 + Math.sin(a) * 8); c.lineTo(12 + Math.cos(a) * 11, 12 + Math.sin(a) * 11); c.stroke(); } c.fillStyle = '#F8C830'; c.beginPath(); c.arc(12, 12, 6, 0, 7); c.fill(); },
+  comp: c => { c.fillStyle = '#854F0B'; c.beginPath(); c.arc(12, 12, 11, 0, 7); c.fill(); c.fillStyle = '#F1EFE8'; c.beginPath(); c.arc(12, 12, 9, 0, 7); c.fill(); c.lineCap = 'round'; c.lineWidth = 3; c.strokeStyle = '#B4B2A9'; c.beginPath(); c.moveTo(12, 12); c.lineTo(7, 17); c.stroke(); c.strokeStyle = '#E24B4A'; c.beginPath(); c.moveTo(12, 12); c.lineTo(17, 7); c.stroke(); },
+  rise: c => { c.fillStyle = '#F8C830'; c.beginPath(); c.arc(12, 16, 7, Math.PI, 0); c.fill(); c.fillStyle = '#3B6D11'; c.fillRect(1, 16, 22, 6); c.strokeStyle = '#EF9F27'; c.lineWidth = 2; [-2.4, -1.57, -.7].forEach(a => { c.beginPath(); c.moveTo(12 + Math.cos(a) * 9, 16 + Math.sin(a) * 9); c.lineTo(12 + Math.cos(a) * 12, 16 + Math.sin(a) * 12); c.stroke(); }); },
+  hand: c => { c.fillStyle = '#FAEEDA'; c.fillRect(7, 11, 11, 10); [8, 11, 14].forEach(x => c.fillRect(x, 3, 3, 9)); c.fillRect(17, 6, 3, 7); c.fillRect(3, 12, 5, 3); c.fillStyle = '#F8C830'; c.fillRect(0, 21, 24, 3); },
+  ship: c => { c.fillStyle = '#378ADD'; c.fillRect(0, 18, 24, 6); c.fillStyle = '#633806'; c.beginPath(); c.moveTo(3, 16); c.lineTo(21, 16); c.lineTo(18, 20); c.lineTo(6, 20); c.fill(); c.fillRect(11, 3, 2, 13); c.fillStyle = '#F1EFE8'; c.beginPath(); c.moveTo(13, 4); c.lineTo(20, 15); c.lineTo(13, 15); c.fill(); },
+  dial: c => { c.fillStyle = '#F1EFE8'; c.beginPath(); c.arc(12, 12, 10, 0, 7); c.fill(); c.fillStyle = 'rgba(239,159,39,.8)'; c.beginPath(); c.moveTo(12, 12); c.arc(12, 12, 10, -Math.PI / 2, Math.PI / 4); c.fill(); c.strokeStyle = '#412402'; c.lineWidth = 2; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; c.beginPath(); c.moveTo(12 + Math.cos(a) * 7, 12 + Math.sin(a) * 7); c.lineTo(12 + Math.cos(a) * 10, 12 + Math.sin(a) * 10); c.stroke(); } },
+  ccw: c => { c.strokeStyle = '#85B7EB'; c.lineWidth = 3; c.beginPath(); c.arc(12, 13, 8, -0.3, Math.PI * 1.35); c.stroke(); c.fillStyle = '#85B7EB'; c.beginPath(); c.moveTo(1, 7); c.lineTo(9, 7); c.lineTo(4, 14); c.fill(); },
+  star: c => { c.fillStyle = '#F8C830'; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 4.5 : 11, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(12 + Math.cos(a) * r, 13 + Math.sin(a) * r); } c.fill(); },
+  two: c => { c.lineCap = 'round'; c.lineWidth = 3; c.strokeStyle = '#F8C830'; c.beginPath(); c.moveTo(12, 22); c.lineTo(15, 2); c.stroke(); c.strokeStyle = '#E24B4A'; c.beginPath(); c.moveTo(12, 22); c.lineTo(6, 3); c.stroke(); },
+  time: c => { c.fillStyle = '#854F0B'; c.fillRect(5, 2, 14, 3); c.fillRect(5, 19, 14, 3); c.fillStyle = '#E6F1FB'; c.beginPath(); c.moveTo(7, 5); c.lineTo(17, 5); c.lineTo(12, 12); c.lineTo(17, 19); c.lineTo(7, 19); c.lineTo(12, 12); c.fill(); c.fillStyle = '#F8C830'; c.beginPath(); c.moveTo(9, 19); c.lineTo(15, 19); c.lineTo(12, 14); c.fill(); },
+  core: c => { c.fillStyle = '#378ADD'; c.beginPath(); c.arc(12, 12, 11, 0, 7); c.fill(); c.fillStyle = '#BA7517'; c.beginPath(); c.arc(12, 12, 8, 0, 7); c.fill(); c.fillStyle = '#EF9F27'; c.beginPath(); c.arc(12, 12, 5, 0, 7); c.fill(); c.fillStyle = '#F8C830'; c.beginPath(); c.arc(12, 12, 2.5, 0, 7); c.fill(); },
+  dipper: c => { c.fillStyle = '#fcfcfc'; [[21, 18], [17, 16], [13, 15], [9, 16], [8, 21], [3, 21], [3, 16]].forEach(p => c.fillRect(p[0] - 1, p[1] - 1, 2.5, 2.5)); c.fillStyle = '#F8C830'; c.beginPath(); c.arc(4, 4, 2.5, 0, 7); c.fill(); c.fillStyle = 'rgba(248,200,48,.7)'; [7, 10, 13].forEach(y => c.fillRect(3, y, 1.5, 1.5)); },
+};
+function icoOn(b, k) { // ボタンの 左に 小さい 絵（下書き 24×24 を 2ばいの こさで）
+  const f = ICO[k]; if (!f) return; const v = document.createElement('canvas'); v.width = v.height = 48; v.className = 'ico'; const c = v.getContext('2d'); c.scale(2, 2); f(c);
+  const sp = document.createElement('span'); sp.append(...b.childNodes); b.append(v, sp); b.classList.add('wico'); // 字は 1つの かたまりに（ふりがなの 所で 切れない ように）
 }
 const btn = (label, fn, snd = 'ok') => { const b = document.createElement('button'); b.innerHTML = label; b.onclick = e => { se(snd); fn(e); }; return b; };
 const row = (...bs) => { const r = document.createElement('div'); r.className = 'row'; r.append(...bs); $('ctl').append(r); };
@@ -423,7 +447,7 @@ const ACT = {
   ask() { // 質問をえらぶ。次のコマで、きみの声 → 答えの声。答えの後は このコマへ もどる（to）。何回でも 聞ける。聞いた質問には ✓。1つ聞いたら［あるく］など（nb）で 先へ（done）。全部に ✓ が ついたら 自動で 先へ（版21）
     const sn = pick['as' + cur] = pick['as' + cur] || {}, NP = Math.ceil(S.opts.length / 3), pg = (pick['ap' + cur] || 0) % NP; // 質問が 4つより 多い 時は 3つずつ 見せて［ほかの 質問 ▶］で めくる（版37。小さい 画面に 入れる ため）
     if (S.opts.every((o, k) => sn[k])) return later(() => go(idx(S.done)), 300);
-    S.opts.forEach((o, k) => { if (NP > 1 && Math.floor(k / 3) !== pg) return; $('ctl').append(btn((sn[k] ? '✓ ' : '') + o, () => { pick.q = k; sn[k] = 1; askQ = o; next(); })); });
+    S.opts.forEach((o, k) => { if (NP > 1 && Math.floor(k / 3) !== pg) return; const b = btn((sn[k] ? '✓ ' : '') + o, () => { pick.q = k; sn[k] = 1; askQ = o; next(); }); if (S.ico) icoOn(b, S.ico[k]); $('ctl').append(b); });
     const tail = [];
     if (NP > 1) { const mo = btn('ほかの 質問 ▶', () => { pick['ap' + cur] = pg + 1; $('ctl').innerHTML = ''; ACT.ask(); }, 'nx'); mo.className = 'dk'; mo.id = 'askmore'; tail.push(mo); }
     if (Object.keys(sn).length) { const no = btn(S.nb || 'あるく', () => go(idx(S.done))); no.className = 'dk'; tail.push(no); } // nb＝先へ 進む ボタンの 字（無ければ「あるく」。2026-12-16 持ち主の 指示で「質問は ない」から 変えた）。「わからない」と 同じ 小さめの ボタン
@@ -829,10 +853,16 @@ const VIEW = {
     }
     if (sc.k === 1) { g.fillStyle = '#C0DD97'; g.fillRect(0, 0, W, H); trees(CX, CY, [0, 180], 5, 125); glow(CX, 92, 27 + Math.sin(t * 3) * 2, '#F8C830', .5); spr(STONE, CX - 25, 64, 5, { r: '#E24B4A' }); mist(0, 0, W, H, .62 - .5 * sm(t / 3), t); veil(.5 - sm(t / 3)); } // ともすと きりが晴れる
     if (sc.k === 3) { g.fillStyle = '#10141c'; g.fillRect(0, 0, W, H); comp(CX, 100, 58, 0, 300, Math.sin(t * 9) * Math.exp(-t * 1.5) * .3, { noStr: 1 }); // はいいろの はしは 南（北は 上に しない）
-      lab('北', CX + vx(300) * 76, 100 + vy(300) * 76, { c: '#fcfcfc', bg: '#E24B4A', z: 12 }); if (t > 1) lab('南', CX + vx(120) * 76, 100 + vy(120) * 76, { bg: '#fcfcfc', z: 12 }); }
+      const [two, t2] = line2(Z, t);
+      if (two) { g.fillStyle = '#10141c'; g.fillRect(0, 0, W, H); g.fillStyle = '#854F0B'; rr(g, 50, 30, 140, 140, 4); g.fill(); g.fillStyle = '#BA7517'; rr(g, 56, 36, 128, 128, 3); g.fill(); g.strokeStyle = '#854F0B'; g.lineWidth = 2; g.beginPath(); g.arc(CX, 100, 34, 0, 7); g.stroke(); // 版38：2行め「昔は、南を 指す 方を 見て いた」＝昔の 中国の 方位の 道具（板の 上の さじ。持つ 所が 南を 指す）
+        const a = 120 + 40 * Math.sin(t2 * 5) * Math.exp(-t2 * 1.6); g.save(); g.translate(CX, 100); g.rotate(rad(a)); g.fillStyle = '#5F5E5A'; g.beginPath(); g.ellipse(0, 10, 13, 18, 0, 0, 7); g.fill(); g.fillStyle = '#888780'; g.beginPath(); g.ellipse(-3, 6, 6, 9, 0, 0, 7); g.fill(); g.fillStyle = '#5F5E5A'; g.fillRect(-3, -38, 6, 34); g.restore();
+        if (t2 > 1.2) { lab('南', CX + vx(120) * 70, 100 + vy(120) * 70, { bg: '#fcfcfc', z: 12 }); lab('昔の 中国の 方位の 道具', CX, 186, { c: '#fcfcfc', z: 9 }); } }
+      else { lab('北', CX + vx(300) * 76, 100 + vy(300) * 76, { c: '#fcfcfc', bg: '#E24B4A', z: 12 }); if (t > 1) lab('南', CX + vx(120) * 76, 100 + vy(120) * 76, { bg: '#fcfcfc', z: 12 }); } }
     if (sc.k === 4) { g.fillStyle = '#243042'; g.fillRect(0, 0, W, H); g.fillStyle = '#E9D9B0'; rr(g, 40, 40, 160, 110, 6); g.fill(); g.fillStyle = '#B89C66'; g.fillRect(34, 36, 8, 118); g.fillRect(198, 36, 8, 118); // 昔の まき物と ？
       g.strokeStyle = '#8a7a58'; g.lineWidth = 1; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(170 - i * 22, 52); g.lineTo(170 - i * 22, 138); g.stroke(); }
-      glow(CX, 95, 22, '#F8C830', .25 + .1 * Math.sin(t * 3)); lab('？', CX, 95, { c: '#412402', z: 40 }); lab('昔の 中国', CX, 172, { c: '#fcfcfc', z: 11 }); lab('考えた 人は 分からない', CX, 188, { c: '#fcfcfc', z: 9 }); }
+      const [two] = line2(Z, t); lab('昔の 中国', CX, 172, { c: '#fcfcfc', z: 11 }); // 版38：1行めは まき物だけ。2行め「名前は 分かって いない」で ？と 字を 出す（前は 1行めで 答えを 先に 出して いた）
+      if (two) { glow(CX, 95, 22, '#F8C830', .25 + .1 * Math.sin(t * 3)); lab('？', CX, 95, { c: '#412402', z: 40 }); lab('考えた 人は 分からない', CX, 188, { c: '#fcfcfc', z: 9 }); }
+      else { g.fillStyle = '#6b5a3a'; for (let i = 0; i < 5; i++) for (let j = 0; j < 7; j++) if (hsh(i * 7 + j, 2) > .25) g.fillRect(156 - i * 22 + 4, 58 + j * 11, 6, 6); } }
     if (sc.k === 5) { g.fillStyle = '#C0DD97'; g.fillRect(0, 0, 120, H); g.fillStyle = '#10141c'; g.fillRect(120, 0, 120, H); // 昼の 太陽と 夜の 星
       glow(60, 70, 18 + Math.sin(t * 3), '#F8C830', 1); lab('太陽', 60, 104, { bg: '#fcfcfc', z: 11 }); for (let i = 0; i < 18; i++) { g.fillStyle = '#fcfcfc'; g.globalAlpha = .4 + .5 * Math.abs(Math.sin(t + i)); g.fillRect(124 + hsh(i, 3) * 112 | 0, hsh(i, 4) * 150 | 0, 1, 1); } g.globalAlpha = 1;
       star5(180, 64, 9, 1); lab('星', 180, 90, { bg: '#fcfcfc', z: 11 }); spr(MEF, 48, 150, 2); spr(MEF, 168, 150, 2); }
@@ -933,7 +963,7 @@ const Q1 = [
   { n: 15, f: () => pick.a14 == null || pick.a14 === PL.B.N
       ? { who: 'han', ex: 'にっこり', t: LOK, sc: { v: 'bird', p: 'B', tags: 1, dot: 1, hl: 1 }, se: 'good' }
       : { who: 'han', ex: 'ふつう', t: 'おしい。赤いはりを もう 1回 見て みよう。', t2: pick.a14 < 0 ? '' : 'ぼくも 初めは かんで 道を えらんで、まよったんだ。', sc: { v: 'bird', p: 'B', tags: 1, dot: 1, ndl: 1 }, act: 'road', key: 'a14', stay: 1, se: 'bad' } }, // t2＝班長の失敗談（きみの外れのフォロー）
-  { n: 16, id: 'ask16', who: 'me', ex: 'ふつう', t: '', sc: { v: 'walk', d: 135, N0: 135, N1: 135 }, act: 'ask', done: 'aft18', opts: ['赤いはりは なぜ 北を 指すの？', 'コンパスは だれが 考えたの？', '北へ 行くと 何が あるの？', 'はいいろの 方の はしは？', 'コンパスが ない 時は どうするの？', 'ぼくにも 持たせて！'] }, // 版37：後の 話の たねに なる 質問を 足した（2026-12-18 持ち主「この後のミッションで出てくる質問や小ネタに繋がるような質問や回答を」）
+  { n: 16, id: 'ask16', who: 'me', ex: 'ふつう', t: '', sc: { v: 'walk', d: 135, N0: 135, N1: 135 }, act: 'ask', ico: ['needle', 'scroll', 'stone', 'gray', 'sun', 'comp'], done: 'aft18', opts: ['赤いはりは なぜ 北を 指すの？', 'コンパスは だれが 考えたの？', '北へ 行くと 何が あるの？', 'はいいろの 方の はしは？', 'コンパスが ない 時は どうするの？', 'ぼくにも 持たせて！'] }, // 版37：後の 話の たねに なる 質問を 足した（2026-12-18 持ち主「この後のミッションで出てくる質問や小ネタに繋がるような質問や回答を」）
   { n: 17, f: () => { const q = Math.max(0, pick.q || 0), A = [ // [答え, 2行め, 絵]。2行めは 後の 場面の たね（答えは 先に 言わない）
       ['はりは じしゃく。地球の 北に 引かれるんだ。', 'くわしい しくみは、ぼくも まだ べんきょうして いる ところなんだ。', 0], // → 四つの 方位（はりと 地球）、星の北と はりの北
       ['昔の 中国で 生まれたと 言われて いるよ。', 'でも、最初に 考えた 人の 名前は 分かって いないんだ。', 4], // → 昔話の 指南魚（仙人）

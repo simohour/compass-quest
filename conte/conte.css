@@ -28,6 +28,8 @@ rt{font-size:9px}
 button,input{font:inherit;font-size:18px;color:#fcfcfc;background:#000;border:3px solid #fcfcfc;border-radius:8px;padding:8px;min-height:48px;touch-action:manipulation;-webkit-appearance:none;appearance:none}
 input{user-select:text;-webkit-user-select:text}
 button:active{background:#fcfcfc;color:#000}
+button.wico{display:flex;align-items:center;justify-content:center;gap:6px}
+.ico{width:24px;height:24px;flex:none;background:#243042;border-radius:4px}
 button:disabled{opacity:.4}
 button.dk{min-height:40px;padding:4px 8px;font-size:15px;border-width:2px;color:#9098a0;border-color:#9098a0}
 button.on{background:#f8c830;color:#000;border-color:#f8c830}
