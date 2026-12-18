@@ -335,32 +335,12 @@
         g.fillStyle = '#243042'; g.fillRect(0, 0, W, H); const cx = CX, cy = 104, N = 300; // 北は 画面の 上に しない
         for (let i = 31; i >= 0; i--) { const a = N + i * 11.25, L = i % 8 === 0 ? 70 : i % 4 === 0 ? 56 : i % 2 === 0 ? 42 : 32, w = i % 4 === 0 ? 9 : 5; g.fillStyle = i === 0 ? RED : i % 8 === 0 ? '#F1EFE8' : i % 4 === 0 ? '#B4B2A9' : i % 2 === 0 ? '#378ADD' : '#85B7EB';
           g.beginPath(); g.moveTo(cx + vx(a) * L, cy + vy(a) * L); g.lineTo(cx + vx(a + 90) * w, cy + vy(a + 90) * w); g.lineTo(cx, cy); g.lineTo(cx + vx(a - 90) * w, cy + vy(a - 90) * w); g.fill(); }
-        disc(cx, cy, 5, '#F8C830'); if (!sc.deg) lab('北', cx + vx(N) * 82, cy + vy(N) * 82, NL);
-        if (sc.box) { const i = Math.floor(t * 4) % 32, a = N + i * 11.25; glow(cx + vx(a) * 60, cy + vy(a) * 60, 5, YEL, 1); lab(String(i + 1), 214, 178, { c: YEL, z: 16 }); }
+        disc(cx, cy, 5, '#F8C830'); lab('北', cx + vx(N) * 84, cy + vy(N) * 84, NL);
         if (sc.nm) lab('トラモンターナ（山の 向こうの 風）', CX, 184, { bg: '#fcfcfc', z: 10 });
-        if (sc.deg) [0, 90, 180, 270].forEach(d => lab(d ? d + '度' : '北 0度', cx + vx(N + d) * 90, cy + vy(N + d) * 82, d ? { bg: YEL, z: 9 } : NL));
-        T(sc.box ? 'じゅんに 32の 名前を 言う' : '32の 方位');
-      }
-      if (k === 'star') { // 星が 海から 出て、反対の 海へ しずむ。出る 所と しずむ 所に 印
-        sky(50, 120); sea(130, '#123a60'); const P = [[.15, 6], [.45, 4], [.75, 5]];
-        P.forEach((p, i) => { const u = (t * .12 + p[0]) % 1, a = Math.PI * u, x = CX + Math.cos(Math.PI - a) * 104, y = 130 - Math.sin(a) * (52 + i * 16); star5(x, y, p[1], 1); g.fillStyle = YEL; g.fillRect(CX + 104 - 2, 126 - i * 3, 4, 2); g.fillRect(CX - 104 - 2, 126 - i * 3, 4, 2); });
-        lab('出る 所', 206, 144, { c: '#fcfcfc', z: 9 }); lab('しずむ 所', 34, 144, { c: '#fcfcfc', z: 9 }); boat(CX, 150 + Math.sin(t * 1.6) * 2, .8); T('星で 方位を 知る');
-      }
-      if (k === 'voy') { // ハワイ → タヒチ。地図の 北の 向きは かかない
-        sea(0); const A = [36, 60], B = [206, 142], u = sm((t - .4) / 3);
-        [[A, 'ハワイ'], [B, 'タヒチ']].forEach(q => { g.fillStyle = '#639922'; g.beginPath(); g.ellipse(q[0][0], q[0][1], 12, 7, .3, 0, 7); g.fill(); lab(q[1], q[0][0], q[0][1] + 18, { bg: '#fcfcfc', z: 10 }); });
-        g.fillStyle = '#fcfcfc'; for (let d = 0; d < u; d += .04) { const x = mix(A[0], B[0], d), y = mix(A[1], B[1], d) - Math.sin(Math.PI * d) * 30; g.fillRect(x - 1, y - 1, 3, 3); }
-        const x = mix(A[0], B[0], u), y = mix(A[1], B[1], u) - Math.sin(Math.PI * u) * 30; boat(x, y + 4, .4); star5(110, 22, 5, 1); bird(150, 40, .8);
-        T('1976年'); if (u >= 1) lab('およそ 4000キロ', CX, 184, { bg: YEL, z: 12 });
-      }
-      if (k === 'isl') { sea(0, '#123a60'); [[40, 60], [190, 46], [70, 150], [176, 128], [124, 92]].forEach((p, i) => { g.fillStyle = '#639922'; g.beginPath(); g.ellipse(p[0], p[1], 6 + i % 3 * 3, 4, 0, 0, 7); g.fill(); }); Q(CX, 100, 46); T('初めは どうやって？'); }
-      if (k === 'aus') { // 人の まわりに 東西南北。西の 足に あり（北は 左上）
-        g.fillStyle = '#C9A36A'; g.fillRect(0, 0, W, H); const cx = CX, cy = 100, N = 315; spr(SP.me[0], cx - 24, cy - 40, 4);
-        [['北', 0], ['東', 90], ['南', 180], ['西', 270]].forEach(q => lab(q[0], cx + vx(N + q[1]) * 78, cy + vy(N + q[1]) * 70, q[1] ? { bg: '#fcfcfc', z: 12 } : { c: '#fcfcfc', bg: RED, z: 12 }));
-        const ax = cx - 7 + Math.sin(t * 3) * 1.5, ay = cy + 5; g.fillStyle = '#10141c'; disc(ax, ay, 2, '#10141c'); disc(ax + 3, ay, 1.6, '#10141c'); disc(ax - 3, ay + 1, 1.6, '#10141c');
-        if (!sc.q) { g.fillStyle = '#fcfcfc'; rr(g, 120, 10, 112, 30, 6); g.fill(); lab('西の 足に ありが いるよ', 176, 25, { z: 9 }); }
-        else { lab('右？ 左？', 192, 30, { bg: '#fcfcfc', z: 11 }); g.strokeStyle = '#412402'; g.lineWidth = 2; g.beginPath(); g.moveTo(160, 20); g.lineTo(224, 40); g.stroke(); }
-        T(''); lab('オーストラリア', 54, 186, { bg: '#fcfcfc', z: 9 });
+        if (sc.fl) { const fx = cx + vx(N) * 60, fy = cy + vy(N) * 60; g.save(); g.translate(fx, fy); g.rotate(rad(N)); g.fillStyle = YEL; g.strokeStyle = '#633806'; g.lineWidth = 1; // 北の 花の 印（百合の 形）
+          g.beginPath(); g.ellipse(0, -10, 5, 13, 0, 0, 7); g.fill(); g.stroke(); [-1, 1].forEach(sd => { g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(sd * 16, -4, sd * 13, -16); g.quadraticCurveTo(sd * 8, -6, 0, 0); g.fill(); g.stroke(); }); g.fillRect(-7, 1, 14, 4); g.strokeRect(-7, 1, 14, 4); g.restore();
+          if (!sc.q) { lab('T', 196, 152, { c: '#fcfcfc', z: 18 }); lab('→ 花？', 216, 152, { c: '#fcfcfc', z: 10 }); lab('王の 家の 印？', 196, 176, { c: '#fcfcfc', z: 10 }); } else Q(196, 160, 34); }
+        T(sc.fl ? '北の 花の 印' : '32の 方位');
       }
       if (k === 'sun') { // くもりの 海。すき通った 石を 空に かざすと、雲の 向こうの 太陽の 向きが 分かる
         g.fillStyle = '#5F6B78'; g.fillRect(0, 0, W, 130); sea(130, '#2b4a66'); const sx = 186, sy = 40;
@@ -371,21 +351,57 @@
         if (sc.fd && t > 1.8) lab('太陽は ここ', sx, sy + 24, { bg: YEL, z: 9 }); if (sc.q) Q(196, 86, 34);
         T('太陽の 石');
       }
-      if (k === 'god') { // アラスカ → ニュージーランド、休まず 飛ぶ
-        sea(0); const A = [42, 34], B = [196, 168], u = sm((t - .4) / 3.4);
-        [[A, 'アラスカ', 0], [B, 'ニュージーランド', -22]].forEach(q => { g.fillStyle = '#639922'; g.beginPath(); g.ellipse(q[0][0], q[0][1], 18, 9, .4, 0, 7); g.fill(); lab(q[1], q[0][0] + 16 + q[2], q[0][1] + (q[2] ? -16 : 18), { bg: '#fcfcfc', z: 9 }); });
-        g.fillStyle = '#fcfcfc'; for (let d = 0; d < u; d += .035) { const x = mix(A[0], B[0], d) + Math.sin(Math.PI * d) * 40, y = mix(A[1], B[1], d); g.fillRect(x - 1, y - 1, 2, 2); }
-        bird(mix(A[0], B[0], u) + Math.sin(Math.PI * u) * 40, mix(A[1], B[1], u), 1.2); lab(Math.max(1, Math.ceil(u * 11)) + '日め', 64, 120, { c: YEL, z: 13 }); if (u >= 1) lab('1万キロ 以上', 150, 96, { bg: YEL, z: 11 });
-        T('オオソリハシシギ');
+      if (k === 'clay') { // 3700年ほど 前の ねん土の 板。くさびの 形の 字が ならぶ。tri＝三角形と ？
+        g.fillStyle = '#243042'; g.fillRect(0, 0, W, H); g.fillStyle = '#B8875A'; rr(g, 34, 34, 172, 120, 10); g.fill(); g.fillStyle = '#A57548'; rr(g, 34, 140, 172, 14, 6); g.fill();
+        const wd = (x, y, r) => { g.save(); g.translate(x, y); g.rotate(r); g.fillStyle = '#6E4A2A'; g.beginPath(); g.moveTo(-3, -4); g.lineTo(3, -4); g.lineTo(0, 5); g.fill(); g.restore(); }; // くさびの 字
+        for (let j = 0; j < 6; j++) for (let i = 0; i < 9; i++) { if (sm((t - .2 - (j * 9 + i) * .03) / .2) <= 0 || hsh(i, j) < .25) continue; const x = 48 + i * 18, y = 50 + j * 16; wd(x, y, 0); if (hsh(j, i) > .5) wd(x + 6, y, 0); if (hsh(i + 3, j) > .7) wd(x + 3, y + 1, -1.57); }
+        if (sc.tri) { g.fillStyle = 'rgba(16,20,28,.55)'; g.fillRect(0, 0, W, H); g.strokeStyle = YEL; g.lineWidth = 3; g.beginPath(); g.moveTo(60, 150); g.lineTo(150, 150); g.lineTo(150, 80); g.closePath(); g.stroke(); g.lineWidth = 1.5; g.strokeRect(140, 140, 10, 10); Q(190, 96, 36); }
+        T(sc.tri ? '何の ための 板？' : '3700年ほど 前の ねん土の 板'); if (!sc.tri) lab('60ずつ 上がる 数', CX, 176, { c: '#fcfcfc', z: 10 });
       }
-      if (k === 'pole') { // 星空が まん中を 回る。まん中が 北
-        const cx = 140, cy = 70; for (let i = 0; i < 26; i++) { const r = 14 + hsh(i, 1) * 90, a0 = hsh(i, 2) * 360, a = a0 + t * 8; g.strokeStyle = 'rgba(252,252,252,.18)'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, r, rad(a - 90 - 24), rad(a - 90)); g.stroke(); g.fillStyle = '#fcfcfc'; g.fillRect(cx + vx(a) * r, cy + vy(a) * r, 1.5, 1.5); }
-        glow(cx, cy, 3, YEL, 1); lab('北', cx + 16, cy - 10, NL); g.fillStyle = '#1d2a1d'; g.fillRect(0, 162, W, 38); bird(44, 150, 1.1, '#F1EFE8'); lab('回る まん中', cx, cy + 22, { c: '#fcfcfc', z: 9 }); T('星空は まん中を 回る');
+      if (k === 'knot') { // 船の 後ろから、結び目の ついた ひもを 流す。すな時計。nt＝ノット
+        sea(110, '#2b4a66'); g.fillStyle = '#243042'; g.fillRect(0, 0, W, 110); const u = sm((t - .4) / 4), n = Math.floor(u * 6);
+        g.fillStyle = '#633806'; g.beginPath(); g.moveTo(150, 96); g.lineTo(240, 96); g.lineTo(240, 124); g.lineTo(162, 124); g.fill(); g.fillRect(232, 40, 3, 56); // 船の 後ろ
+        g.strokeStyle = '#F1EFE8'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(156, 100); g.quadraticCurveTo(140, 116, 152 - u * 130, 132); g.stroke(); g.fillStyle = '#C9A36A'; g.fillRect(146 - u * 130, 128, 10, 8); // ひもと 木の 板
+        for (let i = 0; i < n; i++) { const x = 150 - (i + 1) * 20; disc(x, 120 + i * 1.5, 3, YEL); } lab(String(n), 70, 156, { c: YEL, z: 18 }); lab('結び目', 70, 176, { c: '#fcfcfc', z: 9 });
+        const sx = 196, sy = 50, f = Math.min(1, t / 5); g.fillStyle = '#B89C66'; g.fillRect(sx - 14, sy - 26, 28, 4); g.fillRect(sx - 14, sy + 22, 28, 4); g.fillStyle = 'rgba(220,235,250,.5)'; g.beginPath(); g.moveTo(sx - 11, sy - 22); g.lineTo(sx + 11, sy - 22); g.lineTo(sx + 1, sy); g.lineTo(sx + 11, sy + 22); g.lineTo(sx - 11, sy + 22); g.lineTo(sx - 1, sy); g.fill(); // すな時計
+        g.fillStyle = '#EF9F27'; g.beginPath(); g.moveTo(sx - 9 * (1 - f), sy - 20 + 18 * f); g.lineTo(sx + 9 * (1 - f), sy - 20 + 18 * f); g.lineTo(sx, sy - 1); g.fill(); g.beginPath(); g.moveTo(sx - 10 * f, sy + 22); g.lineTo(sx + 10 * f, sy + 22); g.lineTo(sx, sy + 22 - 14 * f); g.fill(); lab('すな時計', sx, sy + 38, { c: '#fcfcfc', z: 9 });
+        T(sc.nt ? 'ノット ＝ 結び目' : '船の 速さを はかる'); if (sc.nt) lab('5ノット', 70, 60, { bg: YEL, z: 14 });
       }
-      if (k === 'mag') { // 地球の じしゃくの 力の 線（赤）と 鳥の 目。どう 感じるかは なぞ
-        g.fillStyle = '#243042'; g.fillRect(0, 0, W, H); for (let i = 0; i < 5; i++) { const y = 40 + i * 30, o = (t * 20) % 16; g.strokeStyle = 'rgba(226,75,74,.55)'; g.lineWidth = 1.5; g.setLineDash([8, 8]); g.lineDashOffset = -o; g.beginPath(); g.moveTo(0, y + 18); g.quadraticCurveTo(CX, y - 18, W, y + 18); g.stroke(); } g.setLineDash([]);
-        g.fillStyle = '#B4B2A9'; g.beginPath(); g.ellipse(84, 112, 34, 28, 0, 0, 7); g.fill(); g.fillStyle = '#EF9F27'; g.beginPath(); g.moveTo(116, 106); g.lineTo(140, 114); g.lineTo(116, 120); g.fill();
-        disc(96, 104, 8, '#fcfcfc'); disc(98, 104, 4, '#10141c'); glow(98, 104, 2, YEL, .5 + .5 * Math.sin(t * 4)); Q(184, 64, 40); lab('じしゃくの 力の 線', 70, 182, { c: '#fcfcfc', z: 9 }); T('目で 見て いる？');
+      if (k === 'nm') { // 地球の 北へ「1分」 → およそ 1852メートル（地球の 北は 上に しない）
+        g.fillStyle = '#10141c'; g.fillRect(0, 0, W, H); sky(30, 200); const cx = 70, cy = 110, R = 64, A0 = 40, A1 = 70; disc(cx, cy, R, '#185FA5'); [[60, 96, 18], [86, 124, 14], [52, 132, 9]].forEach(q => disc(q[0], q[1], q[2], '#639922'));
+        g.strokeStyle = YEL; g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, R + 3, rad(A0 - 90), rad(A1 - 90)); g.stroke(); dots(cx, cy, A0, R, '#fcfcfc'); dots(cx, cy, A1, R, '#fcfcfc');
+        lab('北へ', cx + vx(55) * (R + 18), cy + vy(55) * (R + 18), { c: '#fcfcfc', z: 9 }); g.strokeStyle = 'rgba(248,200,48,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx + vx(56) * (R + 4), cy + vy(56) * (R + 4)); g.lineTo(156, 70); g.stroke();
+        g.fillStyle = '#F1EFE8'; rr(g, 150, 52, 82, 74, 6); g.fill(); lab('1分', 191, 72, { z: 14 }); lab('およそ', 191, 92, { z: 9 }); lab('1852メートル', 191, 110, { bg: YEL, z: 11 });
+        T('1海里 ＝ 北へ 1分'); lab('（大きく かいた 絵）', 70, 188, { c: '#B4B2A9', z: 8 });
+      }
+      if (k === 'statue') { // 海の 町の ぞう。名前は 読みまちがいから？
+        g.fillStyle = '#85B7EB'; g.fillRect(0, 0, W, 120); sea(120); g.fillStyle = '#E9D9B0'; g.fillRect(0, 150, W, 50); [[20, 60, 30, 70], [196, 44, 40, 86]].forEach(b => { g.fillStyle = '#F1EFE8'; g.fillRect(b[0], b[1], b[2], b[3]); g.fillStyle = '#C97B4A'; g.fillRect(b[0] - 2, b[1] - 6, b[2] + 4, 6); });
+        g.fillStyle = '#8a8f98'; g.fillRect(96, 132, 48, 30); g.fillRect(90, 160, 60, 8); g.fillStyle = '#A9AEB6'; g.fillRect(110, 76, 20, 56); disc(120, 66, 11, '#A9AEB6'); g.fillRect(128, 88, 18, 6); // 台と ぞう（手に コンパス）
+        disc(150, 90, 6, '#A9AEB6'); disc(150, 90, 4, '#F1EFE8'); lab('コンパスを 考えた 人？', CX, 186, { bg: '#fcfcfc', z: 10 }); if (sc.q) Q(190, 110, 34);
+        if (t > 1.5 && !sc.q) { g.fillStyle = '#F1EFE8'; rr(g, 152, 96, 84, 34, 5); g.fill(); lab('古い 本の', 194, 106, { z: 8 }); lab('読みまちがい？', 194, 120, { z: 8 }); }
+        T('イタリアの 海の 町');
+      }
+      if (k === 'king') { // 雪の くもりの 日、王が 石を 空に かざす。光った 方に 太陽
+        g.fillStyle = '#6B7682'; g.fillRect(0, 0, W, H); for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#8a939c' : '#9ba4ad'; g.beginPath(); g.ellipse((i * 47 + t * 4) % (W + 60) - 30, 26 + i % 3 * 16, 36, 12, 0, 0, 7); g.fill(); }
+        g.fillStyle = '#3d4a3d'; g.fillRect(0, 160, W, 40); g.fillStyle = '#F1EFE8'; g.fillRect(0, 158, W, 4);
+        const kx = 90; g.fillStyle = '#5B2C83'; g.fillRect(kx - 14, 110, 28, 50); disc(kx, 98, 11, '#E8B98A'); g.fillStyle = YEL; g.fillRect(kx - 10, 82, 20, 6); for (let i = 0; i < 3; i++) g.fillRect(kx - 10 + i * 8, 76, 4, 6); // 王
+        g.fillStyle = '#5B2C83'; g.save(); g.translate(kx + 10, 116); g.rotate(-.9); g.fillRect(0, -4, 32, 8); g.restore(); const sx = kx + 30, sy = 88; g.fillStyle = '#E8F4FF'; g.beginPath(); g.moveTo(sx, sy - 8); g.lineTo(sx + 7, sy); g.lineTo(sx, sy + 8); g.lineTo(sx - 7, sy); g.fill();
+        const u = sm((t - 1.2) / 1); if (u > 0) { glow(sx, sy, 4, '#fcfcfc', u); dots(sx + 6, sy - 6, 50, u * 70, YEL); g.strokeStyle = YEL; g.setLineDash([3, 3]); g.beginPath(); g.arc(196, 30, 12, 0, 7); g.stroke(); g.setLineDash([]); if (t > 2.4) lab('太陽', 196, 52, { bg: YEL, z: 9 }); }
+        for (let i = 0; i < 24; i++) { g.fillStyle = '#fcfcfc'; g.fillRect((hsh(i, 1) * W + t * 6) % W, (hsh(i, 2) * 160 + t * 18) % 160, 2, 2); } // 雪
+        g.fillStyle = '#2b4a66'; g.fillRect(kx + 40, 128, 16, 32); disc(kx + 48, 120, 7, '#E8B98A'); lab('家来', kx + 48, 172, { bg: '#fcfcfc', z: 8 }); lab('王', kx, 172, { bg: '#fcfcfc', z: 8 }); T('古い 物語');
+      }
+      if (k === 'disc') { // グリーンランドで 見つかった、半分 欠けた 木の 円ばん。ギザギザの ふちと 線
+        g.fillStyle = '#243042'; g.fillRect(0, 0, W, H); const cx = 130, cy = 104, R = 66;
+        g.fillStyle = '#9C6B3A'; g.beginPath(); g.moveTo(cx + vx(200) * R, cy + vy(200) * R); for (let a = 200; a <= 340; a += 2) { const r = R + (Math.floor(a / 4) % 2 ? 4 : 0); g.lineTo(cx + vx(a) * r, cy + vy(a) * r); } g.lineTo(cx + vx(340) * 20, cy + vy(340) * 20); g.lineTo(cx + vx(200) * 20, cy + vy(200) * 20); g.fill(); // 欠けた 円ばん
+        disc(cx, cy, 5, '#243042'); g.strokeStyle = '#5A3A1C'; g.lineWidth = 1.5; g.beginPath(); for (let i = 0; i < 6; i++) { const a = 215 + i * 22; g.moveTo(cx + vx(a) * 24, cy + vy(a) * 24); g.lineTo(cx + vx(a) * (R - 6), cy + vy(a) * (R - 6)); } g.stroke(); g.beginPath(); g.moveTo(cx + vx(225) * 50, cy + vy(225) * 50); g.quadraticCurveTo(cx + vx(270) * 30, cy + vy(270) * 30, cx + vx(320) * 50, cy + vy(320) * 50); g.stroke();
+        g.strokeStyle = 'rgba(241,239,232,.35)'; g.setLineDash([4, 4]); g.beginPath(); g.arc(cx, cy, R, rad(340 - 90), rad(200 - 90)); g.stroke(); g.setLineDash([]); lab('ここは 欠けて いる', cx + 20, cy + 52, { c: '#B4B2A9', z: 8 });
+        Q(206, 40, 30); T('グリーンランドで 見つかった 木の 板');
+      }
+      if (k === 'sim') { // 計算で 船の 旅を 何回も ためす（左が グリーンランド、右が ノルウェー。地図の 北は かかない）
+        sea(0, '#2b4a66'); g.fillStyle = '#F1EFE8'; g.beginPath(); g.ellipse(18, 100, 34, 70, 0, 0, 7); g.fill(); g.fillStyle = '#639922'; g.beginPath(); g.ellipse(236, 92, 26, 60, 0, 0, 7); g.fill();
+        lab('グリーンランド', 46, 182, { bg: '#fcfcfc', z: 9 }); lab('ノルウェー', 206, 172, { bg: '#fcfcfc', z: 9 }); const m = Math.min(24, Math.floor(t * 6));
+        for (let i = 0; i < m; i++) { const y0 = 92 + (hsh(i, 1) - .5) * 30, y1 = 100 + (hsh(i, 2) - .5) * 70, ok = i % 12 !== 5; g.strokeStyle = ok ? 'rgba(248,200,48,.7)' : 'rgba(180,178,169,.7)'; g.lineWidth = 1; g.beginPath(); g.moveTo(212, y0); g.quadraticCurveTo(120, y0 + (hsh(i, 3) - .5) * 60, ok ? 52 : 70, ok ? y1 : y1 - 70); g.stroke(); }
+        lab('3時間ごとに 北を たしかめる', CX, 20, { c: '#fcfcfc', z: 10 }); if (t > 4) lab('ほとんど 着いた', 130, 150, { bg: YEL, z: 11 });
       }
       if (k === 'end') { // たき火と 星空。なぞは のこって いる
         sky(60, 140); g.fillStyle = '#1d2a1d'; g.fillRect(0, 150, W, 50);
@@ -512,34 +528,32 @@
     { n: 29, id: 'k29', who: 'sen', ex: 'おどろき', t: '数字の とびらが 開いたのじゃ！ じゃが、きりは まだ こい…。', ms: ['ミッション クリア：', '数字の しれんを こえた！'], clear: 1, sc: { v: 'forest', k: 'four' } },
     B('にっこり', '日が くれるね。今夜は 広場で たき火だよ、◯◯。', { v: 'forest', k: 'four' }, { n: 29, act: 'tale', b: 'バッジを 受け取る', skip: 'bdg' }),
     // 仙人の昔話（版37：持ち主「エピソードが 弱い。分かって いる 所と 分からない 所が まざる、ロマンの ある 話を」2026-12-18）。
-    // 話は 6つ。1つ 終わるごとに［ほかの 話も 聞く］［バッジを 受け取る］。出典は docs/第2版_進め方と関門.md の 版37（つづき6）
-    // 1 分と 秒（度を 60ずつ 分ける）
+    // 話は 3つ（版37 つづき8：持ち主「3と4と6は削除します。残ったエピソードをもう少し膨らませたい」）。1つ 終わるごとに［ほかの 話も 聞く］［バッジを 受け取る］。出典は docs/第2版_進め方と関門.md の 版37（つづき8）
+    // 1 分と 秒（度を 60ずつ 分ける。60の なぞ）
     SN3('ふつう', '時計の 1分と 1秒。この 分け方は、もとは「1度」を 細かく 分ける ための もの じゃった。', { v: 'tl3', k: 'deg' }, { t2: '1度を 60に 分けて 1分。1分を また 60に 分けて 1秒じゃ。' }),
     SN3('ふつう', '1900年ほど 前の 星の 学者も、星の 場所を そうして 書いたのじゃ。', { v: 'tl3', k: 'deg', star: 1 }, { t2: '時計の 時間を 60ずつ 分けるのは、もっと 後の 事じゃ。' }),
-    SN3('ふつう', 'では、なぜ 60なのか。それは 今も はっきり 分かって おらんのじゃ。', { v: 'tl3', k: 'q60' }),
+    SN3('ふつう', '60ずつ 数える やり方は、もっと 古いのじゃ。', { v: 'tl3', k: 'clay' }, { t2: '3700年ほど 前の ねん土の 板に、60ずつ 上がる 数が ならんで おるのじゃ。' }),
+    SN3('ふつう', 'どうやら 三角形の 形に かかわる 数らしいのじゃ。', { v: 'tl3', k: 'clay', tri: 1 }, { t2: 'じゃが、何の ための 板なのか。学者の 間でも まだ 意見が 分かれて おるのじゃ。' }),
+    SN3('ふつう', 'では、なぜ 60なのか。それも 今も はっきり 分かって おらんのじゃ。', { v: 'tl3', k: 'q60' }),
     SN3('にっこり', 'おもしろい 説が ある。親指で、ほかの 指の ふしを 数えると 12じゃ。', { v: 'tl3', k: 'hand' }, { t2: 'もう かた方の 手の 指 5本で 5回 数えると、60に なるのじゃ。' }),
     B('おどろき', 'ほんとだ。指だけで 60まで 数えられるね。', { v: 'tl3', k: 'hand', fin: 1 }, { n: 29, act: 'tale', b1: 'ほかの 話も 聞く', b: 'バッジを 受け取る', skip: 'bdg' }),
-    // 2 船乗りの 方位の 円（32の 風）
+    // 2 船乗りの 方位の 円（32の 風・北の 花の 印・ノット・1海里・コンパスを 考えた 人の ぞう）
     SN3('ふつう', '昔の 海の 船乗りは、方位を 32に 分けた 円を 使ったのじゃ。', { v: 'tl3', k: 'rose' }, { t2: '1つは 11度と 少し。名前は 風から とったのじゃ。' }),
     SN3('ふつう', '北は「トラモンターナ」。山の 向こうから ふく 風と いう 意味じゃ。', { v: 'tl3', k: 'rose', nm: 1 }),
-    SN3('にっこり', '見習いの 船乗りは、32の 名前を じゅんに 言えるまで 練習した そうじゃ。', { v: 'tl3', k: 'rose', box: 1 }),
-    B('おどろき', 'じゃあ、船の 向きを 0度から 360度の 数字で 言うのは、新しい やり方 なんだね。', { v: 'tl3', k: 'rose', deg: 1 }, { n: 29, act: 'tale', b1: 'ほかの 話も 聞く', b: 'バッジを 受け取る', skip: 'bdg' }),
-    // 3 南の 海の 星の 道
-    SN3('ふつう', '南の 海の 島の 船乗りは、星が 出る 所と しずむ 所を おぼえたのじゃ。', { v: 'tl3', k: 'star' }, { t2: 'それを 方位の 目じるしに したのじゃ。' }),
-    SN3('ふつう', '1976年、マウと いう 船乗りが、地図も コンパスも 使わずに 海を わたったのじゃ。', { v: 'tl3', k: 'voy' }, { t2: 'ハワイから タヒチへ。星と 波と 鳥を 読んで、1か月 ほどの 旅じゃ。' }),
-    SN3('ふつう', 'じゃが、大昔の 人が どうやって 初めて その 島を 見つけたのか。', { v: 'tl3', k: 'isl' }, { t2: 'くわしい 事は、今も 分かって おらんのじゃ。', act: 'tale', b1: 'ほかの 話も 聞く', b: 'バッジを 受け取る', skip: 'bdg' }),
-    // 4 右と 左を 使わない 言葉
-    SN3('ふつう', 'オーストラリアの ある 人びとは、右や 左を 使わず、東 西 南 北で 場所を 言うのじゃ。', { v: 'tl3', k: 'aus' }, { t2: '「きみの 西の 足に ありが いるよ」と いう ぐあいじゃ。' }),
-    B('おどろき', 'じゃあ、いつも 方位が 分かって いないと 話せないね！', { v: 'tl3', k: 'aus', q: 1 }, { n: 29 }),
-    SN3('にっこり', 'うむ。知らない 土地でも、方位を ほぼ 正しく 指さす 事が できたそうじゃ。', { v: 'tl3', k: 'aus', q: 1 }, { t2: '言葉が 考え方を かえるのか。学者の 話し合いは 今も つづいて おる。', act: 'tale', b1: 'ほかの 話も 聞く', b: 'バッジを 受け取る', skip: 'bdg' }),
-    // 5 バイキングの 太陽の 石
+    SN3('ふつう', '古い 海の 地図の 方位の 円には、北に だけ 花の 形の 印が ついて おるのじゃ。', { v: 'tl3', k: 'rose', fl: 1 }, { t2: 'トラモンターナの「T」が 花に かわった とも、王の 家の 印 とも いうのじゃ。' }),
+    SN3('ふつう', 'どちらが 本当なのか。それは 今も 分かって おらんのじゃ。', { v: 'tl3', k: 'rose', fl: 1, q: 1 }),
+    SN3('ふつう', '船の 速さは、結び目の ついた ひもで はかった。ひもを 船の 後ろから 海へ 流すのじゃ。', { v: 'tl3', k: 'knot' }, { t2: 'すな時計が 落ちる 間に、出て いった 結び目を 数えたのじゃ。' }),
+    SN3('にっこり', '今も 船の 速さを「ノット」と いう。ノットは 英語で 結び目の 事じゃ。', { v: 'tl3', k: 'knot', nt: 1 }),
+    SN3('ふつう', 'ノットの もとの「1海里」は、地球の 上を 北へ「1分」 進む 長さ じゃった。', { v: 'tl3', k: 'nm' }, { t2: 'およそ 1852メートル。角度の「1分」が、海の 長さにも なったのじゃ。' }),
+    SN3('ふつう', 'イタリアの 海の 町には、「コンパスを 考えた 人」の ぞうが 立って おるのじゃ。', { v: 'tl3', k: 'statue' }, { t2: 'じゃが その 名前は、古い 本の 読みまちがいから 生まれた らしいのじゃ。' }),
+    B('おどろき', 'じゃあ、コンパスを 考えた 人は、やっぱり なぞ なんだね。', { v: 'tl3', k: 'statue', q: 1 }, { n: 29, act: 'tale', b1: 'ほかの 話も 聞く', b: 'バッジを 受け取る', skip: 'bdg' }),
+    // 3 バイキングの 太陽の 石
     SN3('ふつう', '北の 海の バイキングには、「太陽の 石」の 言い伝えが あるのじゃ。', { v: 'tl3', k: 'sun' }, { t2: 'くもりの 日でも、太陽の 場所が 分かる 石じゃ。' }),
+    SN3('ふつう', '古い 物語では、雪の ふる くもりの 日に、王が「太陽は どこか」と たずねたのじゃ。', { v: 'tl3', k: 'king' }, { t2: '家来が 答えると、王は 石を 空に かざした。光った 所に、太陽が あったのじゃ。' }),
     SN3('ふつう', 'すき通った 石で 実験すると、本当に 雲の 向こうの 太陽の 向きが 分かったのじゃ。', { v: 'tl3', k: 'sun', fd: 1 }, { t2: '400年ほど 前に しずんだ 船からも、同じ 石が 見つかったのじゃ。' }),
-    SN3('ふつう', 'じゃが、バイキングの 船からは、まだ 見つかって おらん。', { v: 'tl3', k: 'sun', q: 1 }, { t2: '本当に 使って いたのかは、なぞの ままじゃ。', act: 'tale', b1: 'ほかの 話も 聞く', b: 'バッジを 受け取る', skip: 'bdg' }),
-    // 6 わたり鳥
-    SN3('ふつう', 'オオソリハシシギと いう 鳥は、アラスカから ニュージーランドまで 休まず 飛ぶのじゃ。', { v: 'tl3', k: 'god' }, { t2: '1万キロ 以上、11日ほど ずっと 海の 上じゃ。' }),
-    SN3('ふつう', '初めて 旅に 出る 鳥は、星空が 回る まん中を 見て、北を おぼえるのじゃ。', { v: 'tl3', k: 'pole' }, { t2: 'これは 実験で たしかめられた 事じゃ。' }),
-    SN3('ふつう', '地球の じしゃくの 力も 感じて いるらしい。目で 見て いる と いう 説も あるのじゃ。', { v: 'tl3', k: 'mag' }, { t2: 'じゃが、どう 感じて いるのか。それは まだ なぞ なのじゃ。' }),
+    SN3('ふつう', 'グリーンランドでは、半分 欠けた 木の 円ばんも 見つかった。ふちに ギザギザが あるのじゃ。', { v: 'tl3', k: 'disc' }, { t2: '太陽の かげで 方位を 知る 道具だと いう 学者も、ちがうと いう 学者も おるのじゃ。' }),
+    SN3('ふつう', 'コンピューターで、船の 旅を 1000回 ためした 学者も おるのじゃ。', { v: 'tl3', k: 'sim' }, { t2: '3時間ごとに 石で 北を たしかめれば、ほとんどの 船が 着いたそうじゃ。' }),
+    SN3('ふつう', 'じゃが、バイキングの 船からは、まだ その 石は 見つかって おらん。', { v: 'tl3', k: 'sun', q: 1 }, { t2: '本当に 使って いたのかは、なぞの ままじゃ。' }),
     SN3('にっこり', '分かった 事と、まだ 分からん 事。方位の なぞは、まだ たくさん のこって おる。', { v: 'tl3', k: 'end' }, { t2: 'いつか ◯◯が とき明かすかも しれんのう。', act: 'btn', b: 'バッジを 受け取る' }),
     { n: 29, id: 'bdg', sc: { v: 'badge', t1: 'クエスト3 クリア！', t2: '方位の 数字の バッジ' }, act: 'fin', se: 'badge' },
   ];
