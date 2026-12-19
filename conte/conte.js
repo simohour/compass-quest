@@ -602,7 +602,7 @@ function report(q, end, k) { // 外で ためそう：ほうこくする。k＝w
 function tap() { if (rv >= 0) { se('nx'); return rvGo(1); } if (tapFn && performance.now() - t0 > 350) { se('nx'); tapFn(); } } // 読み返し中は、おすと 次の セリフ
 $('dlg').onclick = tap;
 // ---- 版37：セリフの 読み返し（2026-12-18 持ち主「コメントを読み返したい時に、前の会話に戻ったり進んだりできるようにしたい」）
-// 見るだけ。コマも、えらんだ 答え（pick）も、セーブ（SV）も 動かさない。セリフの わくに［◀ 前の 話］、読み返し中は 下に［◀ 前］［次 ▶］［今の 話へ］
+// 見るだけ。コマも、えらんだ 答え（pick）も、セーブ（SV）も 動かさない。上の 列の 小さい ◀ ▶ で 読み返す（版40）。下の［◀ 前］［次 ▶］［今の 話へ］は 版41で 消した（持ち主「消します」）
 const LOG = []; let rv = -1; // LOG＝出た セリフ（だれ・文・顔）。rv＝読み返して いる 番号（-1＝読み返して いない）
 function logSay(w, h, ex) {
   h = (h || '').replace(/<span class="tip">[\s\S]*?<\/span>/g, ''); if (!CH[w] || !h.trim()) return;
@@ -612,7 +612,7 @@ function logSay(w, h, ex) {
 function rvDraw() {
   const L = LOG[rv], ch = CH[L.w]; $('pfw').style.visibility = 'visible'; $('pf').style.background = ch.bg; $('nm').innerHTML = ch.name || esc(nameV);
   $('rvo').innerHTML = '<span class="rvn">読み返し ' + (rv + 1) + '／' + LOG.length + '</span>' + L.h.replace(/◯◯/g, esc(nameV));
-  $('rvp').disabled = rv === 0; rvBtn();
+  rvBtn();
 }
 function rvGo(d) { // d＝-1 前、+1 次。いちばん 新しい セリフの 次は、今の 話に もどる
   if (rv + d > LOG.length - 1) return rvEnd();
@@ -633,8 +633,6 @@ if (PLAY) {
   // 版40（持ち主の 指示）：わくの［◀ 前の 話］は 目立つので やめ、上の 列（⚙・声・音 の 横）に 小さい ◀ ▶ だけ。◀＝前の 話、▶＝次の 話（今の 話まで）
   const l = btn('◀', e => { e.stopPropagation(); rvBack(); }, 'nx'), r = btn('▶', e => { e.stopPropagation(); if (rv >= 0) rvGo(1); }, 'nx');
   l.id = 'rvl'; r.id = 'rvr'; l.setAttribute('aria-label', '前の 話を 読み返す'); r.setAttribute('aria-label', '次の 話へ'); $('gear').before(l, r);
-  const c = document.createElement('div'); c.id = 'rvc'; c.className = 'row'; $('ctl').after(c);
-  const p = btn('◀ 前', () => rvGo(-1), 'nx'); p.id = 'rvp'; c.append(p, btn('次 ▶', () => rvGo(1), 'nx'), btn('今の 話へ', rvEnd, 'nx'));
 }
 // ---- 指で 引っぱる（Z.drag＝{ move(x, y), up(x, y) }。絵の 中の 位置で 呼ぶ）。引っぱった 後の「おした」は 数えない
 const cvXY = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
