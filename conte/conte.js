@@ -150,7 +150,7 @@ if (!SV.v) { // 版19：「二つの 北」を 前半（3番）と 後半（4番
 }
 if (!SV.vol || typeof SV.vol !== 'object') SV.vol = { b: 3, s: 3, v: 5 }; // 音の 大きさ（設定）。0〜5。0＝無音。BGM と 効果音は 3、声は 5 が 今までの 大きさ
 const setName = () => { nameV = SV.name || 'きみ'; }; // 仲間は 名前を よびすてで よぶ（2026-12-16 持ち主の指示）。名前が 空なら「きみ」
-const VER = 41; // 版の 番号（動くコンテと 遊ぶ版の 上に 出す。変えたら 上げる）
+const VER = 42; // 版の 番号（動くコンテと 遊ぶ版の 上に 出す。変えたら 上げる）
 const qi = () => QUESTS.findIndex(q => q[1] === ST);                                         // 今のクエストの番号（0〜）
 const cnt = (o, q) => Object.keys(o).filter(k => q == null || k.split(':')[0] == q).length;    // 記録の数（q を省くと全クエスト）
 const areN = q => QUESTS.filter((x, i) => q == null || i === q).reduce((a, x) => a + x[1].filter(s => s.act === 'are').length, 0); // 先ぱいがまちがえる場面の数
@@ -604,14 +604,15 @@ $('dlg').onclick = tap;
 // ---- 版37：セリフの 読み返し（2026-12-18 持ち主「コメントを読み返したい時に、前の会話に戻ったり進んだりできるようにしたい」）
 // 見るだけ。コマも、えらんだ 答え（pick）も、セーブ（SV）も 動かさない。上の 列の 小さい ◀ ▶ で 読み返す（版40）。下の［◀ 前］［次 ▶］［今の 話へ］は 版41で 消した（持ち主「消します」）
 const LOG = []; let rv = -1; // LOG＝出た セリフ（だれ・文・顔）。rv＝読み返して いる 番号（-1＝読み返して いない）
-function logSay(w, h, ex) {
+function logSay(w, h, ex) { // 版42：その時の コマ（S）と、1行め／2行め／質問の どれだったか（zs）も 残す。読み返しで 絵も その時に もどす
   h = (h || '').replace(/<span class="tip">[\s\S]*?<\/span>/g, ''); if (!CH[w] || !h.trim()) return;
   const L = LOG[LOG.length - 1]; if (L && L.w === w && L.h === h) return; // 同じ セリフを 2回 記録しない（声の 読み直しなど）
-  LOG.push({ w, h, ex }); if (LOG.length > 300) { LOG.shift(); if (rv > 0) rv--; } rvBtn();
+  LOG.push({ w, h, ex, S, zs: { p2: Z.p2 || 0, q: Z.q || 0 } }); if (LOG.length > 300) { LOG.shift(); if (rv > 0) rv--; } rvBtn();
 }
 function rvDraw() {
   const L = LOG[rv], ch = CH[L.w]; $('pfw').style.visibility = 'visible'; $('pf').style.background = ch.bg; $('nm').innerHTML = ch.name || esc(nameV);
-  $('rvo').innerHTML = '<span class="rvn">読み返し ' + (rv + 1) + '／' + LOG.length + '</span>' + L.h.replace(/◯◯/g, esc(nameV));
+  const o = $('rvo'); o.innerHTML = '<span class="rvn">読み返し ' + (rv + 1) + '／' + LOG.length + '</span>' + L.h.replace(/◯◯/g, esc(nameV));
+  o.style.fontSize = ''; for (let z = 18; o.scrollHeight > o.clientHeight + 1 && z > 11; z--) o.style.fontSize = (z - 1) + 'px'; // 版42：わくから 切れない ように、入るまで 字を 小さく
   rvBtn();
 }
 function rvGo(d) { // d＝-1 前、+1 次。いちばん 新しい セリフの 次は、今の 話に もどる
@@ -626,6 +627,13 @@ function rvEnd() {
 function rvBtn() { // 版40：上の 列の 小さい ◀ ▶。始まりの 画面と エンドロールでは かくす。おせない 時は うすく
   const l = $('rvl'), r = $('rvr'); if (!l) return; const on = S && S.act !== 'pickq' && S.act !== 'roll' && LOG.length > 1;
   l.style.visibility = r.style.visibility = on ? 'visible' : 'hidden'; l.disabled = rv === 0 || (rv < 0 && LOG.length < 2); r.disabled = rv < 0;
+}
+let rvL = null, rvZ = null, rvT = 0;
+function rvPic(now) { // 版42（持ち主「会話を戻したり進めたりするときにコンテもその会話のコンテに戻るように」）：読み返し中は、その セリフの 時の コマの 絵を かく。コマも 答えも セーブも 動かさない
+  const L = rv >= 0 && LOG[rv]; if (!L || !L.S || !L.S.sc || !VIEW[L.S.sc.v]) { rvL = null; return false; }
+  if (L !== rvL) { rvL = L; rvZ = Object.assign({}, L.zs); rvT = now; }
+  const s0 = S, z0 = Z; S = L.S; Z = rvZ;
+  try { VIEW[S.sc.v](S.sc, Z, (now - rvT) / 1000); return true; } catch (e) { tg.clearRect(0, 0, W, H); return false; } finally { S = s0; Z = z0; }
 }
 function rvBack() { if (rv >= 0) return rvGo(-1); if (LOG.length < 2) return; rv = LOG.length - 2; document.body.classList.add('rvw'); rvDraw(); speak(LOG[rv].h, LOG[rv].w); } // ◀：読み返しを 始める／もっと 前へ
 if (PLAY) {
@@ -1069,7 +1077,7 @@ const VIEW = {
 // ---- クエスト1のコマ（n＝コンテの番号。t＝セリフ＝声。sc＝絵。act＝きみがすること）
 const L10 = 'ぼくが どっちを 向いても、赤いはりは 同じ 方を 指すよ。', LOK = 'そうだね。赤いはりの 指す 方だよ。';
 // 版41：仙人の 3択の 答えの 後。R＝[ア, イ, ウ, わからない] の セリフ。外れも 楽しく（音は pop）
-const TQ = (key, ok, R, t2, sc, o) => ({ n: 26, f: () => { const p = pick[key], i = p == null || p < 0 ? 3 : p; return Object.assign({ who: 'sen', ex: p === ok ? 'おどろき' : 'にっこり', t: R[i], t2, sc, se: p === ok ? 'good' : p >= 0 ? 'pop' : undefined }, o || {}); } });
+const TQ = (key, ok, R, t2, sc, o) => { const { n = 26, ...r } = o || {}; return { n, f: () => { const p = pick[key], i = p == null || p < 0 ? 3 : p; return Object.assign({ who: 'sen', ex: p === ok ? 'おどろき' : 'にっこり', t: R[i], t2, sc, se: p === ok ? 'good' : p >= 0 ? 'pop' : undefined }, r); } }; }; // n＝コマの 番号（版42：クエスト2 でも 使う）
 const SNT = (ex, t, sc, o) => Object.assign({ n: 26, who: 'sen', ex, t, sc }, o || {}), HNT = (ex, t, sc, o) => Object.assign({ n: 26, who: 'han', ex, t, sc }, o || {}), MET = (ex, t, sc, o) => Object.assign({ n: 26, who: 'me', ex, t, sc }, o || {});
 const Q1 = [
   { n: 0, ms: null, sc: { v: 'title' }, act: 'pickq' },
@@ -1122,10 +1130,10 @@ const Q1 = [
   SNT('にっこり', 'さて ◯◯。この 人形は、どうやって 南を 指したと 思う？', { v: 'tale', k: 'car', q: 1 }, { act: 'quiz', key: 't1', opts: ['中に じしゃくが ある', '中に 歯車の しかけ', '中に 小人が 入って いる'] }),
   TQ('t1', 1, ['ほっほっ、だれでも そう 思う。じゃが じしゃくでは なかったのじゃ。', 'ほう、見事じゃ！ 歯車の しかけじゃ。じしゃくは 使って おらん。', 'ほっほっ！ ずっと 手を 上げて おったら、うでが つかれるのう。', '答えは 歯車の しかけじゃ。じしゃくは 使って おらんのじゃ。'], '車が 曲がった 分だけ、歯車が 人形を 回して もどすのじゃ。', { v: 'tale', k: 'gear' }),
   HNT('にっこり', 'じゃあ、最初に 南へ 合わせて おけば、ずっと 南を 指すんだね。', { v: 'tale', k: 'gear' }),
-  SNT('ふつう', 'そのとおり。じゃが 車輪が すべると、少しずつ ずれて しまうのじゃ。', { v: 'tale', k: 'slip' }, { t2: 'それに この 戦いは、本当に あったか 分からん。言い伝えじゃ。' }),
+  SNT('ふつう', 'そのとおり。じゃが 車輪が すべると、少しずつ ずれて しまうのじゃ。', { v: 'tale', k: 'slip' }, { t2: 'それに この 戦いは、本当に あったか 分からん。言い伝えじゃ。' , act: 'tale', b1: 'つづきを 聞く', b: 'バッジを 受け取る', skip: 'bdg' }),
   SNT('ふつう', '本に 残る 話も ある。1800年ほど 前、ばきんと いう 人が 作ったのじゃ。', { v: 'tale', k: 'ma' }, { t2: '「そんな 車は 作り話だ」と 言われて、本当に 作って 見せたそうじゃ。' }),
   MET('おどろき', 'かっこいい！ その 車、日本には 来なかったんですか？', { v: 'tale', k: 'ma', done: 1 }),
-  SNT('にっこり', '来たとも。日本の 古い 本に、1360年ほど 前に おぼうさんが 作ったと あるのじゃ。', { v: 'tale', k: 'jp' }, { t2: 'その 車を、てんのうに さし出したそうじゃ。' }),
+  SNT('にっこり', '来たとも。日本の 古い 本に、1360年ほど 前に おぼうさんが 作ったと あるのじゃ。', { v: 'tale', k: 'jp' }, { t2: 'その 車を、てんのうに さし出したそうじゃ。' , act: 'tale', b1: 'つづきを 聞く', b: 'バッジを 受け取る', skip: 'bdg' }),
   SNT('ふつう', 'じゃが 歯車の 車は 大きくて 重い。船には のせにくいのじゃ。', { v: 'tale', k: 'heavy' }, { t2: 'そこで 水に うかべる 鉄の 魚の 出番じゃ。1000年ほど 前の 本に ある。' }),
   SNT('ふつう', 'うすい 鉄を 魚の 形に 切って、まっかに なるまで 火で 熱するのじゃ。', { v: 'tale', k: 'fire' }, { t2: 'しっぽを 北へ 向けて、水で 冷やす。すると 鉄が じしゃくに なるのじゃ。' }),
   HNT('にっこり', 'その 魚、きっと 頭が 北を 向くよ。コンパスの はりと 同じだもん。', { v: 'tale', k: 'fish', q: 1 }),
@@ -1133,20 +1141,7 @@ const Q1 = [
   TQ('t2', 1, ['アカネと 同じ 答えじゃのう。ところが、頭は 南を 向くのじゃ。', 'ほう！ 見事じゃ ◯◯。頭は 南を 向くのじゃ。', 'ほっほっ、目が 回る 魚じゃのう。じゃが 止まる。頭は 南じゃ。', '答えは 南じゃ。頭が 南を 向くのじゃ。'], 'しっぽが 北、頭が 南。ゆれて、そこで ぴたりと 止まるのじゃ。', { v: 'tale', k: 'fish' }),
   HNT('こまった', 'え、え？ 南!? …ぼく、じしん まんまんで 言っちゃった。', { v: 'tale', k: 'fish' }),
   HNT('ふつう', 'でも なんで 北じゃ なくて、南の 方を 見たの？', { v: 'tale', k: 'fish' }),
-  SNT('ふつう', '昔の 中国では、南が いちばん 大事な 向きじゃった。', { v: 'tale', k: 'king' }, { t2: '王は 北を せなかに して、南を 向いて すわったのじゃ。' }),
-  SNT('にっこり', 'じゃから「南を 指す 魚」で、<ruby>指南魚<rt>しなんぎょ</rt></ruby>と よんだのじゃ。', { v: 'tale', k: 'fish', nm: 1 }),
-  SNT('ふつう', 'では ◯◯。今も 使う「<ruby>指南<rt>しなん</rt></ruby>」と いう 言葉は、どんな 意味じゃろう？', { v: 'tale', k: 'word' }, { act: 'quiz', key: 't3', opts: ['南へ 行く 道', '人に 教える こと', '南の 国の おかし'] }),
-  TQ('t3', 1, ['ほっほっ、そう 思うのう。じゃが ちがう。「教える こと」じゃ。', 'ほう、見事じゃ！「指南」は 人に 教える 事じゃ。', 'ほっほっ、おなかが すいたかの。答えは「教える こと」じゃ。', '答えは「人に 教える こと」じゃ。'], '進む 向きを 指し示すから、教える 事も「指南」と 言うのじゃ。', { v: 'tale', k: 'word', ans: 1 }),
-  HNT('にっこり', 'じゃあ せんにんは、ぼくたちの 指南役だね！', { v: 'tale', k: 'word', ans: 1 }),
-  SNT('こまった', 'ほっほっ。くすぐったいのう。', { v: 'tale', k: 'word', ans: 1 }),
-  SNT('ふつう', 'もっと 古い 本には「南を 指す さじ」も 出て くるのじゃ。', { v: 'tale', k: 'spoon' }, { t2: 'じゃが 本物は 見つかって おらん。どんな 物かは、今も なぞじゃ。' }),
-  SNT('にっこり', 'おまけじゃ。「北」と いう 字は、もとは 2人が せなかを 向け合う 形じゃ。', { v: 'tale', k: 'bei' }, { t2: 'いくさに 負けて、せなかを 見せて にげる。じゃから「敗北」と 書くのじゃ。' }),
-  HNT('こまった', 'え、え？ 北へ 進む ぼくたちって、負けて にげてるの…？', { v: 'tale', k: 'bei' }),
-  SNT('にっこり', 'もう 1つ。こっそり にやりと 笑う 事を、何と 言うかのう？', { v: 'tale', k: 'hoku', q: 1 }, { act: 'quiz', key: 't4', opts: ['ほくそ笑む', 'なんそ笑む', 'にしそ笑む'] }),
-  TQ('t4', 0, ['ほう、あたりじゃ！「ほくそ笑む」と 言うのじゃ。', 'ほっほっ、南では 笑わんのう。答えは「ほくそ笑む」じゃ。', 'ほっほっ、西でも 笑わんのう。答えは「ほくそ笑む」じゃ。', '答えは「ほくそ笑む」じゃ。'], '北の はての 老人が、にやりと 笑う 様子から、と いう 説が あるのじゃ。', { v: 'tale', k: 'hoku' }),
-  HNT('ふつう', '「西も 東も 分からない」って 言葉も あるよね。何も 分からない って 意味。', { v: 'tale', k: 'west' }),
-  SNT('にっこり', 'うむ。じゃが 今の ◯◯は、北が 分かる。北が 分かれば、西も 東も 分かるのじゃ。', { v: 'tale', k: 'west', all: 1 }),
-  SNT('ふつう', '千年 前の 人も、今の ◯◯と 同じ ように、方角を さがして おったのじゃ。', { v: 'tale', k: 'end' }, { t2: 'じゃが 北には、まだ ひみつが ある。それは また 次の 話じゃ。', act: 'btn', b: 'バッジを 受け取る' }),
+  SNT('にっこり', 'よい 問いじゃ。南を 指す 魚じゃから、<ruby>指南魚<rt>しなんぎょ</rt></ruby>と よんだのじゃ。', { v: 'tale', k: 'fish', nm: 1 }, { t2: 'なぜ 北で なく 南なのかは、次の クエストの 後で 話すのじゃ。', act: 'btn', b: 'バッジを 受け取る' }), // 版42：続きは クエスト2 の 後へ
   { n: 26, id: 'bdg', sc: { v: 'badge' }, act: 'fin', se: 'badge' },
 ];
 let ST = Q1, BG0 = 4; // 今見ているクエストのコマと、曲が変わるコマ
@@ -1183,9 +1178,10 @@ function tick(now) {
   if (held && Z.acc != null) Z.acc += dt;
   if (S.need && Z.acc >= S.need && !Z.fin) { Z.fin = 1; held = 0; se('good'); $('ctl').innerHTML = ''; if (S.then === 'tap') { Z.want = 1; if (S.tw) { Z.show(S.who, (S.t || '') + '<span class="tip on">' + S.tw + '</span>'); speak(S.tw, S.who); } } else if (S.ta) later(taSay, 700); else later(next, 700); } // おしつづけて、決まった分だけ進んだ
   if (Z.timer && t > Z.timer) { Z.timer = 0; next(); }
-  tg.clearRect(0, 0, W, H); Z.hit = Z.alt = Z.zones = null; VIEW[S.sc.v](S.sc, Z, t);
+  tg.clearRect(0, 0, W, H); Z.hit = Z.alt = Z.zones = null;
+  if (!rvPic(now)) VIEW[S.sc.v](S.sc, Z, t);
   if (Z.want && Z.hit && !S.quiet) { const b = Math.floor(now / 300) % 2 * 2; g.strokeStyle = '#F8C830'; g.lineWidth = 2; g.beginPath(); g.arc(Z.hit[0], Z.hit[1], Z.hit[2] + b, 0, 7); g.stroke(); const hx = Z.hit[0] + Z.hit[2] * .5, hy = Z.hit[1] + Z.hit[2] * .4 + b; [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(q => spr(HAND, hx + q[0], hy + q[1], 2, { w: '#412402' })); spr(HAND, hx, hy, 2); } // ここをおす
-  if (Z.star && t > .9) { const k = sm((t - .9) / .4); star5(222, 18, 11 * k + Math.sin(t * 5), 1); if (k >= 1) lab('予想の 星', 214, 36, { z: 8, c: '#F8C830', bg: '#10141c' }); } // 予想が当たった しるし（絵の右上）
+  if (Z.star && t > .9 && rv < 0) { const k = sm((t - .9) / .4); star5(222, 18, 11 * k + Math.sin(t * 5), 1); if (k >= 1) lab('予想の 星', 214, 36, { z: 8, c: '#F8C830', bg: '#10141c' }); } // 予想が当たった しるし（絵の右上）
   const RL = rv >= 0 && LOG[rv], fw = RL ? RL.w : Z.q ? 'me' : Z.dkw || S.who; if (CH[fw]) face(CH[fw], RL ? RL.ex : Z.q || Z.dkw ? 'にっこり' : S.ex, now < talkEnd && Math.floor(now / 120) % 2 === 0, now / 1000);
   requestAnimationFrame(tick);
 }

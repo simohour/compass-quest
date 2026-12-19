@@ -78,10 +78,11 @@ const srv = http.createServer((q, r) => {
     const rvw = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)); ST = QUESTS[2][1]; BG0 = QUESTS[2][2]; pick = { t: 1 }; go(ST.findIndex(x => x.id === 'r19')); await W(500); tap(); await W(500); tap(); await W(500);
       const k = cur, s = $('say').textContent, at = JSON.stringify(SV.at), pk = JSON.stringify(pick), n = LOG.length, b = $('rvl');
       if (n < 2 || b.style.visibility !== 'visible' || b.disabled || !$('rvr').disabled) return '上の ◀ が 出ない（' + n + '）'; b.click(); if (rv !== n - 2 || !$('rvo').textContent.includes(LOG[n - 2].h.replace(/<[^>]+>/g, '').slice(0, 4))) return '前の セリフが 出ない';
+      if (!LOG[n - 2].S || !rvPic(performance.now())) return 'その セリフの 時の 絵に もどらない（版42）'; const o = $('rvo'); if (o.scrollHeight > o.clientHeight + 1) return '読み返しの 文が わくから 切れる（版42）';
       if (document.querySelector('#rvc')) return '下の［◀ 前］［次 ▶］［今の 話へ］が 残って いる'; $('rvl').click(); if (rv !== n - 3) return '上の ◀ で もっと 前へ 行けない'; $('rvr').click(); tap();
       if (rv !== n - 1) return '次へ 進めない'; $('rvr').click(); if (rv !== -1) return '上の ▶ で 今の 話へ もどれない';
       $('rvl').click(); $('rvr').click(); $('rvr').click(); if (rv !== -1) return '上の ▶ で 今の 話へ もどれない'; return rv !== -1 || document.body.classList.contains('rvw') ? 'もどれない' : cur !== k || $('say').textContent !== s || JSON.stringify(SV.at) !== at || JSON.stringify(pick) !== pk ? 'コマか 答えか セーブが 変わった' : ''; });
-    A(!rvw, `第1章の 遊ぶ版 ${w}×${h}：セリフの 読み返し（上の ◀ ▶ だけ。版40・41）で、コマ・答え・セーブは そのまま` + (rvw ? '：' + rvw : ''));
+    A(!rvw, `第1章の 遊ぶ版 ${w}×${h}：セリフの 読み返し（上の ◀ ▶ だけ・その時の 絵・文が 切れない。版40〜42）で、コマ・答え・セーブは そのまま` + (rvw ? '：' + rvw : ''));
     // 版22：まどの 向きの ほうこく。スマホで しらべる（センサーの 向きを まねて 送る）→ 120度。向きが 来ない 時は ボタンで 回す 形へ もどる
     await cx.grantPermissions(['accelerometer', 'gyroscope', 'magnetometer']); // 新しい Chromium は 許可を 聞くので、先に 許す
     const win = await p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), B = t => [...document.querySelectorAll('#ctl button')].find(b => b.textContent.includes(t)), low = () => Math.max(...[...document.querySelectorAll('#ctl button')].map(b => b.getBoundingClientRect().bottom));
