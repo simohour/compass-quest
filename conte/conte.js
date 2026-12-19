@@ -150,7 +150,7 @@ if (!SV.v) { // 版19：「二つの 北」を 前半（3番）と 後半（4番
 }
 if (!SV.vol || typeof SV.vol !== 'object') SV.vol = { b: 3, s: 3, v: 5 }; // 音の 大きさ（設定）。0〜5。0＝無音。BGM と 効果音は 3、声は 5 が 今までの 大きさ
 const setName = () => { nameV = SV.name || 'きみ'; }; // 仲間は 名前を よびすてで よぶ（2026-12-16 持ち主の指示）。名前が 空なら「きみ」
-const VER = 42; // 版の 番号（動くコンテと 遊ぶ版の 上に 出す。変えたら 上げる）
+const VER = 43; // 版の 番号（動くコンテと 遊ぶ版の 上に 出す。変えたら 上げる）
 const qi = () => QUESTS.findIndex(q => q[1] === ST);                                         // 今のクエストの番号（0〜）
 const cnt = (o, q) => Object.keys(o).filter(k => q == null || k.split(':')[0] == q).length;    // 記録の数（q を省くと全クエスト）
 const areN = q => QUESTS.filter((x, i) => q == null || i === q).reduce((a, x) => a + x[1].filter(s => s.act === 'are').length, 0); // 先ぱいがまちがえる場面の数
@@ -371,7 +371,7 @@ function go(k) {
   speak(tx || (jm === k && m ? m.join(' ') : ''), S.who, q && [q, ans], S.tip && tipOn);
   if (S.tip) later(tipOn, voiceOn && window.speechSynthesis ? 3000 + ((q || '') + tx).length * 300 : 300 + tx.length * 100); // 声が出ない時や、読み終わりの知らせが来ない機種でも 出す
   if (q) later(ans, voiceOn && window.speechSynthesis ? 1500 + q.length * 260 : 600 + q.length * 170); // 声が出ない機種でも進む
-  $('no').textContent = PLAY ? (S.n ? '' : 'コンパスクエスト 第1章（版' + VER + '）') : S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版' + VER + '）'; // 版39：遊ぶ版の 版の 字が 版37 で 止まって いたので、1つの 数（VER）から 出す // 版の番号：スマホが古い版を出していないか見分ける
+  $('no').textContent = PLAY ? (S.n ? '' : '第1章（版' + VER + '）') : S.n ? 'コマ ' + S.n + '／' + ST[ST.length - 1].n : '始まり（版' + VER + '）'; // 版39：遊ぶ版の 版の 字が 版37 で 止まって いたので、1つの 数（VER）から 出す // 版の番号：スマホが古い版を出していないか見分ける
   ACT[S.act || 'next']();
   if (q || S.t2) { // 質問 → 答え → （あれば）2まいめ。2まいめを読むまで、ボタンは出さない
     const f = tapFn; if (S.t2) $('ctl').style.visibility = 'hidden';

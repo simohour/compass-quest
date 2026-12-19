@@ -50,5 +50,5 @@ body.rvw #dlg{border-color:#f8c830;visibility:visible!important;display:flex!imp
 body.rvw #stage{pointer-events:none}
 
 #qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-#qgrid button{min-height:42px;padding:2px 2px;font-size:13px;line-height:1.25}
+#qgrid button{min-height:42px;padding:2px 2px;font-size:12px;line-height:1.25;word-break:keep-all} /* 版43：「星の北と はりの北」が 1行に 入る 大きさ。せまい 画面では 言葉の 間で 折る */
 #qgrid button:disabled{opacity:.35}
