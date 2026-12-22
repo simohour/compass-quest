@@ -1,10 +1,10 @@
 // ブラウザ（Chromium）で第1版と動くコンテを開き、エラーが無いかを見る。使い方：node tools/ci_pages.js
-// 動くコンテは、読みこみの時の検査（「…検査 ok」5つ）と、tools/conte_test.js の全コマ・全枝の点検も走らせる。
+// 動くコンテは、読みこみの時の検査（「…検査 ok」7つ）と、tools/conte_test.js の全コマ・全枝の点検も走らせる。
 // 手元で走らせる時は playwright が要る（npm install --no-save playwright のあと npx playwright install chromium）。
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const TYPE = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg' };
-const QUESTS = 6; // 動くコンテのクエストの数。クエストを足したら直す
+const QUESTS = 6, CHECKS = QUESTS + 1; // 動くコンテのクエストの数。クエストを足したら直す。CHECKS＝「…検査 ok」の 数（クエストと、仙人の バッジ）
 // 分かっていて、遊びでは起きない物（docs/引きつぎメモ.md の「まだの事」）。直したら消す
 const KNOWN = [
   'エラー：q2 コマ21 (k64 枝-1) ', // 「方位の 数字」21番：質問をえらぶコマに「わからない」は無いので、試しの道具だけで起きる
@@ -43,7 +43,7 @@ const srv = http.createServer((q, r) => {
   for (const [w, h] of [[375, 667], [390, 844]]) {
     const { p, cx, logs, errs } = await open('conte/', w, h);
     const oks = logs.filter(l => /検査 ok/.test(l));
-    A(oks.length === QUESTS, `動くコンテ ${w}×${h}：読みこみの検査 ${oks.length}／${QUESTS} ok`);
+    A(oks.length === CHECKS, `動くコンテ ${w}×${h}：読みこみの検査 ${oks.length}／${CHECKS} ok`);
     await p.addScriptTag({ content: fs.readFileSync(path.join(__dirname, 'conte_test.js'), 'utf8') });
     const sw = await p.evaluate(() => T.sweep()), rc = await p.evaluate(() => T.reach());
     const known = sw.filter(l => KNOWN.some(k => l.startsWith(k))), probs = sw.slice(0, -1).filter(l => !known.includes(l));
@@ -60,11 +60,14 @@ const srv = http.createServer((q, r) => {
   for (const [w, h] of [[375, 667], [390, 844]]) {
     const { p, cx, logs, errs } = await open('conte/play.html', w, h);
     const oks = logs.filter(l => /検査 ok/.test(l)), st = await p.evaluate(() => ({ bar: getComputedStyle(document.getElementById('pv')).display, low: Math.max(...[...document.querySelectorAll('#ctl button')].map(b => b.getBoundingClientRect().bottom)), n: document.querySelectorAll('#ctl button:not(#qgrid button)').length, qg: [...document.querySelectorAll('#qgrid button')].filter(b => b.disabled).length }));
-    A(oks.length === QUESTS && st.bar === 'none' && st.n === 2 && st.qg === 6 && st.low <= h + 2 && !errs.length, `第1章の 遊ぶ版 ${w}×${h}：検査 ${oks.length}／${QUESTS} ok、コマ送りを かくす、始めての 時の ボタン ${st.n}個（はじめから・設定）と、えらべない クエスト ${st.qg}個（版39）が 画面に 入る、エラーなし` + (errs.length ? '：' + errs.slice(0, 3).join(' / ') : ''));
+    A(oks.length === CHECKS && st.bar === 'none' && st.n === 2 && st.qg === 6 && st.low <= h + 2 && !errs.length, `第1章の 遊ぶ版 ${w}×${h}：検査 ${oks.length}／${CHECKS} ok、コマ送りを かくす、始めての 時の ボタン ${st.n}個（はじめから・設定）と、えらべない クエスト ${st.qg}個（版39）が 画面に 入る、エラーなし` + (errs.length ? '：' + errs.slice(0, 3).join(' / ') : ''));
     // 版20：始まりの 画面の どの 画面も、ボタンが 画面に 入るか（つづき あり・クリアした クエスト・どこから 始める・設定）
     const scr = await p.evaluate(() => { const low = () => Math.max(...[...document.querySelectorAll('#ctl button')].map(b => b.getBoundingClientRect().bottom)); SV.done = { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 }; SV.at = { q: 2, k: 0 }; go(0); const r = { top: low() };
       menu('done'); r.done = low(); QUESTS.forEach((q, i) => { menu('scene', i); r['scene' + i] = low(); }); menu('set'); r.set = low(); return r; });
     const over = Object.keys(scr).filter(k => scr[k] > h + 2);
+    // 版44：せんにんの バッジ。一覧から 全部の 話を 聞いて 6つ もらう・クエストの 中で もらう
+    await p.addScriptTag({ content: fs.readFileSync(path.join(__dirname, 'conte_test.js'), 'utf8') });
+    const bad = await p.evaluate(() => T.badges()); A(!bad.length, `第1章の 遊ぶ版 ${w}×${h}：せんにんの バッジ（一覧から 全部の 話・6つ もらう・クエストの 中で もらう。版44）` + (bad.length ? '：' + bad.slice(0, 6).join(' / ') : ''));
     // 版39：裏ワザ（2人を 2回ずつ おす）で 全部の クエストが えらべる。エンドロールは 始まりへ もどれて、つづきの 場所を こわさない
     const ura2 = await p.evaluate(() => { SV.done = {}; SV.at = { q: 2, k: 5, n: 3 }; ura = 0; go(0); const dis = () => [...document.querySelectorAll('#qgrid button')].filter(b => b.disabled).length;
       if (dis() !== 6) return 'はじめは えらべない はずが ' + dis(); Z.tt(96, 130); Z.tt(144, 130); Z.tt(96, 130); if (dis() !== 6) return '3回で ひらいた'; Z.tt(144, 130); if (dis() !== 0) return '4回で ひらかない';

@@ -11,6 +11,9 @@
     return p[p.length - 1][1];
   };
 
+  // いのう ただたかの 顔（版44。旅の かさ と 白い びん）
+  const INOF = { my: 10, rows: ['.......tt.......', '.....tututt.....', '...ttututututt..', '.ttututututututt', 'tutututututututu', '.oeffffffffffeo.', '.oeffffffffffeo.'].concat(F8.slice(2), ['....GGGwwGGG....', '...GGGGwwGGGG...', '..GGGGGGGGGGGG..']) };
+
   // ---- 「体を回す」：おしている間、きみが回る（Z.h＝北から時計回りに何度 向いているか。conte.js の tick が 1秒に100度 進める）
   ACT.body = () => {
     Z.h = S.sc.h0 || 0; if (S.sc.lap) Z.sum = 0; // lap＝1周したら次へ（tick が数える）
@@ -121,6 +124,31 @@
         side(48, 96, -30 + Math.sin(t * 3) * 4); ox('×', 18, 46); lab('かたむいている', 60, 18, { c: '#fcfcfc', z: 10 });
         side(168, 96, 0); level(198, 108); ox('○', 138, 46); lab('平ら', 180, 18, { c: '#fcfcfc', z: 10 });
       }
+    },
+    // 版44：いのう ただたかの 話
+    ino(sc, Z, t) {
+      const k = sc.k, YL = { bg: YEL, z: 10 }, R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+      const [two, t2] = line2(Z, t);
+      const man = (x, y, s, ex, c) => { bust(INOF, ex || 'ふつう', x - 8 * s, y - 23 * s, s, t); spr(['..cccccccccccc..', '.cccccccccccccc.', '.fccccccccccccf.', '...cccccccccc...', '...cccccccccc...', '...cccccccccc...', '....oo....oo....'], x - 8 * s, y - 7 * s, s, { c: c || PAL.G }); }; // (x,y)＝足もと
+      const staff = (x, y, h, tilt, N, s) => { // つえ。先の 台は いつも 平ら。N＝はりの 向き
+        g.save(); g.translate(x, y); g.rotate(rad(tilt)); R('#633806', -2, -h, 4, h); g.restore(); const a = x + vx(tilt) * h, b = y + vy(tilt) * h, el = (r, q, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(a, b, r * s, q * s, 0, 0, 7); g.fill(); };
+        el(17, 9, '#BA7517'); el(14, 7, '#F1EFE8'); g.lineWidth = 3; g.lineCap = 'round'; [[N, RED], [N + 180, '#8a8f98']].forEach(q => { g.strokeStyle = q[1]; g.beginPath(); g.moveTo(a, b); g.lineTo(a + vx(q[0]) * 11 * s, b + vy(q[0]) * 5.5 * s); g.stroke(); }); };
+      if (k === 'walk' && two) { // 日本の 海べを ひと回り（この 地図は ふだん 見る 向き。上が 北）
+        jmap(); const P = [[134, 30], [156, 22], [178, 38], [152, 58], [150, 84], [140, 110], [112, 122], [88, 140], [56, 152], [46, 134], [66, 114], [108, 102], [126, 92], [134, 62]], n = Math.min(P.length - 1, t2 * 4);
+        g.strokeStyle = YEL; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath(); for (let i = 0; i <= n; i++) g.lineTo(P[i][0], P[i][1]); const i = Math.floor(n), u = n - i, q = P[i], r = P[Math.min(P.length - 1, i + 1)]; g.lineTo(mix(q[0], r[0], u), mix(q[1], r[1], u)); g.stroke(); disc(mix(q[0], r[0], u), mix(q[1], r[1], u), 4, YEL);
+        lab('55さい から 17年', 176, 168, YL); return;
+      }
+      R('#B5D4F4', 0, 0, W, 70); R('#378ADD', 0, 60, W, 60); for (let i = 0; i < 8; i++) R('#85B7EB', (i * 47 + t * 5) % W, 70 + i % 4 * 10, 14, 2); R('#E9D9B0', 0, 104, W, 96); // 海べ
+      if (k === 'walk') { const b = i => Math.floor(t * 3 + i) % 2 * 2; man(40, 176, 2, 0, '#6b4f34'); man(92, 182 - b(0), 4); staff(136, 182, 74, 6, -50, 1); man(196, 176, 2, 0, '#6b4f34'); lab('200年 あまり 前の 日本', CX, 16, YL); }
+      if (k === 'staff') { const a = two ? Math.sin(t2 * 1.6) * 16 : 0; man(50, 190, 4, 'にっこり'); staff(150, 194, 112, a, -50, two ? 2.4 : 2); lab(two ? 'かたむいても、台は 平ら' : 'つえの 先の らしん', 156, 18, YL); }
+      if (k === 'same') { staff(62, 190, 90, Math.sin(t * 1.6) * 10, -50, 1.8); spr(MEF, 142, 118, 6); R('#10141c', 162, 178, 32, 8); R('#85B7EB', 165, 178, 26, 2); lab('どっちも 平ら', CX, 18, YL); g.strokeStyle = YEL; g.lineWidth = 2; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(140, 192); g.lineTo(216, 192); g.moveTo(24, 118); g.lineTo(104, 118); g.stroke(); g.setLineDash([]); }
+      if (k === 'ask' || k === 'sword') { // こしの かたな。sword：鉄＝はりが かたなへ 引かれる → 竹＝しずか
+        const bam = k === 'sword' && (two ? t2 : 0) > 2.6, x = k === 'ask' ? 96 : 66; man(x, 190, 5);
+        g.save(); g.translate(x + 26, 168); g.rotate(rad(k === 'ask' ? -28 : -14)); R('#412402', -20, -3, 18, 6); R(YEL, -3, -5, 3, 10); R(k === 'ask' ? '#5F5E5A' : bam ? '#97C459' : '#B4B2A9', 0, -3, k === 'ask' ? 48 : 56, 6); if (bam) [14, 30, 46].forEach(q => R('#3B6D11', q, -3, 2, 6)); g.restore();
+        if (k === 'ask') lab('？', 168, 124, { z: 22, c: '#fcfcfc', bg: '#378ADD' });
+        else { staff(188, 196, 78, 0, bam ? -50 + Math.sin(t2 * 9) * 30 * Math.exp(-(t2 - 2.6) * 2) : -112 + Math.sin(t * 7) * 14, 2.2); lab(bam ? '竹：はりは しずか' : '鉄：はりが 引かれる', CX, 18, YL); }
+      }
+      if (k === 'gate') { R('#C0DD97', 0, 0, W, H); [[20, 12], [152, 12]].forEach(q => R('#5F5E5A', q[0], 70, q[1], 110)); R('#5F5E5A', 32, 88, 120, 7); R('#5F5E5A', 32, 150, 120, 6); for (let x = 42; x < 150; x += 16) R('#5F5E5A', x, 88, 4, 68); spr(HANF, 142, 100 - Math.abs(Math.sin(t * 4)) * 2, 7); [[136, 92], [230, 92]].forEach(q => { R('#378ADD', q[0], q[1] + Math.sin(t * 5) * 2, 4, 7); }); lab('鉄の 門', 92, 56, { bg: '#fcfcfc', z: 10 }); }
     },
     // そのほかの絵
     pics(sc, Z, t) {
@@ -282,8 +310,15 @@
     B('ふつう', 'おしい。北の 目印を 見て、もう 1回 やって みよう。', me({ h0: 135, tgt: 0, zero: 1 }), { n: 28, id: 'x28', act: 'body', to: 'o28', se: 'bad' }),
     { n: 28, id: 'o28', sc: { v: 'pic', k: 1 }, act: 'auto', T: 3.2, se: 'lit' },
     { n: 29, who: 'sen', ex: 'おどろき', t: 'おお…！ 明かりが 大きく なったのじゃ！', ms: ['ミッション クリア：', '北の 石が 大きく ともった！'], clear: 1, sc: { v: 'pics', k: 'big' } },
-    B('にっこり', 'よく できたね。東・南・西の 石も、体で ともそう。', { v: 'pics', k: 'big' }, { n: 30, act: 'btn', b: 'バッジを 受け取る' }),
-    { n: 30, sc: { v: 'badge', t1: '「体で 北を 向く」クリア！', t2: '体の 北の バッジ' }, act: 'fin', se: 'badge' },
+    B('にっこり', 'よく できたね。東・南・西の 石も、体で ともそう。', { v: 'pics', k: 'big' }, { n: 30, act: 'tale', b: 'クエストを 終える', skip: 'bdg' }),
+    // 版44：仙人の 話（伊能忠敬。前の クエスト「北の ずれ」18番で 班長が 名前を 出して いる）。竹の かたなは 言い伝え（「と いう」と 言う）
+    SN('ふつう', '200年 あまり 前、歩いて 日本の 地図を 作った、' + INO + 'を おぼえて おるか？', { v: 'ino', k: 'walk' }, { n: 30, ts: 'いのう ただたか', t2: '55さいで 始めて、17年も 続けたのじゃ。' }),
+    SN('ふつう', '大事な 道具が、つえの 先の らしんじゃ。', { v: 'ino', k: 'staff' }, { n: 30, t2: 'つえが かたむいても、はりの 台は 平らな ままじゃ。' }),
+    B('にっこり', 'スマホを 平らに 持つのと 同じだね！', { v: 'ino', k: 'same' }, { n: 30 }),
+    SN('にっこり', 'いのうは、こしの かたなを 竹に かえて いたと いう。', { v: 'ino', k: 'ask' }, { n: 30, t2: 'さて ◯◯。なぜじゃと 思う？', act: 'quiz', key: 't6', opts: ['軽いから', 'はりが くるうから', 'お金が ないから'] }),
+    TQ('t6', 1, ['ほっほっ、たしかに 軽い。じゃが 答えは「はりが くるうから」じゃ。', 'ほう、見事じゃ！ はりが くるうからじゃ。', 'ほっほっ、お金の 話では ないのう。答えは「はりが くるうから」じゃ。', '答えは「はりが くるうから」じゃ。'], '鉄の かたなは はりを 引く。竹なら 引かんのじゃ。', { v: 'ino', k: 'sword' }, { n: 30 }),
+    B('おどろき', 'ぼくが 鉄の 門で やった しっぱい、昔の 人は もう 知って いたんだ…。', { v: 'ino', k: 'gate' }, { n: 30, te: 1, sb: 1, act: 'btn', b: 'クエストを 終える' }),
+    { n: 30, id: 'bdg', sc: { v: 'badge', t1: '「体で 北を 向く」クリア！', t2: '体の 北の バッジ' }, act: 'fin', se: 'badge' },
   ];
   QUESTS.push(['クエスト「体で 北を 向く」', K5, 3]);
 
