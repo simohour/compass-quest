@@ -1,5 +1,6 @@
 'use strict';
-// コンパスクエスト 第2版：昔へ 行く じゅつ（T）と ゲーム「王の 門の 番人」（M2）。コンテ＝docs/第2版_ミニゲームのコンテ.md
+// コンパスクエスト 第2版：昔へ 行く じゅつ（T）・6つの ゲームで 共通の 物・ゲーム「王の 門の 番人」（M2）。コンテ＝docs/第2版_ミニゲームのコンテ.md
+// ほかの ゲームは mukashi2.js（M1・M3・M5）と mukashi3.js（M4・M6）。どれも MK（この 下）の 部品を 使い、MK.add で 一覧に 入る
 // 今は 試しページ（try2.html）だけが 読みこむ。iPhone で 確かめたら 遊ぶ版に 入れる。
 // コマの しくみと 絵の 部品は conte.js、持ち方の 絵（hold・pics）は q5.js の 物。記録（cq2）には 何も 書かない
 (() => {
@@ -9,11 +10,15 @@
   const R = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(x, y, a, b); }, P = (c, p) => { g.fillStyle = c; g.beginPath(); p.forEach(q => g.lineTo(q[0], q[1])); g.fill(); };
   // ---- 昔の 人と 服
   const robe = c => ['....' + c.repeat(3) + 'ww' + c.repeat(3) + '....', '...' + c.repeat(4) + 'ww' + c.repeat(4) + '...', '..' + c.repeat(12) + '..'];
-  CH.yaku = { name: '役人', bg: '#D1D1D1', my: 10, rows: ['.KKKKKKKKKKKKKK.', '.K..KKKKKKKK..K.', '....KKKKKKKK....', '...KKKKKKKKKK...', '..KKKKKKKKKKKK..'].concat(F8, robe('A')) };
+  CH.yaku = { name: '役人', c: 'A', bg: '#D1D1D1', my: 10, rows: ['.KKKKKKKKKKKKKK.', '.K..KKKKKKKK..K.', '....KKKKKKKK....', '...KKKKKKKKKK...', '..KKKKKKKKKKKK..'].concat(F8, robe('A')) };
   CH.hanO = Object.assign({}, CH.han, { rows: CH.han.rows.slice(0, 13).concat(robe('G')) }); // 当時の 服の 班長
   const wear = (F, c) => F.slice(0, 9).concat(['..' + c.repeat(3) + 'ww' + c.repeat(3) + '..', '..' + c.repeat(8) + '..', '...oo..oo...']), ME0 = wear(MEF, 'B'), HAN0 = wear(HANF, 'G');
   const kid = (F, x, y, s) => spr(F, x - 6 * s, y - 12 * s, s); // (x,y)＝足もと
-  const man = (x, y, s, ex, t) => { face(CH.yaku, ex, 0, t); g.imageSmoothingEnabled = false; g.drawImage($('pf'), x - 8 * s, y - 23 * s, 16 * s, 16 * s); spr(['..AAAAAAAAAAAA..', '.AAAAAAAAAAAAAA.', '.fAAAAAAAAAAAAf.', '...AAAAAAAAAA...', '...AAAAAAAAAA...', '...AAAAAAAAAA...', '....oo....oo....'], x - 8 * s, y - 7 * s, s); };
+  const bits = (rows, x, y, s) => rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (PAL[r[i]]) { const a = Math.round(x + i * s), b = Math.round(y + j * s); R(PAL[r[i]], a, b, Math.round(x + (i + 1) * s) - a, Math.round(y + (j + 1) * s) - b); } }); // spr は 整数の 大きさ だけ。はんぱな 大きさでも つぎ目が 出ない 形
+  const man = (id, x, y, s, ex, t) => { // 昔の 人の 全身：顔の ドット絵 ＋ 体（色は CH の c。st＝しまの 服）
+    const h = CH[id], c = h.c, w = h.st ? 'w' : c; face(h, ex, 0, t); g.imageSmoothingEnabled = false; g.drawImage($('pf'), x - 8 * s, y - 23 * s, 16 * s, 16 * s);
+    bits(['..' + w.repeat(12) + '..', '.' + c.repeat(14) + '.', '.f' + w.repeat(12) + 'f.', '...' + c.repeat(10) + '...', '...' + w.repeat(10) + '...', '...' + c.repeat(10) + '...', '....oo....oo....'], x - 8 * s, y - 7 * s, s);
+  };
   const top = (x, y, h, r, c) => { g.save(); g.translate(x, y); g.rotate(rad(h)); g.fillStyle = c; g.beginPath(); g.ellipse(0, r * .2, r * 1.4, r * .8, 0, 0, 7); g.fill(); disc(0, 0, r, '#2b2f38'); g.fillStyle = '#FAEEDA'; g.beginPath(); g.arc(0, 0, r - .5, rad(-155), rad(-25)); g.closePath(); g.fill(); R('#412402', -r * .5, -r * .82, 2, 3); R('#412402', r * .5 - 2, -r * .82, 2, 3); g.restore(); }; // 上から 見た 昔の 人
   // ---- 昔の 場所と 道具
   const hall = () => { R('#8a6a48', 0, 22, W, 114); for (let x = 14; x < W; x += 53) { R('#4d6b57', x, 20, 12, 118); R(YEL, x, 26, 12, 3); } R('#2b2f38', 0, 0, W, 22); R(YEL, 0, 19, W, 3); R('#C9A46B', 0, 136, W, 64); for (let i = 0; i < 5; i++) R('#B89058', 0, 146 + i * 13, W, 1); };
@@ -31,7 +36,7 @@
     Z.ph = Z.h; G.h = Z.h; return d;
   };
   const flat = () => { const f = senOn() && SEN.tilt; if (f) lab('スマホを 平らに', CX, 12, { bg: YEL, z: 13 }); return f; };
-  const hold = (l, d) => { const b = btn(l, e => { if (!e.detail && Z.h != null) { Z.h += d * 45; se('turn'); } }, ''); b.onpointerdown = () => { held = d; se('turn'); }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => { held = 0; }; b.oncontextmenu = e => e.preventDefault(); return b; };
+  const hold = (l, d, v = 1) => { const b = btn(l, e => { if (!e.detail && Z.h != null) { Z.h += d * 45 * v; se('turn'); } }, ''); b.onpointerdown = () => { held = d * v; se('turn'); }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => { held = 0; }; b.oncontextmenu = e => e.preventDefault(); return b; };
   const ask = () => { if (!SEN.asked && window.DeviceOrientationEvent) { const b = btn('スマホの 向きを 使う', senAsk, 'nx'); b.className = 'dk'; $('ctl').append(b); } }; // とちゅうの コマから 始めた 時
   const goOn = () => { const b = btn('次へ', next); b.className = 'on'; $('ctl').append(b); tapFn = next; }; // 次の 声は おした 処理の 中で 出す（iPhone）
 
@@ -41,28 +46,29 @@
     Z.ctl = () => { $('ctl').innerHTML = ''; if (Z.fin) return goOn(); if (!senOn()) { $('ctl').append(hold(S.dir < 0 ? '時を もどす（おしつづける）' : '時を すすめる（おしつづける）', S.dir)); ask(); } };
     Z.so = senOn(); Z.ctl();
   };
+  const town = h => { R('#B5D4F4', 0, 0, W, 134); R('#C9A46B', 0, 130, W, 70); for (let i = -1; i < 3; i++) house(nrm(-h * 2 + i * 180 + 200) % 720 - 160); }; // 昔の 中国の 町
   const pano = (h, old) => { // 体の まわりの けしき。回ると 横へ 流れる
-    if (old) { R('#B5D4F4', 0, 0, W, 134); R('#C9A46B', 0, 130, W, 70); for (let i = -1; i < 3; i++) house(nrm(-h * 2 + i * 180 + 200) % 720 - 160); }
+    if (old) GM.old(h);
     else { R('#cfe3b4', 0, 0, W, 120); R('#97C459', 0, 112, W, 88); for (let i = 0; i < 12; i++) { const x = ((-h * 2 + i * 60 + i % 3 * 14) % 720 + 720) % 720 - 40, y = 104 + i % 4 * 7; R('#633806', x - 3, y, 6, 22); disc(x, y - 12, 20, '#3B6D11'); disc(x - 4, y - 16, 15, '#639922'); } }
   };
   VIEW.jutu = (sc, Z, t) => {
     const d = turn() * S.dir, bad = flat();
     if (!Z.fin) {
       Z.tot = Math.max(0, Z.tot + d); if (d > .05) Z.wr = 0; else if (d < 0 && Z.tot < 340) Z.wr -= d; // wr＝反対へ 回った 分
-      if (Z.tot >= 350) { Z.fin = 1; Z.ft = t; held = 0; se('magic'); Z.ctl(); }
+      if (Z.tot >= 350) { Z.fin = 1; Z.ft = t; held = 0; se('magic'); if (S.dir < 0) G.went = 1; Z.ctl(); }
     }
-    const p = Z.fin ? 1 : Math.min(1, Z.tot / 350), q = S.dir < 0 ? p : 1 - p, y = Math.round(mix(2026, 100, q) / 10) * 10;
+    const p = Z.fin ? 1 : Math.min(1, Z.tot / 350), q = S.dir < 0 ? p : 1 - p, y = Math.round(mix(2026, GM.yr, q) / 10) * 10;
     pano(Z.h, 0); g.globalAlpha = q; pano(Z.h, 1); g.globalAlpha = .75 * Math.min(1, 4 * p * (1 - p) + (p > .02 && p < 1 ? .2 : 0)); R('#26215C', 0, 0, W, H); // 今 → 昔へ かわる 間は むらさきの うず
     for (let k = 0; k < 70 && p > .02 && p < 1; k++) { const a = k * 23 + S.dir * Z.tot * 2, r = 14 + k * 1.7; R(k % 3 ? '#7F77DD' : YEL, CX + vx(a) * r, 112 + vy(a) * r * .8, 4, 4); } g.globalAlpha = 1;
     if (p < .03) { // 班長の お手本：足を 動かして 1周
-      const a = S.dir * (Math.max(0, t % 5 - .6) / 3.4 > 1 ? 360 : Math.max(0, t % 5 - .6) / 3.4 * 360); disc(CX, 112, 58, 'rgba(250,238,218,.92)'); topv(CX, 112, a, 22, 'han', 28, 0, 0, S.dir > 0 && PAL.G);
+      const a = S.dir * (Math.max(0, t % 5 - .6) / 3.4 > 1 ? 360 : Math.max(0, t % 5 - .6) / 3.4 * 360); disc(CX, 112, 58, 'rgba(250,238,218,.92)'); topv(CX, 112, a, 22, S.dir > 0 && GM.lead ? 'me' : 'han', 28, 0, 0, S.dir > 0 && PAL[GM.c || 'G']);
       g.save(); if (S.dir < 0) { g.translate(W, 0); g.scale(-1, 1); } carrow(CX, 112, 48, 20, 160); carrow(CX, 112, 48, 200, 340); g.restore(); lab('お手本：体ごと ' + (S.dir < 0 ? '左' : '右') + 'へ 1周', CX, 184, YL);
     } else {
-      kid(q > .5 ? ME0 : MEF, CX, 150, 6); g.strokeStyle = 'rgba(252,252,252,.5)'; g.lineWidth = 6; g.beginPath(); g.arc(CX, 114, 62, 0, 7); g.stroke();
+      kid(q > .5 ? GM.me || ME0 : MEF, CX, 150, 6); g.strokeStyle = 'rgba(252,252,252,.5)'; g.lineWidth = 6; g.beginPath(); g.arc(CX, 114, 62, 0, 7); g.stroke();
       g.strokeStyle = YEL; g.lineWidth = 7; g.beginPath(); g.arc(CX, 114, 62, rad(-90), rad(-90 + S.dir * p * 360), S.dir < 0); g.stroke();
       if (Z.wr > 25) lab((S.dir < 0 ? '左' : '右') + 'へ 回って みよう', CX, 188, { bg: '#fcfcfc', z: 12 });
     }
-    if (!bad) lab(q >= .99 ? '1900年 あまり 前' : q <= .01 ? '2026年' : y + '年', CX, 22, { bg: '#10141c', c: YEL, z: 20 });
+    if (!bad) lab(q >= .99 ? GM.ago : q <= .01 ? '2026年' : y + '年', CX, 22, { bg: '#10141c', c: YEL, z: 20 });
   };
 
   // ---- さじを 指で はじく。止まると えが 本物の 南を 指す
@@ -89,7 +95,7 @@
     Z.h = G.h; if (!G.t0) G.t0 = performance.now(); const miss = () => { G.miss[S.d] = 1; };
     Z.ctl = () => {
       $('ctl').innerHTML = ''; if (!senOn()) row(hold('↺ 左へ 回る', -1), hold('右へ 回る ↻', 1));
-      const go1 = btn('ここだ', () => { if (senOn() && SEN.tilt) return; const hit = Math.abs(dif(Z.h, S.d)) <= 25; se(hit ? 'good' : 'bad'); if (hit) { if (!G.miss[S.d]) G.ok++; G.done.push(S.d); if (G.done.length === 4) G.sec = Math.round((performance.now() - G.t0) / 1000); } else miss(); go(idx(hit ? S.hit : S.miss)); }, ''), dk1 = btn('わからない', () => { miss(); dunno(); }, 'nx');
+      const go1 = btn('ここだ', () => { if (senOn() && SEN.tilt) return; const hit = Math.abs(dif(Z.h, S.d)) <= (S.tol || 25); if (S.got) S.got(Z); se(hit ? 'good' : 'bad'); if (hit) { if (!G.miss[S.d]) G.ok++; G.done.push(S.d); if (G.done.length === 4) G.sec = Math.round((performance.now() - G.t0) / 1000); } else miss(); go(idx(hit ? S.hit : S.miss)); }, ''), dk1 = btn('わからない', () => { miss(); dunno(); }, 'nx');
       dk1.className = 'dk'; go1.style.flex = '2'; row(go1, dk1); // 横に ならべる（小さい 画面で はみ出さない）
       if (!senOn()) ask();
     };
@@ -117,25 +123,40 @@
   VIEW.hiro = (sc, Z, t) => plan(sc.all ? [180, 90, 270, 0] : G.done, sc.d, t);
   VIEW.mukashi = (sc, Z, t) => {
     const k = sc.k;
-    if (k === 'top') { R(NAVY, 0, 0, W, H); lab('試しページ', CX, 24, { c: YEL, z: 13 }); lab('じゅつと「王の 門の 番人」', CX, 46, { c: '#fcfcfc', z: 12 }); board(CX, 122, 52); spoon(CX, 122, 1.3, 62 + Math.sin(t) * 8); }
-    if (k === 'tsuita') { pano(200, 1); R('#B5D4F4', 0, 0, W, 134); house(CX); kid(ME0, 84, 188, 6); kid(HAN0, 160, 188 - Math.abs(Math.sin(t * 5)) * 4, 6); lab('1900年 あまり 前の 中国', CX, 16, YL); }
-    if (k === 'isu') { hall(); R('#854F0B', 98, 62, 44, 90); R(YEL, 94, 56, 52, 8); R('#7F77DD', 104, 70, 32, 40); R('#BA7517', 92, 112, 56, 12); R('#854F0B', 92, 124, 7, 34); R('#854F0B', 141, 124, 7, 34); const x = Math.sin(t * 1.4) * 16; man(44 + x, 188, 3, 'こまった', t); man(200 - x, 180, 2.4, 'こまった', t + 1); lab('？', CX, 42, { bg: '#378ADD', c: '#fcfcfc', z: 15 }); }
-    if (k === 'saji') { hall(); const u = sm(t / 3), a = 62 - 900 * (1 - u) ** 2; board(148, 116, 58); spoon(148, 116, 1.45, a); if (u >= 1) { const q = at(148, 116, 62, 55), l = at(148, 116, 62, 76); glow(q[0], q[1], 6 + Math.sin(t * 5), YEL, .9); lab('南', l[0], l[1] - 4, { bg: YEL, z: 13 }); } man(38, 188, 3, 'にっこり', t); }
+    if (k === 'top') { R(NAVY, 0, 0, W, H); lab('試しページ', CX, 14, { c: YEL, z: 12 }); lab('昔へ 行く ゲーム', CX, 34, { c: '#fcfcfc', z: 14 }); GAMES.forEach((m, i) => { const x = 44 + i % 3 * 76, y = 78 + (i / 3 | 0) * 76; R('#10141c', x - 34, y - 30, 68, 68); m.ic(x, y, t); lab(m.no + '　' + m.ago.replace('ほど', '').replace('あまり', ''), x, y + 30, { c: '#B4B2A9', z: 8 }); }); }
+    if (k === 'tsuita') { pano(200, 1); R('#B5D4F4', 0, 0, W, 134); house(CX); kid(ME0, 84, 188, 6); kid(HAN0, 160, 188 - Math.abs(Math.sin(t * 5)) * 4, 6); lab(GM.ago + 'の 中国', CX, 16, YL); }
+    if (k === 'isu') { hall(); R('#854F0B', 98, 62, 44, 90); R(YEL, 94, 56, 52, 8); R('#7F77DD', 104, 70, 32, 40); R('#BA7517', 92, 112, 56, 12); R('#854F0B', 92, 124, 7, 34); R('#854F0B', 141, 124, 7, 34); const x = Math.sin(t * 1.4) * 16; man('yaku', 44 + x, 188, 3, 'こまった', t); man('yaku', 200 - x, 180, 2.4, 'こまった', t + 1); lab('？', CX, 42, { bg: '#378ADD', c: '#fcfcfc', z: 15 }); }
+    if (k === 'saji') { hall(); const u = sm(t / 3), a = 62 - 900 * (1 - u) ** 2; board(148, 116, 58); spoon(148, 116, 1.45, a); if (u >= 1) { const q = at(148, 116, 62, 55), l = at(148, 116, 62, 76); glow(q[0], q[1], 6 + Math.sin(t * 5), YEL, .9); lab('南', l[0], l[1] - 4, { bg: YEL, z: 13 }); } man('yaku', 38, 188, 3, 'にっこり', t); }
     if (k === 'maki') { const two = line2(Z, t)[0]; R(NAVY, 0, 0, W, H); R('#E9D9B0', 18, 26, 204, 116); R('#B89C66', 10, 20, 10, 128); R('#B89C66', 220, 20, 10, 128); R('#B89C66', 119, 34, 2, 100); lab('本当', 68, 42, YL); lab('そうぞう', 172, 42, { bg: '#B5D4F4', z: 10 });
       R('#FAEEDA', 46, 58, 44, 54); for (let i = 0; i < 5; i++) R(i === 2 ? '#412402' : '#C89B5A', 52 + i * 7, 64, 3, 42); lab('古い 本に 1行', 68, 126, { z: 9 }); if (two) { board(172, 88, 26); spoon(172, 88, .62, 62); lab('形と 使い方 ？', 172, 128, { z: 9 }); } kid(MEF, 98, 196, 3); kid(HANF, 142, 196, 3); }
-    if (k === 'kekka') { R('#10141c', 0, 0, W, H); lab('1回で 当てた 数', CX, 34, { c: YEL, z: 13 }); lab(G.ok + '／4', CX, 78, { c: '#fcfcfc', z: 40 }); for (let i = 0; i < 4; i++) { const x = 60 + i * 40; if (i < G.ok) glow(x, 126, 9 + Math.sin(t * 4 + i), YEL, 1); else disc(x, 126, 9, '#4a5263'); } if (G.n && G.sec) lab('4つ 当てるまで ' + G.sec + '秒', CX, 164, { c: '#fcfcfc', z: 13 }); }
+    if (k === 'kekka') { R('#10141c', 0, 0, W, H); GM.res(t); }
   };
+
+  // ---- 向きを 合わせて たもつ（ほかの ゲーム）。S.d＝向き、tol＝わく、sec＝秒。stay＝外れて いる 間は 止まるだけ（無ければ へる）。lap＝向きは 決めず、この 度だけ 回れば よい
+  ACT.awase = () => { Z.h = G.h; Z.kp = Z.wb = Z.tot = 0; Z.ctl = () => { $('ctl').innerHTML = ''; if (Z.fin) return goOn(); if (!senOn()) { row(hold('↺ 左へ 回る', -1, S.v), hold('右へ 回る ↻', 1, S.v)); ask(); } }; Z.so = senOn(); Z.ctl(); };
+  const keep = (Z, t) => { // 毎コマ 呼ぶ。かえすのは 今の ずれ（右が ＋）
+    const d = turn(), dt = Math.min(.5, t - (Z.lt || t)), e = S.d == null ? 0 : dif(Z.h, S.d); Z.lt = t; if (flat() || Z.fin || Z.kp == null) return e;
+    if (S.lap) Z.tot += Math.abs(d); else if (Math.abs(e) <= S.tol) { Z.kp += dt; Z.wb += Math.abs(e) * dt; } else if (!S.stay) Z.kp = Math.max(0, Z.kp - dt * 2);
+    if (S.lap ? Z.tot >= S.lap : Z.kp >= S.sec) { Z.fin = 1; Z.ft = t; held = 0; se('good'); if (S.got) S.got(Z, t); Z.ctl(); } return e;
+  };
+  const ring = (x, y, r, p) => { g.lineWidth = 5; g.strokeStyle = 'rgba(16,20,28,.35)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); if (p > 0) { g.strokeStyle = YEL; g.beginPath(); g.arc(x, y, r, rad(-90), rad(-90 + 360 * Math.min(1, p))); g.stroke(); } }; // たもった 分だけ のびる 輪
+
+  // ---- コマの 共通の 所。seq＝1つの ゲームの 流れ（0番は いつも 一覧）
+  const GAMES = [], K = k => ({ v: 'mukashi', k });
+  const seq = () => { const L = [], F = (who, ex, t, sc, o) => L.push(Object.assign({ n: L.length, who, ex, t, sc }, o)); F(undefined, undefined, undefined, K('top'), { act: 'mtop', ms: null }); return [L, F]; };
+  const iku = F => { // 昔へ 行く。持ち方の 2コマは 初めての 1回だけ
+    F('han', 'ふつう', '立って やるよ。まわりの 物から はなれて 立とう。', { v: 'pics', k: 'stand' }, { act: 'btn', b: '立った', sen: 1 });
+    if (!G.went) { F('han', 'ふつう', 'スマホは おへその 前。おぼんのように 平らに 持つよ。', { v: 'hold', k: 'how' }, { act: 'btn', b: '平らに 持った' }); F('han', 'ふつう', 'スマホの 頭は 前へ。画面は 上だよ。', { v: 'pics', k: 'top' }, { act: 'btn', b: 'できた' }); }
+    F('sen', 'おどろき', 'では、時の じゅつじゃ。体ごと ゆっくり 左へ 1周 回って くれんか。', { v: 'jutu' }, { id: 'iku', act: 'jutu', dir: -1 });
+  };
+  const kaeru = F => F('sen', 'ふつう', 'そろそろ じゅつが とけるのじゃ。右へ 1周 回って くれんか。', { v: 'jutu' }, { id: 'kaeru', act: 'jutu', dir: 1, ms: null });
 
   // ---- コマ。order＝お題の 順。again＝もう 1回（順が かわり、1つごとに さじを はじき直す）
   const MS = ['ミッション：さじで 南を 知る。', 'さじを 指で はじいて、止まるまで 待とう。'];
   const TX = { 180: ['王さまは 南を 向いて すわります。同じ 向きに 立って くださいませ。'], 90: ['東の 門の 番人は、東を 向いて 立ちます。'], 270: ['西の 門の 番人は、西を 向いて 立ちます。'], 0: ['王さまの 後ろを 守る 番人。', '王さまと せなか合わせに 立ちます。'] };
   const build = (order, again) => {
-    const L = [], F = (who, ex, t, sc, o) => L.push(Object.assign({ n: L.length, who, ex, t, sc }, o)), K = k => ({ v: 'mukashi', k }), flick = id => F(undefined, undefined, undefined, { v: 'saji' }, { id, ms: MS, act: 'hajiku' });
-    F(undefined, undefined, undefined, K('top'), { act: 'mtop', ms: null });
-    F('han', 'ふつう', '立って やるよ。まわりの 物から はなれて 立とう。', { v: 'pics', k: 'stand' }, { act: 'btn', b: '立った', sen: 1 });
-    F('han', 'ふつう', 'スマホは おへその 前。おぼんのように 平らに 持つよ。', { v: 'hold', k: 'how' }, { act: 'btn', b: '平らに 持った' });
-    F('han', 'ふつう', 'スマホの 頭は 前へ。画面は 上だよ。', { v: 'pics', k: 'top' }, { act: 'btn', b: 'できた' });
-    F('sen', 'おどろき', 'では、時の じゅつじゃ。体ごと ゆっくり 左へ 1周 回って くれんか。', { v: 'jutu' }, { id: 'iku', act: 'jutu', dir: -1 });
+    const [L, F] = seq(), flick = id => F(undefined, undefined, undefined, { v: 'saji' }, { id, ms: MS, act: 'hajiku' });
+    iku(F);
     F('hanO', 'おどろき', 'わっ、ぼくたちの 服が かわってる！', K('tsuita'), { se: 'sur' });
     F('sen', 'ふつう', '向こうの 人には、その 時代の 子どもに 見えるのじゃ。話も 通じるぞ。', K('tsuita'));
     F('yaku', 'こまった', '王さまの いすを 置く 日で ございます。向きを まちがえると たいへんです。', K('isu'));
@@ -149,16 +170,21 @@
     });
     F('yaku', 'おどろき', 'みごとで ございます！ 王さまの まわりが、ぴたりと そろいました。', { v: 'hiro', all: 1 }, { se: 'clear' });
     if (!again) {
-      F('sen', 'ふつう', 'そろそろ じゅつが とけるのじゃ。右へ 1周 回って くれんか。', { v: 'jutu' }, { id: 'kaeru', act: 'jutu', dir: 1 });
+      kaeru(F);
       F('sen', 'ふつう', '南を 指す さじは、古い 本に 1行 出て くるだけじゃ。本物は 見つかって おらん。', K('maki'), { t2: '形も 使い方も、後の 人の そうぞうじゃ。さじでは ないと 言う 学者も おる。' });
     }
     F(undefined, undefined, undefined, K('kekka'), { act: 'mend' });
     return L;
   };
-  const reset = n => { G.ok = 0; G.miss = {}; G.done = []; G.t0 = G.sec = 0; G.n = n; };
-  const run = (id, again) => { reset(again ? G.n + 1 : 0); let o = [180, 90, 270, 0]; if (again) { const p = o.join(); while (o.join() === p) o = o.map(d => [Math.random(), d]).sort((a, b) => a[0] - b[0]).map(q => q[1]); } ST = build(o, again); BG0 = 0; pick = {}; go(id ? idx(id) : 0); };
-  ACT.mtop = () => { const a = btn('▶ はじめる', next); a.className = 'on'; $('ctl').append(a); row(btn('じゅつだけ', () => { senAsk(); go(idx('iku')); }), btn('さじだけ', () => { senAsk(); go(idx('m3')); })); };
-  ACT.mend = () => { const a = btn('もう 1回', () => run('m3', 1)); a.className = 'on'; row(a, btn('最初へ', () => run())); };
-  check(build([180, 90, 270, 0])); check(build([0, 270, 90, 180], 1)); console.log('昔へ 行く ゲームの検査 ok');
-  run(); window.MK = { G, run };
+  const mix4 = () => { let o = [180, 90, 270, 0]; const p = o.join(); while (o.join() === p) o = o.map(d => [Math.random(), d]).sort((a, b) => a[0] - b[0]).map(q => q[1]); return o; };
+  // ゲームの 一覧。ago＝いつ、yr＝じゅつの 終わりの 年、old(h)＝昔の けしき、c・me・lead＝昔の 服の 色・昔の 服の きみ・いっしょに 行くのが リーダーか、ic＝一覧の 小さい 絵、build(again)＝コマ、at＝［もう 1回］の 始まり、res＝結果の 絵、chk＝検査で ためす 作り方（無ければ 1回め・2回め）
+  let GM = null; const add = m => { GAMES.push(m); GAMES.sort((a, b) => a.no - b.no); };
+  const reset = n => { G.ok = 0; G.miss = {}; G.done = []; G.t0 = G.sec = 0; G.bx = 2; G.n = n; };
+  const run = (m, again) => { GM = m || GAMES[0]; reset(again ? G.n + 1 : 0); ST = GM.build(again); BG0 = 0; pick = {}; go(!m ? 0 : again ? idx(GM.at) : 1); };
+  add({ no: 2, name: '王の 門の 番人', ago: '1900年 あまり 前', yr: 100, old: town, at: 'm3', ic: (x, y, t) => { board(x, y - 6, 18); spoon(x, y - 6, .5, 62 + Math.sin(t) * 8); }, build: again => build(again ? mix4() : [180, 90, 270, 0], again), chk: () => [build([180, 90, 270, 0]), build([0, 270, 90, 180], 1)],
+    res: t => { lab('1回で 当てた 数', CX, 34, { c: YEL, z: 13 }); lab(G.ok + '／4', CX, 78, { c: '#fcfcfc', z: 40 }); for (let i = 0; i < 4; i++) { const x = 60 + i * 40; if (i < G.ok) glow(x, 126, 9 + Math.sin(t * 4 + i), YEL, 1); else disc(x, 126, 9, '#4a5263'); } if (G.n && G.sec) lab('4つ 当てるまで ' + G.sec + '秒', CX, 164, { c: '#fcfcfc', z: 13 }); } });
+  ACT.mtop = () => { for (let i = 0; i < GAMES.length; i += 2) row(...GAMES.slice(i, i + 2).map(m => { const b = btn(m.no + ' ' + m.name, () => { senAsk(); run(m); }); b.style.cssText = 'font-size:15px;padding:4px 2px'; return b; })); };
+  ACT.mend = () => { const a = btn('もう 1回', () => run(GM, 1)); a.className = 'on'; row(a, btn('最初へ', () => run())); if (GM.more) $('ctl').append(btn(...GM.more)); };
+  const boot = () => { GAMES.forEach(m => { GM = m; (m.chk ? m.chk() : [m.build(), m.build(1)]).forEach(check); }); console.log('昔へ 行く ゲームの検査 ok（' + GAMES.length + '）'); run(); }; // 全部の ファイルを 読んだ 後に 呼ぶ
+  window.MK = { G, run, add, boot, games: GAMES, YEL, YL, NAVY, R, P, robe, wear, bits, kid, man, top, ME0, HAN0, hall, house, town, board, at, turn, flat, hold, ask, goOn, keep, ring, K, seq, iku, kaeru };
 })();

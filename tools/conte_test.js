@@ -47,24 +47,38 @@ window.T = {
   },
   // 昔へ 行く ゲーム（try2.html で 呼ぶ）。向きの センサーの まねを して（sen=0 なら ボタンだけで）最初から 終わりまで 通す
   mukashi(sen) {
-    const out = [], B = () => $('ctl').style.visibility === 'hidden' ? [] : [...document.querySelectorAll('#ctl button')].filter(b => !b.disabled), hit = x => B().find(b => b.textContent.includes(x)), G = MK.G, keep = localStorage.getItem('cq2'); let t = 0, h = 200, log = [];
+    const out = [], B = () => $('ctl').style.visibility === 'hidden' ? [] : [...document.querySelectorAll('#ctl button')].filter(b => !b.disabled), hit = x => B().find(b => b.textContent.includes(x)), G = MK.G, keep = localStorage.getItem('cq2'), ST0 = window.setTimeout; let t = 0, h = 200, log = [];
     voiceOn = false; SEN.asked = sen ? 1 : SEN.asked; SEN.tilt = false; if (!sen) SEN.h = null;
     const draw = () => { t += .03; if (sen) { SEN.h = nrm(h); SEN.t = performance.now(); } if (held && Z.h != null) Z.h += held * 3; tg.clearRect(0, 0, W, H); VIEW[S.sc.v](S.sc, Z, t); };
     const see = at => { const s = $('say'); if (s.scrollHeight > s.clientHeight + 1) out.push('セリフが はみ出す：' + at); document.querySelectorAll('#ctl button').forEach(b => { const r = b.getBoundingClientRect(); if (r.bottom > innerHeight + 1) out.push('ボタンが 下に 出る：' + at + ' ' + b.textContent); if (b.scrollWidth > b.clientWidth + 1) out.push('ボタンの字が はみ出す：' + at + ' ' + b.textContent); }); };
     const to = a => { if (sen) { const d = dif(a, h); for (let i = 1; i <= 20; i++) { h += d / 20; draw(); } } else { Z.h = a; draw(); } }; // その 向きへ 体を 回す
     const lap = d => { for (let i = 0; i < 40; i++) { if (sen) h -= d * 2; draw(); } if (sen && Z.tot > 1) out.push('反対へ 回っても 数えた'); if (sen) { SEN.tilt = true; for (let i = 0; i < 30; i++) { h += d * 9; draw(); } if (Z.tot > 1) out.push('かたむけたまま 数えた'); SEN.tilt = false; } else B()[0].onpointerdown(); let k = 0; for (; k < 400 && !Z.fin; k++) { if (sen) h += d * 2; draw(); } if (!Z.fin) out.push('1周が 終わらない'); if (sen && Math.abs(k * 2 - 350) > 12) out.push('1周の 数え方：' + k * 2 + '度で 終わった'); };
-    const play = (wrong, from) => { // wrong＝わざと まちがえる 回数
-      let g0 = 0; for (; g0 < 200 && S.act !== 'mend'; g0++) {
-        t = 0; draw(); see(S.id || S.n); const A = S.act;
-        if (Z.p2 && tapFn) { tapFn(); see(S.id + ' 2まいめ'); }
-        if (A === 'jutu') { lap(S.dir); see('じゅつの 後'); hit('次へ').click(); }
-        else if (A === 'hajiku') { draw(); hit('はじく').click(); let k = 0; for (; k < 700 && !Z.fin; k++) draw(); log.push(+(k * .03).toFixed(1)); if (!Z.fin) return out.push('さじが 止まらない'); for (let i = 0; i < 40; i++) draw(); if (Math.abs(dif(Z.a, 180 - Z.h)) > 1) out.push('さじが 南を 指さない'); see('さじの 後'); hit('次へ').click(); }
-        else if (A === 'muku') { const d = S.d, i = S.id; if (wrong > 0) { wrong--; to(d + 60); hit('ここだ').click(); if (S.id !== i.replace('q', 'x')) out.push('外れに ならない：' + i); see(S.id); hit('もう 1回').click(); if (Z.p2) tapFn(); hit('わからない').click(); if (S.id !== i.replace('q', 'x') || /おしい/.test($('say').textContent)) out.push('わからないの 返し：' + i); hit('もう 1回').click(); if (Z.p2) tapFn(); } to(d + 20); hit('ここだ').click(); if (S.id !== i.replace('q', 'k')) out.push('当たりに ならない：' + i + ' ' + S.id); }
-        else if (B().length) B()[0].click(); else if (tapFn) tapFn(); else return out.push('進めない：' + (S.id || S.n));
-      }
-      if (S.act !== 'mend') return out.push('終わりまで 行けない'); draw(); see('結果');
+    const wait = (n, at) => { for (let i = 0; i < n && !Z.fin; i++) draw(); if (!Z.fin) { out.push('終わらない：' + at); return 0; } draw(); see(at + ' の後'); hit('次へ').click(); return 1; };
+    const miss = (at, x, wd) => { if (S.id !== x) out.push('外れに ならない：' + at + ' → ' + (S.id || S.n)); if (wd && /おしい/.test($('say').textContent)) out.push('わからないの 返し：' + at); draw(); see(at + ' 外れ'); hit('もう 1回').click(); if (Z.p2) tapFn(); if (S.id !== at) out.push('もとの 問いへ もどらない：' + at); };
+    const DO = {
+      jutu() { lap(S.dir); see('じゅつの 後'); hit('次へ').click(); },
+      hajiku() { draw(); hit('はじく').click(); let k = 0; for (; k < 700 && !Z.fin; k++) draw(); log.push(+(k * .03).toFixed(1)); if (!Z.fin) return out.push('さじが 止まらない'); for (let i = 0; i < 40; i++) draw(); if (Math.abs(dif(Z.a, 180 - Z.h)) > 1) out.push('さじが 南を 指さない'); see('さじの 後'); hit('次へ').click(); },
+      muku(w) { const d = S.d, i = S.id; if (w) { to(d + 60); hit('ここだ').click(); miss(i, S.id); hit('わからない').click(); miss(i, S.id, S.id !== 'g8x'); } to(d + (S.tol || 25) - 5); const g = S.hit; hit('ここだ').click(); if (S.id !== g) out.push('当たりに ならない：' + i + ' ' + S.id); },
+      awase() { const i = S.id || S.n; if (S.lap) { if (sen) { for (let k = 0; k < 400 && !Z.fin; k++) { h += 2; draw(); } } else { B()[1].onpointerdown(); for (let k = 0; k < 900 && !Z.fin; k++) draw(); held = 0; } return wait(1, i); } to(S.d + S.tol + 3); for (let k = 0; k < 700; k++) draw(); if (Z.fin) out.push('外れた 向きで 合った：' + i); to(S.d + S.tol / 2); wait(900, i); },
+      kurai() { const w = S.w, k = cur, h0 = Z.h, P = () => hit(sen ? '画面を おす' : '向いた'); if (w != null) { P().click(); if (cur !== k) out.push('回らずに 進んだ：' + k); if (Math.abs(w) === 90) { to(h0 - w); P().click(); if (cur !== k) out.push('反対へ 回って 進んだ'); } to(h0 + w * .9); } else to(180 + this.err); P().click(); if (cur !== k + 1) out.push('進めない：' + k); },
+      quiz(w) { const i = S.id, m = S.miss, g = S.hit, o = S.ok; if (w) { B()[(o + 1) % S.opts.length].click(); miss(i, S.id); if (S.id === i && m) { hit('わからない').click(); miss(i, m, 1); } } B()[o].click(); if (S.id !== g) out.push('当たりに ならない：' + i); },
+      kugi() { draw(); const c = Z.c5, w = Z.hole; hit('わからない').click(); Z.drag.move(c[0], c[1]); Z.drag.up(2 * c[0] - w[0], 2 * c[1] - w[1]); draw(); if (Z.fin || !Z.ng || Z.ng[0] !== '東') out.push('くぎ：東の あな'); Z.drag.move(w[0], w[1]); Z.drag.up(w[0], w[1]); wait(1, 'くぎ'); },
+      fukeru() { const b = hit('夜を'); b.onpointerdown(); for (let k = 0; k < 200 && Z.st === 0; k++) draw(); see('つつ'); Z.drag.move(CX + 80, 84); if (Z.st !== 2) out.push('つつが 広がらない'); wait(300, 'つつ'); },
+      doko(w) { if (w) { Z.tt(CX - 40, 84); miss('t4', 't4x'); hit('わからない').click(); miss('t4', 't4x', 1); } Z.tt(CX + 18, 106); if (S.id !== 't5') out.push('輪の まん中で 当たらない'); },
+      rou() { Z.drag.move(90, 90); Z.drag.up(90, 90); draw(); if (Z.fin || Z.wx !== 90) out.push('ろう：はしでも できた'); Z.drag.move(CX, 80); Z.drag.up(CX + 5, 80); wait(1, 'ろう'); },
+      sizuka() { if (sen) { for (let k = 0; k < 200; k++) { h += k % 2 ? 4 : -4; draw(); } if (Z.fin) out.push('ゆらしても 止まった'); } const wd = S.sc.w; wait(700, 'しずか'); if (!sen && !wd && Math.abs(G.sec - 5) > 1) out.push('しずかに 待つ 秒：' + G.sec); },
+      kyou() { Z.drag.move(84, 76); draw(); if (Z.fin) out.push('とちゅうで とどいた'); Z.drag.move(74, 17); wait(1, '7つ星'); },
+      sagasu(w) { const A = [40, 110, 180, 250, 320], n = G.fd.length, bad = A.findIndex((a, i) => !G.fe.includes(i)); to(75); hit('この 人だ').click(); if (S.id !== 'g4') out.push('人の いない 所で 進んだ'); if (w && !n) { to(A[bad]); hit('この 人だ').click(); miss('g4', 'g5x'); hit('わからない').click(); miss('g4', 'g5d', 1); } to(A[G.fe[n]] + 10); hit('この 人だ').click(); if (S.id !== 'g5' + (n + 1)) out.push('鉄の 人で 当たらない：' + S.id); },
+      kago() { if (G.uc.length > 1) return hit('ここまで').click(); hit(G.uc.length ? '動かなかった' : '動いた').click(); see('何に 近づけたか'); B()[G.uc.length].click(); },
     };
-    MK.run(); if (sen) SEN.t = performance.now(); play(2); if (G.ok !== 2 || G.done.length !== 4) out.push('1回で 当てた 数：' + G.ok); hit('もう 1回').click(); play(0); if (G.ok !== 4 || !(G.sec >= 0)) out.push('もう 1回の 数：' + G.ok);
+    const run = (w, at) => { for (let n = 0; n < 200 && S.act !== 'mend'; n++) { t = 0; draw(); see(at + (S.id || S.n)); if (Z.p2 && tapFn) { tapFn(); draw(); see(at + (S.id || S.n) + ' 2まいめ'); } const b0 = out.length; if (DO[S.act]) DO[S.act](w); else if (B().length) B()[0].click(); else if (tapFn) tapFn(); else return out.push('進めない：' + at + (S.id || S.n)); if (out.length > b0 + 5) return; } if (S.act !== 'mend') return out.push('終わりまで 行けない：' + at); draw(); see(at + '結果'); }; // w＝わざと まちがえてから 当てる
+    window.setTimeout = (f, ms) => { if (ms === 1100) f(); return 0; }; // えらぶ 問いの 答え合わせを 待たない
+    try {
+      MK.run(); draw(); see('一覧'); if (B().length !== 6) out.push('一覧の 数：' + B().length);
+      for (let i = 0; i < 6; i++) { MK.run(); if (sen) SEN.t = performance.now(); B()[i].click(); DO.err = 60; run(1, i + 1 + '-'); if (i === 1 && (G.ok !== 0 || G.done.length !== 4)) out.push('1回で 当てた 数：' + G.ok); if (i === 0 && Math.abs(G.e - 60) > 1) out.push('南の ずれ：' + G.e); if (i === 2 && G.ok) out.push('外れたのに 1回で 当たり');
+        for (let a = 0; a < 3; a++) { DO.err = 5; hit('もう 1回').click(); run(0, i + 1 + 'again' + a + '-'); if (i === 1 && (G.ok !== 4 || !(G.sec >= 0))) out.push('もう 1回の 数：' + G.ok); if (i === 0 && G.lv !== Math.min(4, 2 + a)) out.push('曲がる 数：' + G.lv); if (i === 2 && !G.ok) out.push('1回で 当てたのに 数えない'); }
+        if (i === 5) { hit('うちでも').click(); run(0, 'うち-'); if (G.uc.length !== 2) out.push('うちの ほうこくの 数'); } }
+    } finally { window.setTimeout = ST0; }
     if (localStorage.getItem('cq2') !== keep) out.push('記録が かわった'); MK.run(); T.saji = log; return out; // T.saji＝さじが 止まるまでの 秒
   },
   // 行き先をたどって、行けないコマが無いか・最後のコマまで行けるかを見る

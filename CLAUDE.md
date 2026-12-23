@@ -23,8 +23,8 @@
 | `conte/badge.js` | せんにんの バッジ（版44）。話を 聞くと もらう 6つの バッジ、もらう 会話、始まりの 画面の 一覧。話の 区切りは クエストの コマの 印（`ts`・`te`・`sb`）。記録は `cq2` の `sb` と `tl` |
 | `conte/play.html` | 第1章の 遊ぶ版（関門6）。同じ しくみで、コマ送りを かくす。版20から 自動セーブ（`cq2` の `at`）、始まりの 画面［つづきから］［はじめから］［クリアした クエストから］［設定］、設定で 音の 大きさ（`cq2` の `vol`）と 名前 |
 | `conte/conte.css` | 動くコンテと 遊ぶ版の 見た目 |
-| `conte/try.html` `conte/try2.html` `conte/soundtest.html` | 実機の試しページ（`try2.html`＝じゅつと「王の 門の 番人」） |
-| `conte/mukashi.js` | 昔へ 行く じゅつと ゲーム。今は `try2.html` だけが 読みこむ（遊ぶ版には まだ 入れて いない） |
+| `conte/try.html` `conte/try2.html` `conte/soundtest.html` | 実機の試しページ（`try2.html`＝昔へ 行く ゲーム 6つ） |
+| `conte/mukashi.js` `mukashi2.js` `mukashi3.js` | 昔へ 行く じゅつと ゲーム（この順で 読みこむ。1つめ＝共通の 部品と ゲーム2、2つめ＝1・3・5、3つめ＝4・6 と「うちの はんにん さがし」）。今は `try2.html` だけが 読みこむ（遊ぶ版には まだ 入れて いない） |
 | `audio/` | 曲・効果音。声は `audio/v/` |
 | `docs/` | 引きつぎメモ、コンテの文、関門の表、作業の記録（`todo.md`）、第1版の声と音の台本 |
 | `.github/workflows/check.yml` | push のたびに走る自動の検査 |

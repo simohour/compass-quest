@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<title>実機の試し：じゅつと 王の門の番人</title>
+<title>実機の試し：昔へ 行く ゲーム</title>
 <link rel="stylesheet" href="conte.css">
 <style>#rs{display:none!important}#inf{font:11px/1.5 ui-monospace,Menlo,monospace;color:#9fe870;min-height:1.5em}</style>
 </head>
 <body>
-<!-- 実機の 試しページ（2つめ）。術と「王の 門の 番人」を、本体と 同じ しくみ（conte.js）で 動かす。上の ◀ ▶ で コマを 送れる。記録（cq2）は 変えない。下の 字は センサーの 様子 -->
+<!-- 実機の 試しページ（2つめ）。術と 6つの ゲームを、本体と 同じ しくみ（conte.js）で 動かす。上の ◀ ▶ で コマを 送れる。記録（cq2）は 変えない。下の 字は センサーの 様子 -->
 <div id="app">
   <div id="bar"><button id="pv" aria-label="前の コマ">◀</button><span id="no"></span><button id="nx" aria-label="次の コマ">▶</button><button id="vo">声：あり</button><button id="so">音：あり</button><button id="rs" aria-label="記録を 消す">消す</button></div>
   <div id="ms"></div>
@@ -24,7 +24,10 @@
 <script src="conte2.js"></script>
 <script src="q5.js"></script>
 <script src="mukashi.js"></script>
+<script src="mukashi2.js"></script>
+<script src="mukashi3.js"></script>
 <script>
+MK.boot();
 // センサーの 様子（持ち主が iPhone で 見て 知らせる ため）
 let acc = null, cn = 0, hz = 0; addEventListener('deviceorientation', e => { cn++; if (e.webkitCompassAccuracy != null) acc = e.webkitCompassAccuracy; });
 setInterval(() => { hz = cn; cn = 0; }, 1000);

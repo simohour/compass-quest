@@ -60,7 +60,7 @@ const srv = http.createServer((q, r) => {
   for (const [w, h] of [[375, 667], [390, 844]]) {
     const { p, cx, errs } = await open('conte/try2.html', w, h); await p.addScriptTag({ content: fs.readFileSync(path.join(__dirname, 'conte_test.js'), 'utf8') });
     const bad = await p.evaluate(() => T.mukashi(0).concat(T.mukashi(1))).catch(e => [e.message]); bad.push(...errs);
-    A(!bad.length, `試しページ try2 ${w}×${h}：じゅつと「王の 門の 番人」を ボタンだけ・センサーの まね で 最後まで` + (bad.length ? '：' + [...new Set(bad)].slice(0, 6).join(' / ') : '')); await cx.close();
+    A(!bad.length, `試しページ try2 ${w}×${h}：昔へ 行く 6つの ゲームを ボタンだけ・センサーの まね で 最後まで` + (bad.length ? '：' + [...new Set(bad)].slice(0, 6).join(' / ') : '')); await cx.close();
   }
   // 第1章の 遊ぶ版（play.html）：同じ しくみを 読みこみ、コマ送りが かくれ、始まりの ボタンが 画面に 入る
   for (const [w, h] of [[375, 667], [390, 844]]) {
