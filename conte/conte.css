@@ -53,6 +53,8 @@ body.rvw #stage{pointer-events:none}
 #qgrid button{min-height:42px;padding:2px 2px;font-size:12px;line-height:1.25;word-break:keep-all} /* 版43：「星の北と はりの北」が 1行に 入る 大きさ。せまい 画面では 言葉の 間で 折る */
 #qgrid button:disabled{opacity:.35}
 /* 版44：仙人の バッジの 一覧 */
-#sbgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+#sbgrid,.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
 #sbgrid button{min-height:42px;padding:3px;font-size:15px}
 .sbn{font-size:12px}
+#koma{width:100%;height:34px;min-height:0;margin:0;padding:0;border:0;-webkit-appearance:auto;appearance:auto;accent-color:#f8c830}
+.kml{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

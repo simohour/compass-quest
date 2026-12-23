@@ -1,6 +1,6 @@
 'use strict';
 // コンパスクエスト 第2版：昔へ 行く ゲーム 4「しんかつの 天文台」・6「鉄を さがす 地図の 隊」と「うちの はんにん さがし」。コンテ＝docs/第2版_ミニゲームのコンテ.md
-// 今は 試しページ（try2.html）だけが 読みこむ。部品は mukashi.js と mukashi2.js の MK
+// 試しページ（try2.html）と 遊ぶ版（play.html）が 読みこむ。部品は mukashi.js と mukashi2.js の MK
 (() => {
   const { G, YEL, YL, NAVY, R, P, robe, wear, kid, man, top, HAN0, ME0, turn, flat, hold, ask, goOn, keep, ring, seq, iku, kaeru, WH, CR, BL, ex, pt, V, wearP, beard, side, maki, night, OS, DJ } = MK;
   Object.assign(PAL, { T: '#a0682e' }); const WT = { c: '#fcfcfc', z: 11 }, RED = '#E24B4A';

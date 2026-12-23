@@ -157,7 +157,7 @@ if (!SV.v) { // 版19：「二つの 北」を 前半（3番）と 後半（4番
 }
 if (!SV.vol || typeof SV.vol !== 'object') SV.vol = { b: 3, s: 3, v: 5 }; // 音の 大きさ（設定）。0〜5。0＝無音。BGM と 効果音は 3、声は 5 が 今までの 大きさ
 const setName = () => { nameV = SV.name || 'きみ'; }; // 仲間は 名前を よびすてで よぶ（2026-12-16 持ち主の指示）。名前が 空なら「きみ」
-const VER = 44; // 版の 番号（動くコンテと 遊ぶ版の 上に 出す。変えたら 上げる）
+const VER = 45; // 版の 番号（動くコンテと 遊ぶ版の 上に 出す。変えたら 上げる）
 const qi = () => QUESTS.findIndex(q => q[1] === ST);                                         // 今のクエストの番号（0〜）
 const cnt = (o, q) => Object.keys(o).filter(k => q == null || k.split(':')[0] == q).length;    // 記録の数（q を省くと全クエスト）
 const areN = q => QUESTS.filter((x, i) => q == null || i === q).reduce((a, x) => a + x[1].filter(s => s.act === 'are').length, 0); // 先ぱいがまちがえる場面の数
@@ -515,7 +515,7 @@ function scenes(Q) { // クエストの 中の 始められる 所：最初と�
   Q[1].forEach((s, k) => { const m = s.ms && s.ms[0]; if (!m || /クリア/.test(m) || seen[m]) return; seen[m] = 1; r.push([m.replace(/^ミッション：/, '').replace(/。$/, ''), k]); });
   return r;
 }
-let ura = 0; // 版39：裏ワザで 全部の クエストを えらべる（ページを 開いて いる 間だけ）
+let ura = 0; // 版39：裏ワザで 全部の クエストを えらべる（ページを 開いて いる 間だけ）。版45：せんにんの 話と 昔へ 行く ゲームも 全部
 function menu(m, a) {
   Z.mn = m; if (a != null) Z.mq = a; mnNext = null; $('ctl').innerHTML = ''; Z.tt = null; Z.jt = Z.jt || [0, 0];
   const on = b => { b.className = 'on'; return b; }, back = to => { const b = btn('もどる', () => menu(to), 'nx'); b.className = 'dk'; $('ctl').append(b); };
@@ -526,7 +526,7 @@ function menu(m, a) {
     if (go1) $('ctl').append(on(btn('つづきから（' + qName(at ? at.q : nq) + '）', go1)));
     const b = btn('はじめから', () => { if (go1 && !confirm('つづきの 場所は 消えて、第1章の 最初から 始まります。よいですか？')) return; delete SV.at; save(); start(QUESTS[0]); }); $('ctl').append(go1 ? b : on(b));
     const setB = btn('設定', () => menu('set'), 'nx');
-    if (any || ura || cnt(SV.sb)) { const b = btn('せんにんの バッジ ' + cnt(SV.sb) + '／' + QUESTS.length, () => menu('sb'), 'nx'); [setB, b].forEach(x => { x.style.cssText = 'font-size:16px;padding:4px'; }); b.style.flex = '2'; row(setB, b); } else $('ctl').append(setB); // 版44：聞いた 話と バッジの 一覧
+    if (any || ura || cnt(SV.sb)) { const b = btn(ura ? '全部の 話と ゲーム' : 'せんにんの バッジ ' + cnt(SV.sb) + '／' + QUESTS.length, () => menu('sb'), 'nx'); [setB, b].forEach(x => { x.style.cssText = 'font-size:16px;padding:4px'; }); b.style.flex = '2'; row(setB, b); } else $('ctl').append(setB); // 版44：聞いた 話と バッジの 一覧
     // 版39（持ち主の 指示）：設定の 下に 全部の クエストを 3列で。クリアして いない 物は うすく、えらべない。裏ワザ（2人を 2回ずつ おす）で 全部 えらべる
     const gr = document.createElement('div'); gr.id = 'qgrid';
     QUESTS.forEach((q, j) => { const ok = SV.done[j] || ura, b = btn(gd(SV.done[j], '●') + gd(SV.out[j], '◆') + (j + 1) + '<br>' + qName(j).replace(/[「」]/g, ''), () => menu('scene', j)); b.disabled = !ok; gr.append(b); });
@@ -543,9 +543,14 @@ function menu(m, a) {
     return back('top');
   }
   if (m === 'scene') { // えらんだ クエストの どこから 始めるか
-    const Q = QUESTS[Z.mq], sc = scenes(Q);
+    const Q = QUESTS[Z.mq], sc = scenes(Q), gr = document.createElement('div'); gr.className = ura ? 'g2' : ''; // 裏ワザの 間は つまみが 入る ように 2列
     $('ctl').append(on(btn('最初から', () => start(Q))));
-    sc.forEach(([t, k]) => { const b = btn(t, () => { ST = Q[1]; BG0 = Q[2]; pick = {}; go(k); }); b.style.cssText = 'min-height:42px;padding:3px 6px;font-size:16px'; $('ctl').append(b); });
+    sc.forEach(([t, k]) => { const b = btn(t, () => { ST = Q[1]; BG0 = Q[2]; pick = {}; go(k); }); b.style.cssText = 'min-height:42px;' + (ura ? 'padding:3px 2px;font-size:14px' : 'padding:3px 6px;font-size:16px'); (ura ? gr : $('ctl')).append(b); });
+    if (ura) { // 版45：裏ワザの 間は、つまみで どの コマからでも
+      const r = document.createElement('input'), b = btn('', () => { ST = Q[1]; BG0 = Q[2]; pick = {}; go(+r.value); }); r.id = 'koma'; r.type = 'range'; r.min = 1; r.max = Q[1].length - 2; r.value = 1; /* 最後の バッジの コマは、出すと クリアに なるので えらべない */ r.setAttribute('aria-label', '始める コマ');
+      (r.oninput = () => { const s = Q[1][r.value]; b.innerHTML = r.value + '／' + r.max + 'コマめから<br><span class="kml">' + (s.t || (s.ms || [])[0] || '（絵や ボタンの コマ）').replace(/<rt>.*?<\/rt>|<[^>]+>/g, '').replace(/◯◯/g, esc(nameV)) + '</span>'; })();
+      b.style.cssText = 'flex:none;padding:3px 6px;font-size:16px'; $('ctl').append(gr, r, b);
+    }
     return back('top');
   }
   if (m === 'set') { // 設定：BGM・効果音・声の 大きさ（0＝無音）と 名前
@@ -558,7 +563,7 @@ function menu(m, a) {
     lv('BGM', 'b', () => {}); lv('効果音', 's', () => se('ok')); lv('声', 'v', () => speak('この 大きさで 話すよ。', 'han'));
     const nmB = btn('名前を 変える（' + esc(nameV) + '）', () => { mnNext = 'set'; ST = Q1; BG0 = 4; ren = 1; go(1); }, 'nx');
     if (setFrom) $('ctl').append(nmB); else { const rl = btn('エンドロール', roll, 'nx'); [nmB, rl].forEach(b => b.style.cssText = 'font-size:15px;padding:4px'); nmB.style.flex = '1.6'; row(nmB, rl); } // 版39：効果音の クレジットは エンドロールだけに 出す（持ち主の 指示）。いつでも 見られる ように 設定に 入口
-    if (setFrom) { const b = btn('ゲームに もどる', () => { const a = setFrom; setFrom = null; if (a.q >= 0) return resume(a); ST = a.st; pick = a.p; go(a.k); }, 'nx'); b.className = 'on'; return $('ctl').append(b); } // ゲームの 中から 開いた 時は、同じ コマへ もどる
+    if (setFrom) { const b = btn('ゲームに もどる', () => { const a = setFrom; setFrom = null; if (a.q >= 0) return resume(a); ST = a.st; pick = a.p; go(a.k); }, 'nx'); b.className = 'on'; return ura ? row(b, btn('最初の 画面へ', () => { setFrom = null; menu('top'); }, 'nx')) : $('ctl').append(b); } // ゲームの 中から 開いた 時は、同じ コマへ もどる。裏ワザの 間は、とちゅうで やめて ほかを えらべる（版45）
     return back('top');
   }
 }
@@ -704,7 +709,7 @@ const VIEW = {
     const now = performance.now(), jt = Z.jt || [0, 0]; [[MEF, 78], [HANF, 126]].forEach(([F, x], k) => { // おされたら はねて、目を 細めて 笑う（版39）
       const u = (now - jt[k]) / 450, y = 112 - (u < 1 ? Math.sin(u * Math.PI) * 12 : 0); spr(F, x, y, 3);
       if (u < 1.6) { [3, 8].forEach(i => { g.fillStyle = PAL.f; g.fillRect(x + i * 3, y + 18, 3, 3); g.fillStyle = PAL.D; g.fillRect(x + i * 3 - 1, y + 19, 5, 1); }); lab(Z.tc && Z.tc[k] % 2 === 0 ? '♪' : '！', k ? x + 44 : x - 8, y + 10, { z: 14, c: '#fcfcfc', bg: '#10141c' }); } });
-    if (Z.ul && now - Z.ul < 2600) lab('ぜんぶの クエストが ひらいた！', CX, 100, { z: 10, c: '#10141c', bg: '#F8C830' });
+    if (Z.ul && now - Z.ul < 2600) lab('クエスト・話・ゲームが 全部 ひらいた！', CX, 100, { z: 10, c: '#10141c', bg: '#F8C830' });
     lab('コンパスクエスト', CX, 52, { z: 22, c: '#fcfcfc', bg: '#10141c' }); lab(PLAY ? (Z.mn === 'set' ? '設定' : Z.mn === 'done' ? 'クリアした クエスト' : Z.mn === 'scene' ? qName(Z.mq) + '　どこから 始める？' : QUESTS.every((q, i) => SV.done[i]) ? '第1章 クリア！　また 遊べるよ' : '第1章　きりの 森の しるべ石') : '動くコンテ　見たい クエストを えらぼう', CX, 82, { z: 10, c: '#fcfcfc', bg: '#10141c' }); if (!PLAY) lab('効果音：OtoLogic（CC BY 4.0）', CX, 190, { z: 8, c: '#fcfcfc', bg: '#10141c' }); // 遊ぶ版は エンドロールだけ（版39）
     if (cnt(SV.done)) lab('●クリア　◆外で やった　予想の 星 ' + cnt(SV.star) + '　見やぶり ' + cnt(SV.are) + '／' + areN(), CX, 172, { z: 8, c: '#F8C830', bg: '#10141c' });
   },

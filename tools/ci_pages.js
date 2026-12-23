@@ -65,8 +65,8 @@ const srv = http.createServer((q, r) => {
   // 第1章の 遊ぶ版（play.html）：同じ しくみを 読みこみ、コマ送りが かくれ、始まりの ボタンが 画面に 入る
   for (const [w, h] of [[375, 667], [390, 844]]) {
     const { p, cx, logs, errs } = await open('conte/play.html', w, h);
-    const oks = logs.filter(l => /検査 ok/.test(l)), st = await p.evaluate(() => ({ bar: getComputedStyle(document.getElementById('pv')).display, low: Math.max(...[...document.querySelectorAll('#ctl button')].map(b => b.getBoundingClientRect().bottom)), n: document.querySelectorAll('#ctl button:not(#qgrid button)').length, qg: [...document.querySelectorAll('#qgrid button')].filter(b => b.disabled).length }));
-    A(oks.length === CHECKS && st.bar === 'none' && st.n === 2 && st.qg === 6 && st.low <= h + 2 && !errs.length, `第1章の 遊ぶ版 ${w}×${h}：検査 ${oks.length}／${CHECKS} ok、コマ送りを かくす、始めての 時の ボタン ${st.n}個（はじめから・設定）と、えらべない クエスト ${st.qg}個（版39）が 画面に 入る、エラーなし` + (errs.length ? '：' + errs.slice(0, 3).join(' / ') : ''));
+    const NC = CHECKS + 1, oks = logs.filter(l => /検査 ok/.test(l)), st = await p.evaluate(() => ({ bar: getComputedStyle(document.getElementById('pv')).display, low: Math.max(...[...document.querySelectorAll('#ctl button')].map(b => b.getBoundingClientRect().bottom)), n: document.querySelectorAll('#ctl button:not(#qgrid button)').length, qg: [...document.querySelectorAll('#qgrid button')].filter(b => b.disabled).length }));
+    A(oks.length === NC && st.bar === 'none' && st.n === 2 && st.qg === 6 && st.low <= h + 2 && !errs.length, `第1章の 遊ぶ版 ${w}×${h}：検査 ${oks.length}／${NC} ok（昔へ 行く ゲームも）、コマ送りを かくす、始めての 時の ボタン ${st.n}個（はじめから・設定）と、えらべない クエスト ${st.qg}個（版39）が 画面に 入る、エラーなし` + (errs.length ? '：' + errs.slice(0, 3).join(' / ') : ''));
     // 版20：始まりの 画面の どの 画面も、ボタンが 画面に 入るか（つづき あり・クリアした クエスト・どこから 始める・設定）
     const scr = await p.evaluate(() => { const low = () => Math.max(...[...document.querySelectorAll('#ctl button')].map(b => b.getBoundingClientRect().bottom)); SV.done = { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 }; SV.at = { q: 2, k: 0 }; go(0); const r = { top: low() };
       menu('done'); r.done = low(); QUESTS.forEach((q, i) => { menu('scene', i); r['scene' + i] = low(); }); menu('set'); r.set = low(); return r; });
@@ -81,6 +81,9 @@ const srv = http.createServer((q, r) => {
       roll(); if (S.act !== 'roll' || $('dlg').style.display !== 'none') return 'エンドロールが 出ない'; if (JSON.stringify(SV.at) !== JSON.stringify({ q: 2, k: 5, n: 3 })) return 'エンドロールで つづきの 場所が 変わった';
       [...document.querySelectorAll('#ctl button')].find(x => x.textContent === '始まりへ').click(); return S.act === 'pickq' ? '' : '始まりへ もどれない'; });
     A(!ura2, `第1章の 遊ぶ版 ${w}×${h}：裏ワザで 全部の クエスト・エンドロールから 始まりへ（版39）` + (ura2 ? '：' + ura2 : ''));
+    // 版45：裏ワザで 全部の クエストの とちゅう・話・ゲームへ。ゲームは 最後まで 遊んで 一覧へ もどる
+    const u45 = await p.evaluate(() => T.ura().concat(T.mukashi(0), T.mukashi(1))).catch(e => [e.message]); await p.evaluate(() => { ura = 0; SEN.h = null; go(0); });
+    A(!u45.length, `第1章の 遊ぶ版 ${w}×${h}：裏ワザで 全部の クエストの とちゅう・全部の 話・昔へ 行く ゲーム 6つ（版45）` + (u45.length ? '：' + [...new Set(u45)].slice(0, 6).join(' / ') : ''));
     const gear = await p.evaluate(() => { const g = document.getElementById('gear'); if (!g) return 'アイコンが 無い'; ST = QUESTS[1][1]; BG0 = QUESTS[1][2]; go(5); const n = S.n; g.click(); if (Z.mn !== 'set') return '設定が 開かない'; [...document.querySelectorAll('#ctl button')].find(b => /ゲームに もどる/.test(b.textContent)).click(); return S.n === n && ST === QUESTS[1][1] ? '' : 'もどらない'; });
     A(!gear, `第1章の 遊ぶ版 ${w}×${h}：ゲームの 中の 設定の アイコン → 設定 →［ゲームに もどる］で 同じ コマ` + (gear ? '：' + gear : ''));
     // 版37：セリフの 読み返し。前の セリフへ もどって 次へ 進み、今の 話へ もどる。コマ・えらんだ 答え・セーブは そのまま

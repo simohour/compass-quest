@@ -10,7 +10,7 @@
   ];
   const TL = QUESTS.map(Q => { const r = []; Q[1].forEach((s, k) => { if (s.ts) r.push({ t: s.ts, a: k }); if (s.te) r[r.length - 1].b = k; }); return r; }); // クエストごとの 話 { t＝題, a〜b＝コマの 場所 }
   const END = new Map(); TL.forEach((L, q) => L.forEach((x, j) => END.set(QUESTS[q][1][x.b], [q, j]))); // 話の 終わりの コマ → どの 話か
-  const st = i => SV.sb[i] ? 2 : SV.done[i] || ura ? 1 : 0; // 2＝もらった、1＝話が 聞ける、0＝まだ
+  const st = i => SV.sb[i] || ura ? 2 : SV.done[i] ? 1 : 0; // 2＝もらった（裏ワザの 間は 全部 見せる。記録は 変えない）、1＝話が 聞ける、0＝まだ
   let run = null; // 一覧から 聞いて いる 話の コマの ならび
 
   // ---- 話の 終わり
@@ -22,7 +22,7 @@
       if (e[1] === SB[e[0]][3] && !SV.sb[e[0]]) return give(e[0], null, back);
       $('ctl').append(btn('話の 一覧へ', back)); return true;
     }
-    const q = qi(); if (!raw.sb || SV.sb[q]) return false;
+    const q = qi(); if (!raw.sb || SV.sb[q]) return false; run = null;
     const Q = QUESTS[q], k = cur, p = pick, to = j => { ST = Q[1]; BG0 = Q[2]; pick = p; go(j); };
     return give(q, S.act === 'tale' ? () => to(k + 1) : null, () => to(Q[1].findIndex(s => s.id === 'bdg')));
   };
@@ -47,13 +47,13 @@
     ];
     return [QUESTS[0][1][0], ...L.map((s, i) => Object.assign({ n: i + 1, ms: null }, s))];
   };
-  // shortcut: 昔へ 行く ゲームが まだ 無いので、ボタンは おせない。ゲーム（コンテの 2 と M1〜M6）を 入れる 時に おせる ように する
-  const old = note => { const b = btn('昔へ 行く<br><span class="sbn">' + (note || 'じゅんび中') + '</span>', () => {}); b.disabled = true; return b; };
-  ACT.sbgo = () => row(old(), btn('あとで', next));
+  // shortcut: 昔へ 行く ゲームは、裏ワザの 時だけ おせる（版45）。iPhone で 確かめて 持ち主の OK が 出たら、バッジを もらった 人は だれでも おせる ように する
+  const old = (q, note) => { const on = ura && window.MK, b = btn('昔へ 行く' + (on ? '' : '<br><span class="sbn">' + (note || 'じゅんび中') + '</span>'), () => { senAsk(); run = null; MK.run(MK.games[q]); }); b.disabled = !on; return b; }; // ゲームの 順は バッジの 順と 同じ
+  ACT.sbgo = () => { SV.sb[AW.q] = 1; save(); row(old(AW.q), btn('あとで', next)); }; // ここから ゲームへ 行っても、バッジは 残る
   ACT.sbend = () => {
     SV.sb[AW.q] = 1; save(); const e = btn(qi2() ? 'クエストを 終える' : '話の 一覧へ', AW.end), c = AW.cont && btn('つづきを 聞く', AW.cont);
     if (c) row(c, e); else $('ctl').append(e);
-    if (S.n === 1 || cnt(SV.sb) === SB.length) $('ctl').append(old());
+    if (S.n === 1 || cnt(SV.sb) === SB.length) $('ctl').append(old(AW.q));
   };
   const qi2 = () => !run; // クエストの 中で もらったか（一覧から なら run が ある）
 
@@ -105,13 +105,13 @@
       Z.tt = (x, y) => { const i = (x > 120 ? 1 : 0) + 2 * Math.floor((y - 21) / 59); if (y > 21 && st(i)) { se('ok'); pickB(i); } }; // 絵の バッジを おしても えらべる
     },
     pic(Z, t) {
-      R('#10141c', 0, 0, W, H); lab('せんにんの バッジ　' + cnt(SV.sb) + '／' + SB.length, CX, 11, { c: '#F8C830', z: 11 });
+      R('#10141c', 0, 0, W, H); lab(ura ? '全部の 話と ゲーム' : 'せんにんの バッジ　' + cnt(SV.sb) + '／' + SB.length, CX, 11, { c: '#F8C830', z: 11 });
       SB.forEach((b, i) => { const s = st(i), x = 28 + i % 2 * 120, y = 50 + (i >> 1) * 59; medal(i, x, y, 23, s, .5); lab(s ? b[0] : '？', x + 58, y - 8, { c: s > 1 ? '#fcfcfc' : '#9098a0', z: 9.5 }); lab(s > 1 ? b[1] : s ? '話が 聞けるよ' : 'クエスト' + (i + 1) + 'の 後で', x + 58, y + 7, dim(s === 1 && '#F8C830')); });
     },
   };
   const big = (Z, t, ti) => { const q = Z.mq, s = st(q); R('#10141c', 0, 0, W, H); medal(q, CX, 84, 52, s, .6 + .4 * Math.sin(t * 3)); lab(ti || SB[q][0], CX, 14, { c: '#F8C830', z: 13 }); lab(SB[q][1] + 'の ' + SB[q][2], CX, 156, { c: '#fcfcfc', z: 11 }); return s; };
   MENU.sb1 = {
-    ui(back) { const q = Z.mq, b = btn('話を 聞く', () => menu('sbt', q)); b.className = 'on'; $('ctl').append(b, old(st(q) < 2 && '話を 聞くと 行けるよ')); back('sb'); },
+    ui(back) { const q = Z.mq, b = btn('話を 聞く', () => menu('sbt', q)); b.className = 'on'; $('ctl').append(b, old(q, st(q) < 2 && '話を 聞くと 行けるよ')); back('sb'); },
     pic(Z, t) { if (big(Z, t) < 2) lab('話を 聞くと、バッジが もらえるよ', CX, 180, { c: '#F8C830', z: 9 }); },
   };
   MENU.sbt = {
@@ -123,5 +123,6 @@
   ok(SB.length === QUESTS.length, 'バッジの 数'); TL.forEach((L, q) => { ok(L.length && L.every(x => x.b >= x.a), '話の 始まりと 終わり：' + q); ok(L[SB[q][3]], 'バッジの 話：' + q); ok(QUESTS[q][1].filter(s => s.sb).length === 1 && QUESTS[q][1].some(s => s.id === 'bdg'), 'バッジを もらう 所：' + q); });
   SB.forEach((b, q) => { for (let had = 0; had < SB.length; had++) check(talk(q, had)); });
   console.log('仙人の バッジの検査 ok');
+  if (window.MK) { MK.test(); ok(MK.games.length === SB.length && MK.games.every((m, i) => m.no === i + 1), 'バッジと ゲームの 順'); MK.home = () => { go(0); menu('sb'); }; } // 遊ぶ版だけ（動くコンテは ゲームを 読みこまない）
   go(0);
 })();

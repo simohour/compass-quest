@@ -1,6 +1,6 @@
 'use strict';
 // コンパスクエスト 第2版：昔へ 行く ゲーム 1「人形の 代わり」・3「くもりの 船」・5「500年前の かじ取り」。コンテ＝docs/第2版_ミニゲームのコンテ.md
-// 今は 試しページ（try2.html）だけが 読みこむ。部品は mukashi.js の MK
+// 試しページ（try2.html）と 遊ぶ版（play.html）が 読みこむ。部品は mukashi.js の MK
 (() => {
   const { G, YEL, YL, NAVY, R, P, robe, wear, kid, man, top, ME0, HAN0, hall, town, turn, flat, hold, ask, goOn, keep, ring, seq, iku, kaeru } = MK;
   Object.assign(PAL, { H: '#D9A441', M: '#8a6a48', m: '#6b4f34', N: '#85B7EB', q: '#185FA5' });

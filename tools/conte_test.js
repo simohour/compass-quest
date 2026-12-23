@@ -28,7 +28,7 @@ window.T = {
   badges() {
     const out = [], B = () => [...document.querySelectorAll('#ctl button')].filter(b => !b.disabled), low = () => Math.max(...[...document.querySelectorAll('#ctl button')].map(b => b.getBoundingClientRect().bottom));
     const see = at => { VIEW[S.sc.v](S.sc, Z, 1); const s = $('say'); if (s.scrollHeight > s.clientHeight + 1) out.push('セリフが はみ出す：' + at); if (B().length && low() > innerHeight + 2) out.push('ボタンが 下に 出る：' + at); document.querySelectorAll('#ctl button').forEach(b => { if (b.scrollWidth > b.clientWidth + 1) out.push('ボタンの字が はみ出す：' + at + ' ' + b.textContent); }); };
-    voiceOn = false; SV.sb = {}; SV.tl = {}; SV.done = {}; delete SV.at; go(0); if (B().some(b => /バッジ/.test(b.textContent))) out.push('クエストの 前に バッジの ボタンが 出る');
+    voiceOn = false; ura = 0; SV.sb = {}; SV.tl = {}; SV.done = {}; delete SV.at; go(0); if (B().some(b => /バッジ/.test(b.textContent))) out.push('クエストの 前に バッジの ボタンが 出る');
     QUESTS.forEach((Q, q) => { SV.done[q] = 1; }); let had = 0;
     QUESTS.forEach((Q, q) => {
       go(0); B().find(b => /せんにんの バッジ/.test(b.textContent)).click(); see('一覧'); B()[q].click(); see('バッジ' + q); B()[0].click(); see('話の 一覧' + q);
@@ -45,9 +45,20 @@ window.T = {
       if (ST !== Q[1] || cur !== (end || !more ? ST.findIndex(s => s.id === 'bdg') : a + 1)) out.push('元の 話へ もどらない：q' + q); go(a); if ($('ctl').style.visibility === 'hidden') tapFn(); if (!B().length) out.push('2回めも バッジの 会話が 出る：q' + q); }));
     pick = {}; go(0); return out;
   },
-  // 昔へ 行く ゲーム（try2.html で 呼ぶ）。向きの センサーの まねを して（sen=0 なら ボタンだけで）最初から 終わりまで 通す
+  // 版45：裏ワザ（play.html で 呼ぶ）。何も クリアして いない 記録から、全部の クエストの とちゅう・全部の 話・全部の ゲームへ 入れて、⚙ から 最初の 画面へ もどれるか
+  ura() {
+    const out = [], A = () => [...document.querySelectorAll('#ctl button')], hit = x => A().find(b => b.textContent.includes(x)), low = at => { if (Math.max(...A().map(b => b.getBoundingClientRect().bottom)) > innerHeight + 2) out.push('ボタンが 下に 出る：' + at); A().forEach(b => { if (b.scrollWidth > b.clientWidth + 1) out.push('ボタンの字が はみ出す：' + at + ' ' + b.textContent); }); };
+    const home = at => { $('gear').click(); low('設定 ' + at); const b = hit('最初の 画面へ'); if (!b) return out.push('最初の 画面へ もどれない：' + at); b.click(); if (Z.mn !== 'top' || setFrom) out.push('最初の 画面に ならない：' + at); };
+    voiceOn = false; SV.done = {}; SV.sb = {}; SV.tl = {}; delete SV.at; ura = 0; go(0); menu('sb1', 0); if (!hit('昔へ 行く').disabled) out.push('裏ワザの 前に ゲームへ 行ける'); QUESTS[0] && start(QUESTS[0]); $('gear').click(); if (hit('最初の 画面へ')) out.push('裏ワザの 前に 最初の 画面へが 出る'); hit('ゲームに もどる').click();
+    go(0); [96, 144, 96, 144].forEach(x => Z.tt(x, 130)); low('最初の 画面'); let n = 0;
+    QUESTS.forEach((Q, q) => { menu('scene', q); low('どこから ' + q); const N = A().length - 2; for (let j = 0; j < N; j++) { menu('scene', q); A()[j].click(); n++; if (ST !== Q[1] || (j && !(cur > 1))) out.push('とちゅうから 始まらない：' + q + ' ' + j); home('クエスト' + q); }
+      for (let k = 1; k < Q[1].length - 1; k++) { go(0); menu('scene', q); const r = $('koma'); r.value = k; r.oninput(); if (k % 20 === 1) low('つまみ ' + q); A()[N].click(); n++; try { if (ST !== Q[1] || cur !== k) out.push('その コマから 始まらない：' + q + ' ' + k); VIEW[S.sc.v](S.sc, Z, 1); } catch (e) { out.push('コマの エラー：' + q + ' ' + k + ' ' + e.message); } } home('つまみ' + q); });
+    QUESTS.forEach((Q, q) => { hit('全部の 話と ゲーム').click(); if (A().filter(b => !b.disabled).length !== 7) out.push('一覧が 全部 ひらかない'); low('一覧'); A()[q].click(); low('バッジ'); hit('話を 聞く').click(); low('話の 一覧'); const N = A().length - 1; for (let j = 0; j < N; j++) { menu('sbt', q); A()[j].click(); n++; if (cur !== 1 || qi() >= 0) out.push('話が 始まらない：' + q + ' ' + j); home('話' + q); } menu('sb1', q); hit('昔へ 行く').click(); n++; if (!/立って/.test($('say').textContent)) out.push('ゲームが 始まらない：' + q); home('ゲーム' + q); });
+    if (cnt(SV.sb) || cnt(SV.done)) out.push('見ただけで 記録が ついた'); T.uraN = n; return out;
+  },
+  // 昔へ 行く ゲーム（try2.html と、裏ワザの 時の play.html で 呼ぶ）。向きの センサーの まねを して（sen=0 なら ボタンだけで）最初から 終わりまで 通す
   mukashi(sen) {
-    const out = [], B = () => $('ctl').style.visibility === 'hidden' ? [] : [...document.querySelectorAll('#ctl button')].filter(b => !b.disabled), hit = x => B().find(b => b.textContent.includes(x)), G = MK.G, keep = localStorage.getItem('cq2'), ST0 = window.setTimeout; let t = 0, h = 200, log = [];
+    const list = () => PLAY ? MK.home() : MK.run(), enter = i => { B()[i].click(); if (PLAY) hit('昔へ 行く').click(); }, out = [], B = () => $('ctl').style.visibility === 'hidden' ? [] : [...document.querySelectorAll('#ctl button')].filter(b => !b.disabled), hit = x => B().find(b => b.textContent.includes(x)), G = MK.G, keep = localStorage.getItem('cq2'), ST0 = window.setTimeout; let t = 0, h = 200, log = [];
     voiceOn = false; SEN.asked = sen ? 1 : SEN.asked; SEN.tilt = false; if (!sen) SEN.h = null;
     const draw = () => { t += .03; if (sen) { SEN.h = nrm(h); SEN.t = performance.now(); } if (held && Z.h != null) Z.h += held * 3; tg.clearRect(0, 0, W, H); VIEW[S.sc.v](S.sc, Z, t); };
     const see = at => { const s = $('say'); if (s.scrollHeight > s.clientHeight + 1) out.push('セリフが はみ出す：' + at); document.querySelectorAll('#ctl button').forEach(b => { const r = b.getBoundingClientRect(); if (r.bottom > innerHeight + 1) out.push('ボタンが 下に 出る：' + at + ' ' + b.textContent); if (b.scrollWidth > b.clientWidth + 1) out.push('ボタンの字が はみ出す：' + at + ' ' + b.textContent); }); };
@@ -74,12 +85,13 @@ window.T = {
     const run = (w, at) => { for (let n = 0; n < 200 && S.act !== 'mend'; n++) { t = 0; draw(); see(at + (S.id || S.n)); if (Z.p2 && tapFn) { tapFn(); draw(); see(at + (S.id || S.n) + ' 2まいめ'); } const b0 = out.length; if (DO[S.act]) DO[S.act](w); else if (B().length) B()[0].click(); else if (tapFn) tapFn(); else return out.push('進めない：' + at + (S.id || S.n)); if (out.length > b0 + 5) return; } if (S.act !== 'mend') return out.push('終わりまで 行けない：' + at); draw(); see(at + '結果'); }; // w＝わざと まちがえてから 当てる
     window.setTimeout = (f, ms) => { if (ms === 1100) f(); return 0; }; // えらぶ 問いの 答え合わせを 待たない
     try {
-      MK.run(); draw(); see('一覧'); if (B().length !== 6) out.push('一覧の 数：' + B().length);
-      for (let i = 0; i < 6; i++) { MK.run(); if (sen) SEN.t = performance.now(); B()[i].click(); DO.err = 60; run(1, i + 1 + '-'); if (i === 1 && (G.ok !== 0 || G.done.length !== 4)) out.push('1回で 当てた 数：' + G.ok); if (i === 0 && Math.abs(G.e - 60) > 1) out.push('南の ずれ：' + G.e); if (i === 2 && G.ok) out.push('外れたのに 1回で 当たり');
+      if (PLAY) ura = 1; list(); draw(); see('一覧'); if (B().length !== (PLAY ? 7 : 6)) out.push('一覧の 数：' + B().length);
+      for (let i = 0; i < 6; i++) { list(); if (sen) SEN.t = performance.now(); enter(i); DO.err = 60; run(1, i + 1 + '-'); if (i === 1 && (G.ok !== 0 || G.done.length !== 4)) out.push('1回で 当てた 数：' + G.ok); if (i === 0 && Math.abs(G.e - 60) > 1) out.push('南の ずれ：' + G.e); if (i === 2 && G.ok) out.push('外れたのに 1回で 当たり');
         for (let a = 0; a < 3; a++) { DO.err = 5; hit('もう 1回').click(); run(0, i + 1 + 'again' + a + '-'); if (i === 1 && (G.ok !== 4 || !(G.sec >= 0))) out.push('もう 1回の 数：' + G.ok); if (i === 0 && G.lv !== Math.min(4, 2 + a)) out.push('曲がる 数：' + G.lv); if (i === 2 && !G.ok) out.push('1回で 当てたのに 数えない'); }
-        if (i === 5) { hit('うちでも').click(); run(0, 'うち-'); if (G.uc.length !== 2) out.push('うちの ほうこくの 数'); } }
+        if (i === 5) { hit('うちでも').click(); run(0, 'うち-'); if (G.uc.length !== 2) out.push('うちの ほうこくの 数'); }
+        if (PLAY) { hit('ゲームを 終える').click(); if (Z.mn !== 'sb') out.push('ゲームの 後に 一覧へ もどらない：' + (i + 1)); } }
     } finally { window.setTimeout = ST0; }
-    if (localStorage.getItem('cq2') !== keep) out.push('記録が かわった'); MK.run(); T.saji = log; return out; // T.saji＝さじが 止まるまでの 秒
+    if (localStorage.getItem('cq2') !== keep) out.push('記録が かわった'); list(); T.saji = log; return out; // T.saji＝さじが 止まるまでの 秒
   },
   // 行き先をたどって、行けないコマが無いか・最後のコマまで行けるかを見る
   reach() {

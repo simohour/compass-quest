@@ -1,7 +1,7 @@
 'use strict';
 // コンパスクエスト 第2版：昔へ 行く じゅつ（T）・6つの ゲームで 共通の 物・ゲーム「王の 門の 番人」（M2）。コンテ＝docs/第2版_ミニゲームのコンテ.md
 // ほかの ゲームは mukashi2.js（M1・M3・M5）と mukashi3.js（M4・M6）。どれも MK（この 下）の 部品を 使い、MK.add で 一覧に 入る
-// 今は 試しページ（try2.html）だけが 読みこむ。iPhone で 確かめたら 遊ぶ版に 入れる。
+// 試しページ（try2.html）と 遊ぶ版（play.html）が 読みこむ。遊ぶ版で 行けるのは 裏ワザの 時だけ（版45。badge.js）。iPhone で 確かめたら だれでも 行ける ように する。
 // コマの しくみと 絵の 部品は conte.js、持ち方の 絵（hold・pics）は q5.js の 物。記録（cq2）には 何も 書かない
 (() => {
   Object.assign(PAL, { K: '#2b2f38', B: '#378ADD', A: '#8a8f98', G: '#4d6b57' }); // 昔の 人の 色（赤は はりと 北だけ なので 使わない）
@@ -141,9 +141,9 @@
   };
   const ring = (x, y, r, p) => { g.lineWidth = 5; g.strokeStyle = 'rgba(16,20,28,.35)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); if (p > 0) { g.strokeStyle = YEL; g.beginPath(); g.arc(x, y, r, rad(-90), rad(-90 + 360 * Math.min(1, p))); g.stroke(); } }; // たもった 分だけ のびる 輪
 
-  // ---- コマの 共通の 所。seq＝1つの ゲームの 流れ（0番は いつも 一覧）
+  // ---- コマの 共通の 所。seq＝1つの ゲームの 流れ（0番は 一覧。遊ぶ版では 始まりの 画面）
   const GAMES = [], K = k => ({ v: 'mukashi', k });
-  const seq = () => { const L = [], F = (who, ex, t, sc, o) => L.push(Object.assign({ n: L.length, who, ex, t, sc }, o)); F(undefined, undefined, undefined, K('top'), { act: 'mtop', ms: null }); return [L, F]; };
+  const seq = () => { const L = [], F = (who, ex, t, sc, o) => L.push(Object.assign({ n: L.length, who, ex, t, sc }, o)); if (PLAY) L.push(QUESTS[0][1][0]); else F(undefined, undefined, undefined, K('top'), { act: 'mtop', ms: null }); return [L, F]; };
   const iku = F => { // 昔へ 行く。持ち方の 2コマは 初めての 1回だけ
     F('han', 'ふつう', '立って やるよ。まわりの 物から はなれて 立とう。', { v: 'pics', k: 'stand' }, { act: 'btn', b: '立った', sen: 1 });
     if (!G.went) { F('han', 'ふつう', 'スマホは おへその 前。おぼんのように 平らに 持つよ。', { v: 'hold', k: 'how' }, { act: 'btn', b: '平らに 持った' }); F('han', 'ふつう', 'スマホの 頭は 前へ。画面は 上だよ。', { v: 'pics', k: 'top' }, { act: 'btn', b: 'できた' }); }
@@ -184,7 +184,7 @@
   add({ no: 2, name: '王の 門の 番人', ago: '1900年 あまり 前', yr: 100, old: town, at: 'm3', ic: (x, y, t) => { board(x, y - 6, 18); spoon(x, y - 6, .5, 62 + Math.sin(t) * 8); }, build: again => build(again ? mix4() : [180, 90, 270, 0], again), chk: () => [build([180, 90, 270, 0]), build([0, 270, 90, 180], 1)],
     res: t => { lab('1回で 当てた 数', CX, 34, { c: YEL, z: 13 }); lab(G.ok + '／4', CX, 78, { c: '#fcfcfc', z: 40 }); for (let i = 0; i < 4; i++) { const x = 60 + i * 40; if (i < G.ok) glow(x, 126, 9 + Math.sin(t * 4 + i), YEL, 1); else disc(x, 126, 9, '#4a5263'); } if (G.n && G.sec) lab('4つ 当てるまで ' + G.sec + '秒', CX, 164, { c: '#fcfcfc', z: 13 }); } });
   ACT.mtop = () => { for (let i = 0; i < GAMES.length; i += 2) row(...GAMES.slice(i, i + 2).map(m => { const b = btn(m.no + ' ' + m.name, () => { senAsk(); run(m); }); b.style.cssText = 'font-size:15px;padding:4px 2px'; return b; })); };
-  ACT.mend = () => { const a = btn('もう 1回', () => run(GM, 1)); a.className = 'on'; row(a, btn('最初へ', () => run())); if (GM.more) $('ctl').append(btn(...GM.more)); };
-  const boot = () => { GAMES.forEach(m => { GM = m; (m.chk ? m.chk() : [m.build(), m.build(1)]).forEach(check); }); console.log('昔へ 行く ゲームの検査 ok（' + GAMES.length + '）'); run(); }; // 全部の ファイルを 読んだ 後に 呼ぶ
-  window.MK = { G, run, add, boot, games: GAMES, YEL, YL, NAVY, R, P, robe, wear, bits, kid, man, top, ME0, HAN0, hall, house, town, board, at, turn, flat, hold, ask, goOn, keep, ring, K, seq, iku, kaeru };
+  ACT.mend = () => { const a = btn('もう 1回', () => run(GM, 1)); a.className = 'on'; row(a, PLAY ? btn('ゲームを 終える', () => MK.home()) : btn('最初へ', () => run())); if (GM.more) $('ctl').append(btn(...GM.more)); };
+  const test = () => { GAMES.forEach(m => { GM = m; (m.chk ? m.chk() : [m.build(), m.build(1)]).forEach(check); }); console.log('昔へ 行く ゲームの検査 ok（' + GAMES.length + '）'); }, boot = () => { test(); run(); }; // 全部の ファイルを 読んだ 後に 呼ぶ（遊ぶ版は badge.js が test だけ 呼ぶ）
+  window.MK = { G, run, add, test, boot, games: GAMES, YEL, YL, NAVY, R, P, robe, wear, bits, kid, man, top, ME0, HAN0, hall, house, town, board, at, turn, flat, hold, ask, goOn, keep, ring, K, seq, iku, kaeru };
 })();
