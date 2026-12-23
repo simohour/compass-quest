@@ -47,13 +47,14 @@
     ];
     return [QUESTS[0][1][0], ...L.map((s, i) => Object.assign({ n: i + 1, ms: null }, s))];
   };
-  // shortcut: 昔へ 行く ゲームは、裏ワザの 時だけ おせる（版45）。iPhone で 確かめて 持ち主の OK が 出たら、バッジを もらった 人は だれでも おせる ように する
-  const old = (q, note) => { const on = ura && window.MK, b = btn('昔へ 行く' + (on ? '' : '<br><span class="sbn">' + (note || 'じゅんび中') + '</span>'), () => { senAsk(); run = null; MK.run(MK.games[q]); }); b.disabled = !on; return b; }; // ゲームの 順は バッジの 順と 同じ
-  ACT.sbgo = () => { SV.sb[AW.q] = 1; save(); row(old(AW.q), btn('あとで', next)); }; // ここから ゲームへ 行っても、バッジは 残る
+  // 昔へ 行く（版46：バッジを もらった 人は だれでも）。note＝おせない わけ。back＝クエストの とちゅうから 行った 時の もどり先。ゲームは 遊ぶ版だけが 読みこむ
+  const old = (q, note, back) => { const no = window.MK ? note : '遊ぶ版で 行けるよ', b = btn('昔へ 行く' + (no ? '<br><span class="sbn">' + no + '</span>' : ''), () => { senAsk(); MK.back = back; MK.run(MK.games[q]); }); b.disabled = !!no; return b; }; // ゲームの 順は バッジの 順と 同じ
+  const again = L => () => { ST = L; BG0 = 0; go(L.length - 1); }; // ゲームの 後は、会話の 最後（つづきを 聞く・クエストを 終える）へ
+  ACT.sbgo = () => { SV.sb[AW.q] = 1; save(); row(old(AW.q, '', again(ST)), btn('あとで', next)); }; // ここから ゲームへ 行っても、バッジは 残る
   ACT.sbend = () => {
     SV.sb[AW.q] = 1; save(); const e = btn(qi2() ? 'クエストを 終える' : '話の 一覧へ', AW.end), c = AW.cont && btn('つづきを 聞く', AW.cont);
     if (c) row(c, e); else $('ctl').append(e);
-    if (S.n === 1 || cnt(SV.sb) === SB.length) $('ctl').append(old(AW.q));
+    if (S.n === 1 || cnt(SV.sb) === SB.length) $('ctl').append(old(AW.q, '', again(ST)));
   };
   const qi2 = () => !run; // クエストの 中で もらったか（一覧から なら run が ある）
 
@@ -123,6 +124,6 @@
   ok(SB.length === QUESTS.length, 'バッジの 数'); TL.forEach((L, q) => { ok(L.length && L.every(x => x.b >= x.a), '話の 始まりと 終わり：' + q); ok(L[SB[q][3]], 'バッジの 話：' + q); ok(QUESTS[q][1].filter(s => s.sb).length === 1 && QUESTS[q][1].some(s => s.id === 'bdg'), 'バッジを もらう 所：' + q); });
   SB.forEach((b, q) => { for (let had = 0; had < SB.length; had++) check(talk(q, had)); });
   console.log('仙人の バッジの検査 ok');
-  if (window.MK) { MK.test(); ok(MK.games.length === SB.length && MK.games.every((m, i) => m.no === i + 1), 'バッジと ゲームの 順'); MK.home = () => { go(0); menu('sb'); }; } // 遊ぶ版だけ（動くコンテは ゲームを 読みこまない）
+  if (window.MK) { MK.test(); ok(MK.games.length === SB.length && MK.games.every((m, i) => m.no === i + 1), 'バッジと ゲームの 順'); MK.home = () => { if (MK.back) return MK.back(); go(0); menu('sb'); }; } // 遊ぶ版だけ（動くコンテは ゲームを 読みこまない）
   go(0);
 })();

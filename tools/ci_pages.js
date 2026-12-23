@@ -83,8 +83,8 @@ const srv = http.createServer((q, r) => {
     A(!ura2, `第1章の 遊ぶ版 ${w}×${h}：裏ワザで 全部の クエスト・エンドロールから 始まりへ（版39）` + (ura2 ? '：' + ura2 : ''));
     await cx.grantPermissions(['accelerometer', 'gyroscope', 'magnetometer']); // 新しい Chromium は 許可を 聞くので、ゲームや まどが 聞く 前に 許す（1回しか 聞かない）
     // 版45：裏ワザで 全部の クエストの とちゅう・話・ゲームへ。ゲームは 最後まで 遊んで 一覧へ もどる
-    const u45 = await p.evaluate(() => T.ura().concat(T.mukashi(0), T.mukashi(1))).catch(e => [e.message]); await p.evaluate(() => { ura = 0; SEN.h = null; go(0); });
-    A(!u45.length, `第1章の 遊ぶ版 ${w}×${h}：裏ワザで 全部の クエストの とちゅう・全部の 話・昔へ 行く ゲーム 6つ（版45）` + (u45.length ? '：' + [...new Set(u45)].slice(0, 6).join(' / ') : ''));
+    const u45 = await p.evaluate(() => T.iku().concat(T.ura(), T.mukashi(0), T.mukashi(1))).catch(e => [e.message]); await p.evaluate(() => { ura = 0; SEN.h = null; go(0); });
+    A(!u45.length, `第1章の 遊ぶ版 ${w}×${h}：裏ワザで 全部の クエストの とちゅう・全部の 話・昔へ 行く ゲーム 6つ（版45）・バッジを もらった 後に 昔へ（版46）` + (u45.length ? '：' + [...new Set(u45)].slice(0, 6).join(' / ') : ''));
     const gear = await p.evaluate(() => { const g = document.getElementById('gear'); if (!g) return 'アイコンが 無い'; ST = QUESTS[1][1]; BG0 = QUESTS[1][2]; go(5); const n = S.n; g.click(); if (Z.mn !== 'set') return '設定が 開かない'; [...document.querySelectorAll('#ctl button')].find(b => /ゲームに もどる/.test(b.textContent)).click(); return S.n === n && ST === QUESTS[1][1] ? '' : 'もどらない'; });
     A(!gear, `第1章の 遊ぶ版 ${w}×${h}：ゲームの 中の 設定の アイコン → 設定 →［ゲームに もどる］で 同じ コマ` + (gear ? '：' + gear : ''));
     // 版37：セリフの 読み返し。前の セリフへ もどって 次へ 進み、今の 話へ もどる。コマ・えらんだ 答え・セーブは そのまま

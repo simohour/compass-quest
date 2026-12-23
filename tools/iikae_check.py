@@ -6,7 +6,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'iikae.txt')
 DOC = os.path.join(HERE, '..', 'docs', '第2版_言い回しの決まり.md')
 MARK = '## 全セリフの「今 → 直した後」'
-NAME = {'na': '語り', 'sen': '仙人', 'han': '班長', 'lead': 'リーダー', 'me': 'きみ', 'ms': 'ミッション', 'opt': 'きみの質問', 'lab': '絵の上の言葉'}
+NAME = {'na': '語り', 'sen': '仙人', 'han': '班長', 'lead': 'リーダー', 'me': 'きみ', 'ms': 'ミッション', 'opt': 'きみの質問', 'lab': '絵の上の言葉',
+        'yaku': '役人', 'bakin': 'ばきん', 'kaji': 'かじ取り', 'suna': '子ども', 'shin': 'しんかつ', 'ino': 'いのう'}  # 下は 昔の 人（版46）
 
 rows, sec = [], None   # (章, 番, 今の人, 後の人, 今, 後)  今='＋'は新しいコマ、後='✕'は取る、後=None はそのまま
 for l in open(SRC, encoding='utf-8'):
@@ -30,7 +31,7 @@ for sec, n, w0, w1, old, new in rows:
     if re.search(r'だめ|おまえ|おっと|やるな', s): bad.append('使わない言い方 ' + tag)
     if w1 == 'han':
         if re.search(r'だぞ|るぞ|だな[。、]|おれ|じゃ ない', s): bad.append('班長に合わない ' + tag)
-        if re.search(r'(です|ます)[。か？]', s) and 'リーダー' not in s: bad.append('班長の です・ます ' + tag)
+        if re.search(r'(です|ます)[。か？]', s) and 'リーダー' not in s and 'さん、' not in s: bad.append('班長の です・ます ' + tag)
     if w1 == 'lead' and re.search(r'(です|ます|でしょう|ません|ました)[。か？、]|わたし', s): bad.append('リーダーの です・ます ' + tag)
     if w1 == 'sen' and not re.search(r'じゃ|のう|おる|くれんか|見せよう|思う？', s): bad.append('仙人の語尾 ' + tag)
 

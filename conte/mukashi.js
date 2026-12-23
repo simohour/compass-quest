@@ -1,7 +1,7 @@
 'use strict';
 // コンパスクエスト 第2版：昔へ 行く じゅつ（T）・6つの ゲームで 共通の 物・ゲーム「王の 門の 番人」（M2）。コンテ＝docs/第2版_ミニゲームのコンテ.md
 // ほかの ゲームは mukashi2.js（M1・M3・M5）と mukashi3.js（M4・M6）。どれも MK（この 下）の 部品を 使い、MK.add で 一覧に 入る
-// 試しページ（try2.html）と 遊ぶ版（play.html）が 読みこむ。遊ぶ版で 行けるのは 裏ワザの 時だけ（版45。badge.js）。iPhone で 確かめたら だれでも 行ける ように する。
+// 試しページ（try2.html）と 遊ぶ版（play.html）が 読みこむ。遊ぶ版では、バッジを もらった 人が 行ける（版46。badge.js）。
 // コマの しくみと 絵の 部品は conte.js、持ち方の 絵（hold・pics）は q5.js の 物。記録（cq2）には 何も 書かない
 (() => {
   Object.assign(PAL, { K: '#2b2f38', B: '#378ADD', A: '#8a8f98', G: '#4d6b57' }); // 昔の 人の 色（赤は はりと 北だけ なので 使わない）
@@ -184,7 +184,7 @@
   add({ no: 2, name: '王の 門の 番人', ago: '1900年 あまり 前', yr: 100, old: town, at: 'm3', ic: (x, y, t) => { board(x, y - 6, 18); spoon(x, y - 6, .5, 62 + Math.sin(t) * 8); }, build: again => build(again ? mix4() : [180, 90, 270, 0], again), chk: () => [build([180, 90, 270, 0]), build([0, 270, 90, 180], 1)],
     res: t => { lab('1回で 当てた 数', CX, 34, { c: YEL, z: 13 }); lab(G.ok + '／4', CX, 78, { c: '#fcfcfc', z: 40 }); for (let i = 0; i < 4; i++) { const x = 60 + i * 40; if (i < G.ok) glow(x, 126, 9 + Math.sin(t * 4 + i), YEL, 1); else disc(x, 126, 9, '#4a5263'); } if (G.n && G.sec) lab('4つ 当てるまで ' + G.sec + '秒', CX, 164, { c: '#fcfcfc', z: 13 }); } });
   ACT.mtop = () => { for (let i = 0; i < GAMES.length; i += 2) row(...GAMES.slice(i, i + 2).map(m => { const b = btn(m.no + ' ' + m.name, () => { senAsk(); run(m); }); b.style.cssText = 'font-size:15px;padding:4px 2px'; return b; })); };
-  ACT.mend = () => { const a = btn('もう 1回', () => run(GM, 1)); a.className = 'on'; row(a, PLAY ? btn('ゲームを 終える', () => MK.home()) : btn('最初へ', () => run())); if (GM.more) $('ctl').append(btn(...GM.more)); };
+  ACT.mend = () => { const a = btn('もう 1回', () => run(GM, 1)); a.className = 'on'; row(a, PLAY ? btn(MK.back ? '話に もどる' : 'バッジの 一覧へ', () => MK.home()) : btn('最初へ', () => run())); if (GM.more) $('ctl').append(btn(...GM.more)); };
   const test = () => { GAMES.forEach(m => { GM = m; (m.chk ? m.chk() : [m.build(), m.build(1)]).forEach(check); }); console.log('昔へ 行く ゲームの検査 ok（' + GAMES.length + '）'); }, boot = () => { test(); run(); }; // 全部の ファイルを 読んだ 後に 呼ぶ（遊ぶ版は badge.js が test だけ 呼ぶ）
   window.MK = { G, run, add, test, boot, games: GAMES, YEL, YL, NAVY, R, P, robe, wear, bits, kid, man, top, ME0, HAN0, hall, house, town, board, at, turn, flat, hold, ask, goOn, keep, ring, K, seq, iku, kaeru };
 })();

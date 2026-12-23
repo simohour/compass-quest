@@ -157,7 +157,7 @@ if (!SV.v) { // 版19：「二つの 北」を 前半（3番）と 後半（4番
 }
 if (!SV.vol || typeof SV.vol !== 'object') SV.vol = { b: 3, s: 3, v: 5 }; // 音の 大きさ（設定）。0〜5。0＝無音。BGM と 効果音は 3、声は 5 が 今までの 大きさ
 const setName = () => { nameV = SV.name || 'きみ'; }; // 仲間は 名前を よびすてで よぶ（2026-12-16 持ち主の指示）。名前が 空なら「きみ」
-const VER = 45; // 版の 番号（動くコンテと 遊ぶ版の 上に 出す。変えたら 上げる）
+const VER = 46; // 版の 番号（動くコンテと 遊ぶ版の 上に 出す。変えたら 上げる）
 const qi = () => QUESTS.findIndex(q => q[1] === ST);                                         // 今のクエストの番号（0〜）
 const cnt = (o, q) => Object.keys(o).filter(k => q == null || k.split(':')[0] == q).length;    // 記録の数（q を省くと全クエスト）
 const areN = q => QUESTS.filter((x, i) => q == null || i === q).reduce((a, x) => a + x[1].filter(s => s.act === 'are').length, 0); // 先ぱいがまちがえる場面の数
@@ -563,7 +563,7 @@ function menu(m, a) {
     lv('BGM', 'b', () => {}); lv('効果音', 's', () => se('ok')); lv('声', 'v', () => speak('この 大きさで 話すよ。', 'han'));
     const nmB = btn('名前を 変える（' + esc(nameV) + '）', () => { mnNext = 'set'; ST = Q1; BG0 = 4; ren = 1; go(1); }, 'nx');
     if (setFrom) $('ctl').append(nmB); else { const rl = btn('エンドロール', roll, 'nx'); [nmB, rl].forEach(b => b.style.cssText = 'font-size:15px;padding:4px'); nmB.style.flex = '1.6'; row(nmB, rl); } // 版39：効果音の クレジットは エンドロールだけに 出す（持ち主の 指示）。いつでも 見られる ように 設定に 入口
-    if (setFrom) { const b = btn('ゲームに もどる', () => { const a = setFrom; setFrom = null; if (a.q >= 0) return resume(a); ST = a.st; pick = a.p; go(a.k); }, 'nx'); b.className = 'on'; return ura ? row(b, btn('最初の 画面へ', () => { setFrom = null; menu('top'); }, 'nx')) : $('ctl').append(b); } // ゲームの 中から 開いた 時は、同じ コマへ もどる。裏ワザの 間は、とちゅうで やめて ほかを えらべる（版45）
+    if (setFrom) { const b = btn('ゲームに もどる', () => { const a = setFrom; setFrom = null; if (a.q >= 0) return resume(a); ST = a.st; pick = a.p; go(a.k); }, 'nx'); b.className = 'on'; return ura || setFrom.q < 0 ? row(b, btn('最初の 画面へ', () => { setFrom = null; menu('top'); }, 'nx')) : $('ctl').append(b); } // ゲームの 中から 開いた 時は、同じ コマへ もどる。裏ワザの 間（版45）と、せんにんの 話・昔へ 行く ゲームの 中（版46。q＝-1）は、とちゅうで やめられる
     return back('top');
   }
 }
