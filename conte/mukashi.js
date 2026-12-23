@@ -55,7 +55,7 @@
     pano(Z.h, 0); g.globalAlpha = q; pano(Z.h, 1); g.globalAlpha = .75 * Math.min(1, 4 * p * (1 - p) + (p > .02 && p < 1 ? .2 : 0)); R('#26215C', 0, 0, W, H); // 今 → 昔へ かわる 間は むらさきの うず
     for (let k = 0; k < 70 && p > .02 && p < 1; k++) { const a = k * 23 + S.dir * Z.tot * 2, r = 14 + k * 1.7; R(k % 3 ? '#7F77DD' : YEL, CX + vx(a) * r, 112 + vy(a) * r * .8, 4, 4); } g.globalAlpha = 1;
     if (p < .03) { // 班長の お手本：足を 動かして 1周
-      const a = S.dir * (Math.max(0, t % 5 - .6) / 3.4 > 1 ? 360 : Math.max(0, t % 5 - .6) / 3.4 * 360); disc(CX, 112, 58, 'rgba(250,238,218,.92)'); topv(CX, 112, a, 22, 'han', 28);
+      const a = S.dir * (Math.max(0, t % 5 - .6) / 3.4 > 1 ? 360 : Math.max(0, t % 5 - .6) / 3.4 * 360); disc(CX, 112, 58, 'rgba(250,238,218,.92)'); topv(CX, 112, a, 22, 'han', 28, 0, 0, S.dir > 0 && PAL.G);
       g.save(); if (S.dir < 0) { g.translate(W, 0); g.scale(-1, 1); } carrow(CX, 112, 48, 20, 160); carrow(CX, 112, 48, 200, 340); g.restore(); lab('お手本：体ごと ' + (S.dir < 0 ? '左' : '右') + 'へ 1周', CX, 184, YL);
     } else {
       kid(q > .5 ? ME0 : MEF, CX, 150, 6); g.strokeStyle = 'rgba(252,252,252,.5)'; g.lineWidth = 6; g.beginPath(); g.arc(CX, 114, 62, 0, 7); g.stroke();
@@ -98,11 +98,11 @@
   VIEW.mban = (sc, Z, t) => {
     if (sc.k === 'q') { // 自分の 図（上が きみの 前）。板の さじは いつも 南を 指す
       turn(); if (S.t2 && !line2(Z, t)[0]) return plan(G.done, null, t, 1);
-      hallTop(-Z.h); board(CX, 66, 50); spoon(CX, 66, 1.25, 180 - Z.h); topv(CX, 156, 0, 20, 'me', 25); lab('上が きみの 前', 196, 188, { bg: '#FAEEDA', z: 9 }); flat(); return;
+      hallTop(-Z.h); board(CX, 66, 50); spoon(CX, 66, 1.25, 180 - Z.h); topv(CX, 156, 0, 20, 'me', 25, 0, 0, PAL.B); lab('上が きみの 前', 196, 188, { bg: '#FAEEDA', z: 9 }); flat(); return;
     }
     // お手本：北を 向くと 後ろが 南（え）。そこから お題の 向きへ 回る
     const N = 35, d = sc.d, x = 156, y = 104, u = sm((t - 2.6) / 1.4), h = N + (d === 270 ? -90 : d) * u, a = at(x, y, N + 180, 62), f = at(x, y, h, 58);
-    hallTop(12); board(52, 104, 40); spoon(52, 104, 1, N + 180); disc(x, y, 50, 'rgba(250,238,218,.85)'); dots(x, y, N + 180, 50, '#BA7517'); topv(x, y, h, 20, 'han', 26);
+    hallTop(12); board(52, 104, 40); spoon(52, 104, 1, N + 180); disc(x, y, 50, 'rgba(250,238,218,.85)'); dots(x, y, N + 180, 50, '#BA7517'); topv(x, y, h, 20, 'han', 26, 0, 0, PAL.G);
     const e = at(52, 104, N + 180, 48); glow(e[0], e[1], 5, YEL, .8); lab('え＝南', e[0], e[1] + 14, YL); lab('南', a[0], a[1], YL);
     if (t < 2.6) lab('北を 向くと、後ろが 南', CX, 14, { bg: '#fcfcfc', z: 11 }); else if (u >= 1) { lab('前が ' + DIR[d], CX, 14, { bg: '#fcfcfc', z: 12 }); lab(DIR[d], f[0], f[1], d ? YL : { bg: '#E24B4A', c: '#fcfcfc', z: 10 }); }
   };

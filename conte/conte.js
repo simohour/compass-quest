@@ -70,12 +70,17 @@ function who(kind, x, y, back, t, walk) { if (walk) step(); spr(SP[kind][back ? 
 function stone(x, y, lit, t, c) { if (lit) glow(x, y - 10, 11 + Math.sin(t * 4), '#F8C830', .55); spr(STONE, x - 10, y - 20, 2, lit ? { r: c || '#E24B4A' } : null); } // c＝明かりの色（北は赤）
 function fpr(a) { g.fillStyle = 'rgba(133,79,11,.6)'; for (let d = 36; d < 80; d += 7) { const s = (d / 7 | 0) % 2 ? 3 : -3; g.fillRect(Math.round(CX + vx(a) * d + vy(a) * s) - 1, Math.round(CY + vy(a) * d - vx(a) * s) - 1, 2, 2); } } // 足あと
 // 上から見た人。前の印＝顔・足の先・前に出したうで。赤は使わない（赤は はりと北だけの色）
-function topv(x, y, h, r, kind, cd, arm, al) { // cd＝体のまん中から手のコンパスまでの長さ（持っている時だけ）。arm＝横へのばす手（R・L）か後ろを指す手（B）、al＝のばし具合 0〜1
-  const han = kind === 'han', O = '#633806', sh = han ? '#E8D5B0' : '#EF9F27', e = r > 12 ? 3 : 2, el = (cx, cy, a, b, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(cx, cy, a, b, 0, 0, 7); g.fill(); };
-  const limb = (x0, y0, x1, y1) => { g.lineCap = 'round'; [[O, r * .5], [sh, r * .5 - 2]].forEach(q => { g.strokeStyle = q[0]; g.lineWidth = q[1]; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }); disc(x1, y1, r * .24 + 1, O); disc(x1, y1, r * .24, '#FAEEDA'); }; // うでと手
+function topv(x, y, h, r, kind, cd, arm, al, robe) { // cd＝体のまん中から手のコンパスまでの長さ（持っている時だけ）。arm＝横へのばす手（R・L）か後ろを指す手（B）、al＝のばし具合 0〜1。robe＝昔の 服の 色（広い そでと 白い えり。今の 服の 時は 渡さない）
+  const han = kind === 'han', O = '#633806', sh = robe || (han ? '#E8D5B0' : '#EF9F27'), e = r > 12 ? 3 : 2, el = (cx, cy, a, b, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(cx, cy, a, b, 0, 0, 7); g.fill(); };
+  const limb = (x0, y0, x1, y1) => { g.lineCap = 'round'; if (robe) sleeve(x0, y0, x1, y1); else [[O, r * .5], [sh, r * .5 - 2]].forEach(q => { g.strokeStyle = q[0]; g.lineWidth = q[1]; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }); disc(x1, y1, r * .24 + 1, O); disc(x1, y1, r * .24, '#FAEEDA'); }; // うでと手
+  const sleeve = (x0, y0, x1, y1) => { // 昔の 服の そで。手の 方へ 広がり、口に 白い ふち
+    const D = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / D, uy = (y1 - y0) / D, L = D - r * .12, q = (d, w) => g.lineTo(x0 + ux * d - uy * w, y0 + uy * d + ux * w), band = (c, a, b, wa, wb) => { g.fillStyle = c; g.beginPath(); q(a, wa); q(b, wb); q(b, -wb); q(a, -wa); g.closePath(); g.fill(); };
+    band(O, 0, L + 1, r * .28 + 1, r * .42 + 1); band(sh, -r * .3, L, r * .26, r * .42); band('#fcfcfc', L - r * .16, L, r * .4, r * .42);
+  };
   g.save(); g.translate(x, y); g.rotate(rad(h));
   [-1, 1].forEach(s => el(s * r * .45, -r * .95, r * .24, r * .34, O));                    // 足の先
-  el(0, r * .2, r * 1.3 + 1, r * .72 + 1, O); el(0, r * .2, r * 1.3, r * .72, sh);         // かた
+  const sy = robe ? .95 : .72; el(0, r * .2, r * 1.3 + 1, r * sy + 1, O); el(0, r * .2, r * 1.3, r * sy, sh); // かた（昔の 服は せなかの 方へ ふくらむ）
+  if (robe) disc(0, r * .08, r + 1, '#fcfcfc');                                            // 白い えり（首の 後ろ）
   [-1, 1].forEach(s => {
     const out = arm && al > 0 && (arm === 'L' ? s < 0 : s > 0);
     if (out && arm === 'B') limb(s * r * 1.05, r * .3, s * r * .55, r * (.3 + .95 * al));  // 後ろを指す
