@@ -81,6 +81,7 @@ const srv = http.createServer((q, r) => {
       roll(); if (S.act !== 'roll' || $('dlg').style.display !== 'none') return 'エンドロールが 出ない'; if (JSON.stringify(SV.at) !== JSON.stringify({ q: 2, k: 5, n: 3 })) return 'エンドロールで つづきの 場所が 変わった';
       [...document.querySelectorAll('#ctl button')].find(x => x.textContent === '始まりへ').click(); return S.act === 'pickq' ? '' : '始まりへ もどれない'; });
     A(!ura2, `第1章の 遊ぶ版 ${w}×${h}：裏ワザで 全部の クエスト・エンドロールから 始まりへ（版39）` + (ura2 ? '：' + ura2 : ''));
+    await cx.grantPermissions(['accelerometer', 'gyroscope', 'magnetometer']); // 新しい Chromium は 許可を 聞くので、ゲームや まどが 聞く 前に 許す（1回しか 聞かない）
     // 版45：裏ワザで 全部の クエストの とちゅう・話・ゲームへ。ゲームは 最後まで 遊んで 一覧へ もどる
     const u45 = await p.evaluate(() => T.ura().concat(T.mukashi(0), T.mukashi(1))).catch(e => [e.message]); await p.evaluate(() => { ura = 0; SEN.h = null; go(0); });
     A(!u45.length, `第1章の 遊ぶ版 ${w}×${h}：裏ワザで 全部の クエストの とちゅう・全部の 話・昔へ 行く ゲーム 6つ（版45）` + (u45.length ? '：' + [...new Set(u45)].slice(0, 6).join(' / ') : ''));
@@ -96,7 +97,6 @@ const srv = http.createServer((q, r) => {
       $('rvl').click(); $('rvr').click(); $('rvr').click(); if (rv !== -1) return '上の ▶ で 今の 話へ もどれない'; return rv !== -1 || document.body.classList.contains('rvw') ? 'もどれない' : cur !== k || $('say').textContent !== s || JSON.stringify(SV.at) !== at || JSON.stringify(pick) !== pk ? 'コマか 答えか セーブが 変わった' : ''; });
     A(!rvw, `第1章の 遊ぶ版 ${w}×${h}：セリフの 読み返し（上の ◀ ▶ だけ・その時の 絵・文が 切れない。版40〜42）で、コマ・答え・セーブは そのまま` + (rvw ? '：' + rvw : ''));
     // 版22：まどの 向きの ほうこく。スマホで しらべる（センサーの 向きを まねて 送る）→ 120度。向きが 来ない 時は ボタンで 回す 形へ もどる
-    await cx.grantPermissions(['accelerometer', 'gyroscope', 'magnetometer']); // 新しい Chromium は 許可を 聞くので、先に 許す
     const win = await p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), B = t => [...document.querySelectorAll('#ctl button')].find(b => b.textContent.includes(t)), low = () => Math.max(...[...document.querySelectorAll('#ctl button')].map(b => b.getBoundingClientRect().bottom));
       const card = async () => { voiceOn = false; delete SV.out[0]; ST = QUESTS[0][1]; BG0 = QUESTS[0][2]; go(ST.findIndex(s => s.act === 'fin')); await w(300); B('次へ').click(); await w(200); B('ほうこく する').click(); await w(200); B('スマホで しらべる').click(); await w(200); };
       const ori = h => { const e = new Event(ORI); e.webkitCompassHeading = h; e.webkitCompassAccuracy = 10; e.beta = 0; e.gamma = 0; dispatchEvent(e); };
